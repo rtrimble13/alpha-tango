@@ -25,17 +25,17 @@ catalog: ## Regenerate the catalog tables and sync marketplace.json
 versions: ## Check version bumps against BASE (default origin/main)
 	$(SKILLKIT) check-versions --base $(BASE)
 
-test: ## Run the skillkit tests
+test: ## Run the tests: skillkit and the skills' scripts
 	$(PYTHON) -m pytest -q
 
 lint: ## Lint Markdown and Python
 	$(MARKDOWNLINT)
-	$(PYTHON) -m ruff check scripts tests
-	$(PYTHON) -m ruff format --check scripts tests
+	$(PYTHON) -m ruff check scripts tests skills
+	$(PYTHON) -m ruff format --check scripts tests skills
 
 format: ## Auto-format and auto-fix Python (Markdown is fixed by hand; see docs/tooling.md)
-	$(PYTHON) -m ruff format scripts tests
-	$(PYTHON) -m ruff check --fix scripts tests
+	$(PYTHON) -m ruff format scripts tests skills
+	$(PYTHON) -m ruff check --fix scripts tests skills
 
 check: validate versions test lint ## Everything CI runs on a pull request
 

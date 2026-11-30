@@ -43,13 +43,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: python scripts/skillkit.py check-versions --base "origin/${BASE_REF}"
 
-      - name: Test skillkit
+      - name: Test skillkit and the skills' scripts
         run: python -m pytest -q
 
       - name: Lint and format-check Python
         run: |
-          python -m ruff check scripts tests
-          python -m ruff format --check scripts tests
+          python -m ruff check scripts tests skills
+          python -m ruff format --check scripts tests skills
 
       - name: Build skill packages
         run: python scripts/skillkit.py package

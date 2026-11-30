@@ -36,8 +36,8 @@ python3 -m pre_commit install --install-hooks -t pre-commit -t pre-push
 | `make validate` | `skillkit validate` |
 | `make catalog` | Regenerates the catalog tables and syncs `marketplace.json` |
 | `make versions` | Version gate against `BASE` (default `origin/main`) |
-| `make test` | pytest |
-| `make lint` | markdownlint, `ruff check`, `ruff format --check` |
+| `make test` | pytest: skillkit, and every skill's scripts |
+| `make lint` | markdownlint, `ruff check`, `ruff format --check` (on `scripts/`, `tests/` and the skills' `scripts/`) |
 | `make format` | `ruff format` and `ruff check --fix` |
 | `make package` | Builds release zips into `dist/` |
 | `make release-plan` | Shows what the next merge to `main` would release |
@@ -120,7 +120,7 @@ Run every hook on demand with `python3 -m pre_commit run --all-files`.
 
 | Job | Steps |
 |---|---|
-| **Skills and tooling** | `skillkit validate`; `skillkit check-versions` (pull requests only); pytest; ruff; `skillkit package`, with the zips uploaded as the `skill-packages` artifact for 14 days |
+| **Skills and tooling** | `skillkit validate`; `skillkit check-versions` (pull requests only); pytest (skillkit and the skills' scripts); ruff (the same, plus `skills/**/scripts/`); `skillkit package`, with the zips uploaded as the `skill-packages` artifact for 14 days |
 | **Markdown lint** | `markdownlint-cli2` |
 | **Claude Code marketplace** | `claude plugin validate . --strict`, run from a pinned `@anthropic-ai/claude-code` version |
 

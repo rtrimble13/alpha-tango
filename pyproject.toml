@@ -1,5 +1,6 @@
-# Tool configuration only. The repository is not a Python package; the code
-# here is the maintenance tooling in scripts/.
+# Tool configuration only. The repository is not a Python package. The code here
+# is the maintenance tooling in scripts/ and the skills' own scripts
+# (skills/<domain>/<skill>/scripts/), which tests/ covers too.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -8,7 +9,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 110
 target-version = "py310"
-include = ["scripts/**/*.py", "tests/**/*.py"]
+include = ["scripts/**/*.py", "tests/**/*.py", "skills/**/scripts/**/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]

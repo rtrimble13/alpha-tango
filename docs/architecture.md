@@ -52,7 +52,7 @@ alpha-tango/
 │       └── equity-valuation/   Skill
 ├── templates/                  Scaffolds for `make new` (skill and domain)
 ├── scripts/skillkit.py         Repository tooling (validate, catalog, versions, package, release)
-├── tests/test_skillkit.py      Tests for the tooling
+├── tests/                      Tests for the tooling and for each skill's scripts
 ├── CHANGELOG.md                Repository-level changes (structure, tooling, docs)
 ├── CONTRIBUTING.md, SECURITY.md, LICENSE
 ├── Makefile                    Shortcuts for the common tasks
