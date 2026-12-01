@@ -15,7 +15,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 
 | Domain (plugin) | Status | Candidate skills |
 |---|---|---|
-| `equity-research` | Active | `equity-valuation` (released). Candidates: `equity-screening` (top-down and bottom-up screening of the U.S.-listed universe; see the [proposal](#proposal-equity-screening)); `earnings-review` (a quarter's results against history, guidance and the prior model); `sum-of-the-parts` for conglomerates |
+| `equity-research` | Active | `equity-valuation` (released). `equity-screening` 0.1.0 (bottom-up on fundamentals; released with fafnir 3.11.0; 0.2 and 0.3 planned, see the [proposal](#proposal-equity-screening)). Candidates: `earnings-review` (a quarter's results against history, guidance and the prior model); `sum-of-the-parts` for conglomerates |
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
 | `macro-research` | Planned | `economic-dashboard` (current conditions from FRED/BLS/BEA with vintages); `recession-indicators` |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
@@ -26,6 +26,14 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 When a new domain arrives, check that its skills' descriptions and the existing ones don't overlap. For example, `equity-valuation` 2.1.0 stopped listing curve work ahead of a `fixed-income` skill (item E5 below).
 
 ### Proposal: equity-screening
+
+**Status.** Step 1 is built:
+
+- fafnir 3.11.0 ships `duk sc`, the `cross_section` read and the MCP `factor_screen` tool (fafnir's plan, `doc/plans/duk-screen.md`);
+- `equity-screening` 0.1.0 screens bottom-up on fundamentals;
+- `equity-valuation` 2.2.0 applies T2 and T3.
+
+Steps 2 and 3 are planned. The fafnir facts below are as checked at `590e83d` and the 3.11.0 branch.
 
 **Recommendation.** Build a separate skill in `equity-research`, in the same plugin, rather than extending `equity-valuation`:
 
@@ -41,10 +49,10 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 - **Bottom-up:** screen the universe on fundamentals and, from 0.2, on price-based factors; rank within sectors; report the shortlist.
 - **Top-down:** go from macro conditions (dismal) to sector and industry tilts, then to names within the favored groups. Every tilt is either computed from data, for example sector sensitivity to rates or growth estimated from sector ETF prices and dismal series, or registered as an assumption. A tilt is never asserted from memory. A full economic-regime analysis belongs to a future `macro-research` skill that screening can draw on.
 
-**What fafnir provides today.** Checked at `632e8a6`.
+**What fafnir provides today.** Checked at `632e8a6`. The panel, snapshot, industry-quartile and `market_cap_history` items were re-checked at `590e83d`.
 
 - `mart.fundamental_panel`: monthly from 1998, about 45 factors per security, survivorship-free.
-- `mart.fn_fundamental_snapshot(D, lag)` for any date, and `mart.security_fundamentals_latest` for current screens.
+- `mart.fn_fundamental_snapshot(D, lag)` for any date, and `mart.security_fundamentals_latest` for current screens. From 3.11.0, `factor_screen` and `duk sc` serve them as one read. Exact-date and lagged screens compute on read, so fafnir answers them over a direct database connection only.
 - `mart.v_industry_fundamentals`: quartiles of 16 factors by sector and industry at each month-end.
 - dismal macro series with vintages, sector ETF prices, and `market_cap_history` for up to 1,000 securities a call.
 
@@ -52,11 +60,11 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 
 | Need | Where | Why |
 |---|---|---|
-| A cross-sectional screen: `duk sc`, and an MCP `factor_screen` tool | One served read in `duk.datasource.db`, the duk CLI, and the fafnir MCP server | The read profile has only per-security factor rows. `screen_securities` filters metadata and market cap, with no as-of date. `sql_read` is ops-only and capped at 500 rows. A served read reaches the CLI, the HTTP API and MCP with one implementation. It filters on an allowlist of columns (no free SQL), sorts, limits, aggregates by group, and counts what each filter removes. The MCP tool returns capped shortlists (a default of about 50 rows, and at most 5,000 with the `truncated` flag); `duk sc -o` exports the full cross-section. `screen_securities` stays unchanged, because `equity-valuation` B.1 uses it. |
+| **Done (3.11.0).** A cross-sectional screen: `duk sc`, and an MCP `factor_screen` tool | One served read in `duk.datasource.db`, the duk CLI, and the fafnir MCP server | The read profile has only per-security factor rows. `screen_securities` filters metadata and market cap, with no as-of date. `sql_read` is ops-only and capped at 500 rows. A served read reaches the CLI, the HTTP API and MCP with one implementation. It filters on an allowlist of columns (no free SQL), sorts, limits, aggregates by group, and counts what each filter removes. The MCP tool returns capped shortlists (a default of about 50 rows, and at most 5,000 with the `truncated` flag); `duk sc -o` exports the full cross-section. `screen_securities` stays unchanged, because `equity-valuation` B.1 uses it. |
 | The universe on a date | fafnir `mart` | Listing status, market cap and panel factors as known on the date. `is_actively_trading` is today's flag, so it gives look-ahead in a historical screen. |
 | A price-factor table | fafnir `mart` | Monthly 12-month-minus-1 momentum, volatility, beta against SPY, and average daily dollar volume. The panel is fundamentals-only. |
 | Sector aggregates | fafnir `mart` | Cap-weighted sector valuations and returns for top-down. Quartiles describe the typical member, not the sector. |
-| A calculation library | The skill's `scripts/` | Outlier trimming, z-scores within sector, composite scores, neutralization, deciles, and turnover against the previous screen. fafnir leaves outlier handling to the user on purpose. |
+| A calculation library | The skill's `scripts/` | Outlier trimming, z-scores within sector, composite scores, neutralization, deciles, and turnover against the previous screen. fafnir leaves outlier handling to the user on purpose. **0.1.0 has** winsorizing, z-scores within the group, composites, deciles and the shortlist (`scripts/screen_calc.py`, tested in CI). Turnover is still to come. |
 
 **Each screen reports:**
 
@@ -83,11 +91,11 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 
 | Step | fafnir work | Skill release |
 |---|---|---|
-| 1 | `duk sc` and `factor_screen` over the existing panel; deprecate `ls -S fmp` | `equity-screening` 0.1: bottom-up on fundamentals |
+| 1 | `duk sc` and `factor_screen` over the existing panel; deprecate `ls -S fmp` (**done: fafnir 3.11.0**) | `equity-screening` 0.1: bottom-up on fundamentals (**done: 0.1.0**) |
 | 2 | The price-factor table | 0.2: momentum, volatility and liquidity screens |
 | 3 | Sector aggregates and returns | 0.3: top-down mode |
 
-**Shared material.** The skill shares fafnir's data rules (2.3), its factor definitions (2.3.3) and the peer statistics (B.1, B.3) with `equity-valuation`. See R9.
+**Shared material.** The skill shares fafnir's data rules (2.3), its factor definitions (2.3.3) and the peer statistics (B.1, B.3) with `equity-valuation`. 0.1.0 carries a word-for-word copy of 2.3 (with 2.3.3) in `references/02-fafnir-data-rules.md`, kept in step by hand until R9 lands. See R9.
 
 ### Proposal: technical-analysis
 
@@ -149,9 +157,9 @@ Rules that go with this:
 
 | ID | Change | Bump |
 |---|---|---|
-| T1 | `equity-valuation` 2.2 tool map: drop the `duk yc` row, since curve work is already fit's. Drop `duk ti` from the "Returns and indicators" row, since no module uses indicators. Keep `duk rc` and Phase 2's `duk -S sharadar ph`. | MINOR: the tool map changes, outputs don't |
-| T2 | `equity-valuation` B.1: once `factor_screen` ships, peer screens may use it beside `screen_securities` | MINOR |
-| T3 | `equity-valuation` description: add "Not for screening a universe" when `equity-screening` ships | MINOR |
+| T1 | `equity-valuation` tool map (a later MINOR, timed with duk 4.0.0; 2.2.0 went to T2 and T3): drop the `duk yc` row, since curve work is already fit's. Drop `duk ti` from the "Returns and indicators" row, since no module uses indicators. Keep `duk rc` and Phase 2's `duk -S sharadar ph`. | MINOR: the tool map changes, outputs don't |
+| T2 | `equity-valuation` B.1: once `factor_screen` ships, peer screens may use it beside `screen_securities`. **Applied in 2.2.0.** | MINOR |
+| T3 | `equity-valuation` description: add "Not for screening a universe" when `equity-screening` ships. **Applied in 2.2.0.** | MINOR |
 
 ## Repository enhancements
 
@@ -165,7 +173,20 @@ Rules that go with this:
 | R6 | **Documentation site** | Search and navigation once there are several domains | MkDocs or GitHub Pages built from `docs/` and each skill's README |
 | R7 | **Per-domain code owners** | Methodology review by someone who knows the domain | Extend `.github/CODEOWNERS` as domains gain maintainers |
 | R8 | **House configuration** | Several skills will need firm-level settings: rating vocabulary, house ERP, approved vendors, output folder | A documented config file (for example `.alpha-tango/config.yaml` in the user's project) that skills read during intake. See E8. |
-| R9 | **Shared reference files** | `equity-screening` and `equity-valuation` will share fafnir's data rules, factor definitions and peer statistics. Copies kept by hand drift apart. | Maintain each shared file once per domain. `skillkit` copies it into every skill that uses it, and fails the build when a copy drifts. Each skill stays self-contained for upload. |
+| R9 | **Shared reference files** | `equity-screening` and `equity-valuation` share fafnir's data rules, factor definitions and peer statistics. Copies kept by hand drift apart. | **Interim (applied):** `equity-screening` 0.1.0 carries a word-for-word copy of `equity-valuation` 2.3, between `shared-copy` markers. Both are changed in the same pull request. Proposal below. |
+
+### R9 proposal: shared reference files
+
+The interim copy works for one shared section and two skills. It will not scale to the next shared section or the next skill. Proposed:
+
+1. **One source per domain.** Shared text lives once in `skills/<domain>/_shared/`, for example `skills/equity-research/_shared/fafnir-data-rules.md`. The folder has no SKILL.md, so it is not a skill, and is never packaged on its own.
+2. **Markers in each copy.** A skill includes it between `<!-- shared-copy: begin <domain>/_shared/<file> -->` and `<!-- shared-copy: end -->`, as `equity-screening` does now. The text between the markers is the source's, byte for byte. Each skill keeps its own heading and its own note on what the copy is.
+3. **`skillkit sync-shared`** rewrites every marked block from its source. `make catalog` runs it, so the pre-commit hook keeps copies current.
+4. **`skillkit validate`** fails when a marked block differs from its source, naming the skill and the file. A skill stays self-contained, because the copy is in its folder and in its zip.
+5. **Versions.** A change to a shared source changes every skill that copies it, so the version gate applies to each one. The bump is each skill's own: a definition that moves outputs is MAJOR for a skill that uses it, and PATCH for one that only cites it.
+6. **Migration.** Move `equity-valuation` 2.3 into `_shared/fafnir-data-rules.md`. Mark the block in both skills. Expect no text change, so no version bump in either.
+
+Cost: one source folder per domain, about 60 lines in `skillkit` with tests, and a rule in authoring-skills.md. Proposed as its own pull request. It changes the tooling, not a skill.
 
 ## Proposed changes to equity-valuation
 
@@ -175,7 +196,8 @@ A review of the 1.0.0 text found the items below. Each changes methodology or be
 |---|---|
 | **Applied in 2.0.0** | E1 to E4 (methodology) |
 | **Applied in 2.1.0** | E5 (description scope), E7 (skill version in reports) |
-| Open | E6, E8 to E14 |
+| **Applied in 2.2.0** | E12 (`feedFrozenOn` defined), with T2 and T3 |
+| Open | E6, E8 to E11, E13, E14 |
 
 ### Methodology (applied in 2.0.0)
 
@@ -202,6 +224,6 @@ A review of the 1.0.0 text found the items below. Each changes methodology or be
 | ID | Where | Observation | Proposal | Bump |
 |---|---|---|---|---|
 | E11 | 9.7 | The confidence rubric defines only High and Low columns. | Add a Medium column, or define Medium as "neither High nor Low" | PATCH |
-| E12 | B.1 | `feedFrozenOn` is used as a peer screen but is not defined, and the tool that returns it is not named. | Define it in B.1: it is fafnir's own column (ADR 0020), the last session the warehouse holds for a security no vendor feeds. `screen_securities` returns it, from `mart.security_latest` joined to `mart.v_security_profile`; this was checked against fafnir at `632e8a6`. | PATCH |
+| E12 | B.1 | **Applied in 2.2.0.** `feedFrozenOn` is used as a peer screen but is not defined, and the tool that returns it is not named. | Define it in B.1: it is fafnir's own column (ADR 0020), the last session the warehouse holds for a security no vendor feeds. `screen_securities` returns it, from `mart.security_latest` joined to `mart.v_security_profile`; this was checked against fafnir at `632e8a6`. | PATCH |
 | E13 | 2.5 and 9.8 | fit reports rates in percent, while the JSON summary uses decimals | Add a Section 8 checklist item: fit percent outputs are converted to decimals in the JSON summary | PATCH |
 | E14 | A.2.3 | Bottom-up beta unlevers with D/E but doesn't adjust for peers' cash holdings | Optionally use Damodaran's cash-adjusted unlevered beta, β_U / (1 − cash/firm value), for cash-rich peers, stated as a choice | MINOR |

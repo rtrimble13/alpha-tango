@@ -15,10 +15,16 @@ Part of the `equity-valuation` skill ([SKILL.md](../SKILL.md)). Section numbers 
 ### B.1 Peer selection protocol
 
 1. **Universe:** `screen_securities(industry=[target industry])` (actively trading). If fewer than 8 names, widen to the sector, then narrow by business model.
+   - With fafnir 3.11.0 or later, `factor_screen(industry=[target industry], as_of=<as-of date>, columns=[…])` may be used instead or beside it. It returns the industry's securities at the panel's month-end on or before the as-of date, with their factors as known then (B.2), in one call. It also returns `feed_frozen_on`, `dq_open_flags`, `currency_mismatch` and a funnel of what each filter removed.
+   - Its universe is who traded then: secondary share classes, ETFs and funds are already out, and the dead are in.
+   - State which tool built the universe, and cite its call. The month-end it resolved to must match the date the peers' factors are read at.
 2. **Screens**, each stated: same reporting currency or convertible; not a secondary share class; positive revenue; market cap within a stated band of the target (default 0.2× to 5×); not ETF/fund; no `feedFrozenOn`; no material open DQ flags.
+   - **`feedFrozenOn`** is fafnir's own column (ADR 0020): the last session the warehouse holds for a security that no vendor feeds any more. Such a security still trades, but fafnir's prices for it stop on that date, so its market cap and price ratios are stale after it.
+   - `screen_securities` returns it, from `mart.security_latest` joined to `mart.v_security_profile`; `factor_screen` returns the same value as `feed_frozen_on`. Checked against fafnir at `590e83d`, and the 3.11.0 branch for `factor_screen`.
+   - A peer with a value set is excluded from a valuation at today's date. For a historical as-of date before that session, the peer's data is sound, so keep it and say so.
 3. **Business-model check:** read each candidate's 10-K Item 1 (or the `security_profile` description) and keep companies whose primary revenue source, customers and economics resemble the target's. Record the reason for each inclusion and exclusion.
 4. **Minimum:** 5 peers. With fewer, relative valuation is reported as low-confidence.
-5. **Historical as-of dates:** classification is today's (2.3.1). Verify that each peer existed and was comparable on the date; include peers that have since died (`include_delisted=true`), since excluding them creates survivorship bias.
+5. **Historical as-of dates:** classification is today's (2.3.1). Verify that each peer existed and was comparable on the date; include peers that have since died (`include_delisted=true`, or `factor_screen` at the as-of date, whose universe already includes them), since excluding them creates survivorship bias. Never screen a past date on today's DQ flags or `feedFrozenOn` (fafnir refuses it in `factor_screen`); check those per peer instead.
 
 ### B.2 Metrics
 

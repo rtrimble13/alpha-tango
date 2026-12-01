@@ -2,6 +2,18 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-11-30
+
+### Added
+
+- `equity-screening` 0.1.0 in `equity-research` (see [its changelog](skills/equity-research/equity-screening/CHANGELOG.md)). It needs fafnir 3.11.0 or later. `equity-valuation` 2.2.0 applies T2, T3 and E12.
+
+### Changed
+
+- CI and `make lint` / `make format` run ruff on every skill's `scripts/`, and pytest covers them from `tests/` (`tests/test_equity_screening_calc.py` is the first). `pyproject.toml` includes `skills/**/scripts/**/*.py`.
+- Roadmap: equity-screening step 1, T2, T3 and E12 marked applied. T1 moves to a later MINOR timed with duk 4.0.0. R9's interim copy is recorded, with a proposal for shared reference files. fafnir facts re-checked at `590e83d` and the 3.11.0 branch.
+- authoring-skills.md, tooling.md and architecture.md say where a skill's scripts are tested.
+
 ## 2026-11-25
 
 ### Changed

@@ -19,6 +19,7 @@
         "cfa"
       ],
       "skills": [
+        "./skills/equity-research/equity-screening",
         "./skills/equity-research/equity-valuation"
       ]
     }

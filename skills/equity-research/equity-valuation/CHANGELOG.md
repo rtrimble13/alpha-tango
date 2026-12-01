@@ -4,6 +4,22 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-30
+
+Roadmap items T2, T3 and E12, timed with fafnir 3.11.0 and the new `equity-screening` skill. Valuation outputs are unchanged.
+
+### Added
+
+- **Peer screens may use `factor_screen` (T2, B.1 and 2.2).** With fafnir 3.11.0 or later, `factor_screen` (or `duk sc`) can build the peer universe beside or instead of `screen_securities`. It returns the industry's securities at the panel's month-end on or before the as-of date, the dead included, with their factors as known then and a funnel of what each filter removed. The 2.2 tool map gains the tool. It also gains `duk sc --as-of D --exact-date [--lag N]` for a cross-section at any date, which fafnir serves over a direct database connection only. `screen_securities` stays the default, and the skill runs as before on an older fafnir.
+
+### Changed
+
+- **Description (T3).** The description now says the skill is not for screening or ranking a universe of stocks: that is `equity-screening`'s work.
+
+### Fixed
+
+- **`feedFrozenOn` defined (E12, B.1).** B.1 used it as a peer screen without saying what it is or which tool returns it. It is fafnir's own column (ADR 0020): the last session the warehouse holds for a security no vendor feeds. `screen_securities` returns it, from `mart.security_latest` joined to `mart.v_security_profile`. `factor_screen` returns it as `feed_frozen_on`. B.1 now says how to treat it at today's date and at a past one.
+
 ## [2.1.0] - 2026-11-24
 
 Roadmap items E5 and E7. Valuation outputs are unchanged.

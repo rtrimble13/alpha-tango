@@ -44,7 +44,7 @@ The skill never states a fact from memory (prime directive 1). It needs live acc
 
 | Component | Role | Notes |
 |---|---|---|
-| **fafnir** warehouse (`rtrimble13/fafnir`) | Tier 1: prices, corporate actions, point-in-time statements (Sharadar SF1), market cap, factor panel | Reached through the MCP read profile (`fafnir-mcp --profile read`), or the `duk` CLI as a fallback. With the **ops** profile (`sql_read`), the skill can also use industry quartiles, TTM and cross-section views. |
+| **fafnir** warehouse (`rtrimble13/fafnir`) | Tier 1: prices, corporate actions, point-in-time statements (Sharadar SF1), market cap, factor panel | Reached through the MCP read profile (`fafnir-mcp --profile read`), or the `duk` CLI as a fallback. With the **ops** profile (`sql_read`), the skill can also use industry quartiles, TTM and cross-section views. With fafnir 3.11.0 or later, peer screens can also use `factor_screen` (`duk sc`): an industry's securities with their factors at the as-of month-end, in one call. |
 | **dismal** CLI (`rtrimble13/dismal`) | Tier 1: FRED, BLS and BEA series (Treasury yields, breakevens, credit spreads, GDP, inflation), including ALFRED vintages | Needs its API key(s) configured. The skill runs `dismal doctor` first, and exit code 7 means a key is missing. |
 | **fit** CLI (`rtrimble13/fit`, v0.1) | Computation: Treasury curve bootstrap and interpolation, bond yield and z-spread, fair value and rate risk of the company's debt | The skill checks `fit --version`, and builds fit from source with CMake if it is missing. |
 | **Python 3** | All arithmetic | The skill writes a calculation script for each report and saves it with the report. |

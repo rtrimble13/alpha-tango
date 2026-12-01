@@ -76,7 +76,7 @@ Keep the body under 500 lines; the validator warns past that. Prefer tables and 
 | Folder | Holds | Rules |
 |---|---|---|
 | `references/` | Detailed methodology, data contracts, report standards | Link every file from SKILL.md, and say when to read it. One level deep: reference files do not link on to other reference files. Files over 100 lines start with a `## Contents` list. |
-| `scripts/` | Deterministic code: calculations, validators, data transforms | Mention each script in SKILL.md, with what it does and how to call it. Test it. Use no network access unless the skill's purpose requires it. |
+| `scripts/` | Deterministic code: calculations, validators, data transforms | Mention each script in SKILL.md, with what it does and how to call it. Test it in `tests/test_<skill>_<script>.py`, which loads it by path. CI runs pytest and ruff on every skill's `scripts/`. Use no network access unless the skill's purpose requires it. Prefer the standard library, so the script runs on every surface. |
 | `assets/` | Templates, JSON Schemas, example outputs | Mention each in SKILL.md |
 
 The validator warns about any shipped file that SKILL.md does not mention, because Claude will not know it exists.

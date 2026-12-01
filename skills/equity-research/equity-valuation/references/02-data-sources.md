@@ -35,7 +35,7 @@ Part of the `equity-valuation` skill ([SKILL.md](../SKILL.md)). Section numbers 
 
 ### 2.2 fafnir: access and the tool map
 
-Prefer the **MCP read profile** (`fafnir-mcp --profile read`). Fall back to `duk -S db` (one plain command per call, with `-o file.csv` to save), which returns the same rows. Free-form SQL (`sql_read`, capped at 500 rows) exists only on the **ops** profile. If it is not available, build cross-sections from per-security calls.
+Prefer the **MCP read profile** (`fafnir-mcp --profile read`). Fall back to `duk -S db` (one plain command per call, with `-o file.csv` to save), which returns the same rows. Free-form SQL (`sql_read`, capped at 500 rows) exists only on the **ops** profile. On the read profile, `factor_screen` (fafnir 3.11.0 or later) returns a cross-section of the factor panel. Without either, build cross-sections from per-security calls.
 
 | Need | MCP tool (read profile) | duk equivalent | Notes |
 |---|---|---|---|
@@ -48,10 +48,11 @@ Prefer the **MCP read profile** (`fafnir-mcp --profile read`). Fall back to `duk
 | Factor row | `factor_row(symbol, as_of?)` | `duk fa SYMBOL [--as-of D]` | Without `as_of`, the latest snapshot; with it, the panel's month-end on or before the date. About 45 derived factors (2.3.3). |
 | Corporate actions | `corporate_actions(symbol)` | `duk ca SYMBOL --exact` | Splits and cash dividends by ex-date, as declared. |
 | Ticker history | `ticker_history(symbol)` | `duk th SYMBOL` | Renames, reused tickers. |
-| Peer universe | `screen_securities(sector[], industry[], exchange, country, market_cap_more_than, market_cap_less_than, is_etf, is_fund, is_actively_trading, include_delisted, limit)`; `list_sectors()`, `list_industries()` | `duk ls --sector … --industry …` | Actively trading only unless `include_delisted=true`. |
+| Peer universe | `screen_securities(sector[], industry[], exchange, country, market_cap_more_than, market_cap_less_than, is_etf, is_fund, is_actively_trading, include_delisted, limit)`; `list_sectors()`, `list_industries()` | `duk ls --sector … --industry …` | Today's listing, from `mart.security_latest`. Actively trading only unless `include_delisted=true`. Each row carries `feedFrozenOn` (B.1). |
+| Peer universe with factors, point in time | `factor_screen(as_of, sector[], industry[], min_market_cap, max_market_cap, where[], pct[], within, columns[], sort[], limit)` | `duk sc --as-of D --industry … --columns …` | fafnir 3.11.0 or later. The panel's month-end on or before `as_of` (or today's snapshot): who traded then, the dead included, with their factors as known then. Returns `feed_frozen_on`, `dq_open_flags` and a funnel of what each filter removed. Default 50 rows, at most 5,000. |
 | Sector/industry quartiles | `sql_read` on `mart.v_industry_fundamentals` (**ops only**) | — | 16 factors with n, p25, median and p75 per month-end. Groups with fewer than 3 members are suppressed. |
 | TTM statements | `sql_read` on `mart.fn_fundamentals_ttm(D)` (**ops only**) | — | On the read profile, build TTM from 4 quarters yourself (2.3.2). |
-| Cross-section on any date | `sql_read` on `mart.fn_fundamental_snapshot(D, lag)` (**ops only**) | — | Optional reporting lag in days. |
+| Cross-section on any date | `sql_read` on `mart.fn_fundamental_snapshot(D, lag)` (**ops only**) | `duk sc --as-of D --exact-date [--lag N]` (fafnir 3.11.0 or later, with a database connection) | Optional reporting lag in days. Computed on read, so fafnir serves it over a direct connection only. At a month-end, use `factor_screen`. |
 | Returns and indicators | — | `duk rc -i file --simple\|--log\|--annual-simple …`, `duk ti` | Source-agnostic computation on saved files. |
 | Treasury curve | — | `duk yc` (reads **FMP**) | **Do not use for valuation inputs.** Use dismal/FRED yields (Tier 1, official), built into a curve with fit (2.5). `duk yc` is a cross-check only. |
 
