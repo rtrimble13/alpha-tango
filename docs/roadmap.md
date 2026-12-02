@@ -19,8 +19,9 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
 | `macro-research` | Planned | `economic-dashboard` (current conditions from FRED/BLS/BEA with vintages); `recession-indicators` |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
-| `portfolio-management` | Planned | `portfolio-analytics` (exposures, risk contribution); `performance-attribution` (Brinson and factor attribution); `rebalancing` |
-| `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests); `liquidity-risk` |
+| `factor-analysis` | Planned | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
+| `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
+| `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
 
 When a new domain arrives, check that its skills' descriptions and the existing ones don't overlap. For example, `equity-valuation` 2.1.0 stopped listing curve work ahead of a `fixed-income` skill (item E5 below).
@@ -120,9 +121,65 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 
 **Overlap with `equity-screening`.** Momentum as a cross-sectional ranking factor belongs to screening. Chart-based signals on one instrument belong to technical analysis. Each skill's description should exclude the other's requests.
 
+### Proposal: factor-analysis
+
+**Status.** Decided, not built: [ADR 0002](adr/0002-factor-analysis-domain.md). It is milestone M11 of the factor platform, whose master roadmap is in fafnir: [operation-fafnir-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-master-roadmap.md). Milestone and requirement IDs below (M7, R15 and so on) are that roadmap's.
+
+**What the platform is.** fafnir gains a Barra-style cross-sectional equity factor model, `us_equity_v1`: a market factor, about 30 industries and 14 style factors, estimated every session from January 1999 by a new tool, `fu`. fafnir stores security-level exposures, factor returns, specific returns, a factor covariance matrix, specific risk, factor-mimicking index levels and diagnostics, each traceable to the run that produced it. `duk` serves them through `duk factor …`.
+
+**Skills and what each needs.** None exists yet. "Reads" are fafnir's factor API; "functions" are `fu.analysis`, which holds the calculations so that no skill reimplements them.
+
+| Skill | duk factor reads | fu functions | R-IDs |
+|---|---|---|---|
+| `factor-exposure-report` | `exposures`, `models` | Portfolio and active exposure aggregation | R7, R15 |
+| `factor-performance-attribution` | `exposures`, `returns`, `specific`, `models`, `runs` | Attribution of portfolio and active return to factors and specific return, with multi-period linking | R6, R7, R15 |
+| `factor-risk-decomposition` | `exposures`, `covariance`, `specific`, `models` | Total and active risk decomposition, marginal contributions | R7, R15 |
+| `factor-return-review` | `returns`, `indices`, `models` | None beyond summary statistics | R7, R15 |
+| `candidate-factor-evaluation` | `exposures`, `returns`, `specific`, `diagnostics` | IC and rank IC with decay, quantile spreads, return net of the model's factors, incremental R², correlation and turnover (`fu factor evaluate`) | R8, R9, R15 |
+| `factor-model-health` | `diagnostics`, `runs`, `models` | None; reads stored diagnostics and data-quality results | R8, R15 |
+
+Every skill also uses the existing reads for prices, identity and the trading calendar, under fafnir's data rules as `equity-valuation` states them (R9 below covers sharing that text).
+
+**Rules.** From [ADR 0002](adr/0002-factor-analysis-domain.md):
+
+- data through the factor API only, never SQL and never the stored files;
+- calculations in `fu.analysis`, not in the skill;
+- every output states the model version, the as-of date and the run ids it read;
+- every skill states what it could not do: names with no exposures, imputed exposures, factors that start after the requested period, and the model's known limitations.
+
+**Not here.** The platform's three operations skills live with what they change: `add-factor` and `retire-factor` in fu, daily factor operations in fafnir beside `fafnir-dba`.
+
+**Depends on.**
+
+| Dependency | Milestone | Needed by |
+|---|---|---|
+| fafnir's factor read API (`duk factor …`), released | M7 | All six |
+| fu's diagnostics and analysis library, released | M8 | Attribution, risk decomposition, candidate evaluation, model health |
+| Full-history backfill loaded and reviewed | M9 | Trying each skill on real data before release |
+| The platform's golden fixture | M5, M6 | Each skill's light check |
+
+**Phases.** Each row is a pull request and a release of the named skills at 0.1.0.
+
+| Step | Skills | Why this order |
+|---|---|---|
+| 1 | `factor-return-review`, `factor-exposure-report` | Reads only, no fu functions beyond aggregation; they prove the data path and the provenance rules |
+| 2 | `factor-performance-attribution`, `factor-risk-decomposition` | Need `fu.analysis`; each ships with its reconciliation check (contributions sum to total return, or to total variance, within tolerance) |
+| 3 | `factor-model-health`, `candidate-factor-evaluation` | Need stored diagnostics and `fu factor evaluate` |
+
+**Testing.** One light check per skill against the golden fixture, plus the two reconciliation checks. No snapshot tests of wording. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands.
+
+**Boundaries.**
+
+- `performance-attribution` (in `portfolio-management`) is Brinson attribution; factor attribution is requested here.
+- `equity-screening` ranks a universe on a factor; `candidate-factor-evaluation` judges whether a factor belongs in the model.
+- `market-risk` covers VaR, expected shortfall and stress tests; the factor view of risk is here.
+- `technical-analysis` covers chart signals on one instrument and excludes factor returns.
+
+**Scope and limits.** U.S. common stocks with Sharadar statements, primary share class; funds, ETFs and secondary classes have no exposures in the first model. History starts in 1999. Delisting returns are imputed from the recorded reason, market cap steps at filing dates, and industries come from SEC-assigned SIC codes. Each skill repeats the limits that touch its output.
+
 ## Tooling strategy
 
-The skills rely on four tools. This is the agreed division of labor, as of 2026-11-25. fafnir facts were checked at `632e8a6`.
+The skills rely on four tools, and the `factor-analysis` skills on a fifth. This is the agreed division of labor, as of 2026-11-25; the fu row was added on 2026-12-02. fafnir facts were checked at `632e8a6`.
 
 | Tool | Role | Changes |
 |---|---|---|
@@ -130,6 +187,7 @@ The skills rely on four tools. This is the agreed division of labor, as of 2026-
 | **fit** | Fixed-income computation | Takes over Treasury-curve work from `duk yc` |
 | **technical-analysis tool** (new, standalone) | Indicators computed on price series | Replaces `duk ti` |
 | **dismal** | Macro and rates data | Unchanged |
+| **fu** (new, from the factor platform) | Factor modeling: the calculations behind attribution, risk decomposition and candidate-factor evaluation | Used only by the `factor-analysis` skills ([ADR 0002](adr/0002-factor-analysis-domain.md)) |
 
 ### duk after the change
 
@@ -138,7 +196,7 @@ The skills rely on four tools. This is the agreed division of labor, as of 2026-
 | **Warehouse reads** | Every command, with `-S db` as the default |
 | **Vendor reads** | `ph` and `mc` only, through an explicit `-S fmp` or `-S sharadar`, in the CLI only |
 | **Computation** | `rc`, frozen at return transforms |
-| **Added** | `duk sc`, and a matching MCP `factor_screen` tool ([equity-screening](#proposal-equity-screening)) |
+| **Added** | `duk sc`, and a matching MCP `factor_screen` tool ([equity-screening](#proposal-equity-screening)). Later, from the factor platform: `duk factor …`, the factor read API ([factor-analysis](#proposal-factor-analysis)) |
 | **Removed** | `ti` (to the technical-analysis tool); `yc` and its FMP fallback (to fit); `ls -S fmp`, FMP's lists and the FMP-only dividend filter, which the panel's derived `dividend_yield_ttm` replaces; FMP identifier search |
 
 Rules that go with this:

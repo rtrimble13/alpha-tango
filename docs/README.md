@@ -8,6 +8,7 @@
 | [Versioning and releases](versioning-and-releases.md) | Know what MAJOR, MINOR and PATCH mean for a skill, and how releases are produced |
 | [Tooling](tooling.md) | Use `skillkit`, the `make` targets, the pre-commit hooks and the CI jobs |
 | [Roadmap](roadmap.md) | See planned domains and skills, and proposed enhancements |
+| [Decision records](adr/README.md) | Read why a domain or a rule is the way it is, before changing it |
 
 Each skill also has its own user guide. Find it through the [skill catalog](../skills/README.md):
 
