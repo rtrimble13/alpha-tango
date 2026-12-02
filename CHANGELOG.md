@@ -2,6 +2,17 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-02
+
+### Added
+
+- An ADR log in `docs/adr/`, in fafnir's format ([ADR 0001](docs/adr/0001-record-architecture-decisions.md)). The founding decisions stay in architecture.md.
+- [ADR 0002](docs/adr/0002-factor-analysis-domain.md): a planned `factor-analysis` domain of six analysis skills on fafnir's factor data. The factor math lives in fu, and the platform's operations skills live in fu and fafnir.
+
+### Changed
+
+- Roadmap: added the `factor-analysis` domain and its proposal (skills, the reads and fu functions each needs, dependencies on the factor platform's milestones, phases). `performance-attribution` is narrowed to Brinson attribution so factor attribution is listed once. fu joins the tooling table.
+
 ## 2026-11-30
 
 ### Added

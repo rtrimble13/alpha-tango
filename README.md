@@ -80,6 +80,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and the reasons 
 | [Versioning and releases](docs/versioning-and-releases.md) | What MAJOR, MINOR and PATCH mean for a skill; how releases happen |
 | [Tooling](docs/tooling.md) | `skillkit`, `make` targets, pre-commit hooks and CI checks |
 | [Roadmap](docs/roadmap.md) | Planned domains, skills and enhancements |
+| [Decision records](docs/adr/README.md) | Why a domain or a rule is the way it is |
 | [Contributing](CONTRIBUTING.md) | Workflow for proposing and reviewing changes |
 
 ## Disclaimer
