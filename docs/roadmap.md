@@ -19,7 +19,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
 | `macro-research` | Planned | `economic-dashboard` (current conditions from FRED/BLS/BEA with vintages); `recession-indicators` |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
-| `factor-analysis` | Planned | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
+| `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
@@ -123,7 +123,7 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 
 ### Proposal: factor-analysis
 
-**Status.** Decided, not built: [ADR 0002](adr/0002-factor-analysis-domain.md). It is milestone M11 of the factor platform, whose master roadmap is in fafnir: [operation-fafnir-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-master-roadmap.md). Milestone and requirement IDs below (M7, R15 and so on) are that roadmap's.
+**Status.** Step 1 is built (2026-12-04): `factor-return-review` 0.1.0 and `factor-exposure-report` 0.1.0, written against fafnir's factor API as built for 3.21.0 and fu's `portfolio_exposures` as specified for 0.6.0; both are to be confirmed against the released versions and tried on real data before release (M9). Steps 2 and 3 are not built. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md). It is milestone M11 of the factor platform, whose master roadmap is in fafnir: [operation-fafnir-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-master-roadmap.md). Milestone and requirement IDs below (M7, R15 and so on) are that roadmap's.
 
 **What the platform is.** fafnir gains a Barra-style cross-sectional equity factor model, `us_equity_v1`: a market factor, about 30 industries and 14 style factors, estimated every session from January 1999 by a new tool, `fu`. fafnir stores security-level exposures, factor returns, specific returns, a factor covariance matrix, specific risk, factor-mimicking index levels and diagnostics, each traceable to the run that produced it. `duk` serves them through `duk factor …`.
 
@@ -162,7 +162,7 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 | Step | Skills | Why this order |
 |---|---|---|
-| 1 | `factor-return-review`, `factor-exposure-report` | Reads only, no fu functions beyond aggregation; they prove the data path and the provenance rules |
+| 1 | `factor-return-review`, `factor-exposure-report` (**built: 0.1.0 each**) | Reads only, no fu functions beyond aggregation; they prove the data path and the provenance rules |
 | 2 | `factor-performance-attribution`, `factor-risk-decomposition` | Need `fu.analysis`; each ships with its reconciliation check (contributions sum to total return, or to total variance, within tolerance) |
 | 3 | `factor-model-health`, `candidate-factor-evaluation` | Need stored diagnostics and `fu factor evaluate` |
 
