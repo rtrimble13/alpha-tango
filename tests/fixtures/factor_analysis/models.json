@@ -1,0 +1,81 @@
+{
+ "provenance": {
+  "read": "factor_models",
+  "model": null,
+  "production": null,
+  "run_ids": [],
+  "notes": [
+   "first_observed_date is null where it has not been measured yet (fu measures it in the backfill)"
+  ],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {}
+ },
+ "rows": [
+  {
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "model_status": "production",
+   "model_family": "barra_xs",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "start_date": "1999-01-04",
+   "published_at": "2026-12-01T00:00:00+00:00",
+   "position": 1,
+   "factor_code": "market",
+   "factor_name": "Market",
+   "role": "market",
+   "factor_family": "market",
+   "factor_status": "active",
+   "first_observed_date": null
+  },
+  {
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "model_status": "production",
+   "model_family": "barra_xs",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "start_date": "1999-01-04",
+   "published_at": "2026-12-01T00:00:00+00:00",
+   "position": 2,
+   "factor_code": "ind_10",
+   "factor_name": "Industry 10",
+   "role": "industry",
+   "factor_family": "industry",
+   "factor_status": "active",
+   "first_observed_date": null
+  },
+  {
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "model_status": "production",
+   "model_family": "barra_xs",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "start_date": "1999-01-04",
+   "published_at": "2026-12-01T00:00:00+00:00",
+   "position": 3,
+   "factor_code": "size",
+   "factor_name": "Size",
+   "role": "style",
+   "factor_family": "style",
+   "factor_status": "active",
+   "first_observed_date": "1999-01-04"
+  },
+  {
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "model_status": "production",
+   "model_family": "barra_xs",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "start_date": "1999-01-04",
+   "published_at": "2026-12-01T00:00:00+00:00",
+   "position": 4,
+   "factor_code": "momentum",
+   "factor_name": "Momentum",
+   "role": "style",
+   "factor_family": "style",
+   "factor_status": "active",
+   "first_observed_date": "2020-06-02"
+  }
+ ]
+}

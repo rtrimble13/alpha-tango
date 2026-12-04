@@ -1,0 +1,170 @@
+{
+ "provenance": {
+  "read": "factor_indices",
+  "model": {
+   "name": "us_equity_v1",
+   "version": "1",
+   "status": "production",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "model_family": "barra_xs",
+   "model_id": 1
+  },
+  "production": true,
+  "start_date": "2020-06-01",
+  "end_date": "2020-06-04",
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {}
+ },
+ "rows": [
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "market",
+   "position": 1,
+   "index_id": 1,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 101.0,
+   "index_return": 0.01,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "market",
+   "position": 1,
+   "index_id": 1,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 98.98,
+   "index_return": -0.02,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "market",
+   "position": 1,
+   "index_id": 1,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 99.47489999999999,
+   "index_return": 0.005,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "market",
+   "position": 1,
+   "index_id": 1,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 99.47489999999999,
+   "index_return": 0.0,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "size",
+   "position": 3,
+   "index_id": 3,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.2,
+   "index_return": 0.002,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "size",
+   "position": 3,
+   "index_id": 3,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.30019999999999,
+   "index_return": 0.001,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "size",
+   "position": 3,
+   "index_id": 3,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 99.99929939999998,
+   "index_return": -0.003,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "size",
+   "position": 3,
+   "index_id": 3,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.39929659759999,
+   "index_return": 0.004,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "momentum",
+   "position": 4,
+   "index_id": 4,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 99.6,
+   "index_return": -0.004,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "momentum",
+   "position": 4,
+   "index_id": 4,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.1976,
+   "index_return": 0.006,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "momentum",
+   "position": 4,
+   "index_id": 4,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.29779759999998,
+   "index_return": 0.001,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "momentum",
+   "position": 4,
+   "index_id": 4,
+   "method": "pure_factor",
+   "base_date": "2020-05-29",
+   "base_level": 100.0,
+   "level": 100.09720200479998,
+   "index_return": -0.002,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  }
+ ]
+}

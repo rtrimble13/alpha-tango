@@ -22,6 +22,16 @@
         "./skills/equity-research/equity-screening",
         "./skills/equity-research/equity-valuation"
       ]
+    },
+    {
+      "name": "factor-analysis",
+      "description": "Analysis of fafnir's Barra-style equity factor model: factor returns, security and portfolio exposures, attribution, risk decomposition, candidate factors and model health, read through fafnir's factor API and computed by fu's analysis library.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/factor-analysis/factor-exposure-report",
+        "./skills/factor-analysis/factor-return-review"
+      ]
     }
   ]
 }

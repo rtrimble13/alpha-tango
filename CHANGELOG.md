@@ -2,6 +2,17 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-04
+
+### Added
+
+- The `factor-analysis` domain and plugin, with its first two skills: `factor-return-review` 0.1.0 and `factor-exposure-report` 0.1.0 (see their changelogs in [skills/factor-analysis](skills/factor-analysis/README.md)). They need fafnir 3.21.0 or later (`duk factor`); the exposure report's portfolio mode needs fu 0.6.0 or later.
+- Light checks for both skills' scripts in `tests/test_factor_return_review.py` and `tests/test_factor_exposure_report.py`, on synthetic `duk factor` answers in `tests/fixtures/factor_analysis/`.
+
+### Changed
+
+- Roadmap: `factor-analysis` is active; step 1 of its proposal is built.
+
 ## 2026-12-02
 
 ### Added
