@@ -2,9 +2,11 @@
 
 The security mode is checked end to end on synthetic duk factor answers
 (tests/fixtures/factor_analysis). The portfolio mode's aggregation is fu's
-(fu.analysis.portfolio_exposures, fu 0.6.0 or later) and is tested in fu; here only
-the script's own checks, its refusal without fu, and how it hands data to fu and
-records the result are checked.
+(fu.analysis.portfolio_exposures, fu 0.6.0 or later) and is tested in fu. Here: the
+script's own checks, its refusal without fu, what it hands fu (with a stand-in, needs
+pandas), and, where fu 0.6.0 is importable, fu's real function on the fixture against
+figures worked by hand. alpha-tango's CI has neither pandas nor fu, so those two skip
+there.
 """
 
 from __future__ import annotations
@@ -59,13 +61,21 @@ def test_a_security_with_no_rows_is_reported_as_uncovered_not_zero() -> None:
     assert any("no exposure row" in n for n in report["limitations"])
 
 
-def test_the_weight_checks_list_uncovered_holdings_and_never_rescale() -> None:
+def test_the_weight_checks_note_a_sum_other_than_one_and_never_rescale() -> None:
     holdings = er.load_weights(FIX / "holdings.csv")
-    checks, notes = er.weight_checks("portfolio", holdings, _doc("exposures"))
+    checks, notes = er.weight_checks("portfolio", holdings)
     assert checks["weight_sums"] == pytest.approx({"2020-06-01": 1.0, "2020-06-04": 0.9})
-    assert checks["uncovered"] == {"2020-06-01": [4]}
-    assert any("sum to 0.900000" in n and "not rescaled" in n for n in notes)
-    assert any("2020-06-01: 1 holding(s) with no exposure row (weight 0.2000): 4" in n for n in notes)
+    assert notes == [
+        "portfolio weights on 2020-06-04 sum to 0.900000, not 1; reported as given, not rescaled"
+    ]
+
+
+def test_the_models_read_gives_fu_its_styles_industries_and_first_observed_dates() -> None:
+    model, spec = er.model_spec(_doc("exposures"), _doc("models"))
+    assert model["config_hash"] == _doc("models")["rows"][0]["config_hash"]
+    assert spec["styles"] == ["size", "momentum"]  # position order
+    assert spec["industry_codes"] == ["ind_10"]  # the codes the rows' industry_code holds
+    assert spec["first_observed"] == {"size": "1999-01-04", "momentum": "2020-06-02"}
 
 
 def test_reads_of_different_model_versions_are_refused() -> None:
@@ -87,9 +97,25 @@ def test_the_portfolio_mode_hands_the_reads_to_fu_and_records_its_result() -> No
     pd = pytest.importorskip("pandas")
     seen = {}
 
-    def fake(holdings, exposures, *, benchmark=None):
-        seen.update(holdings=holdings, exposures=exposures, benchmark=benchmark)
-        return {"context": {"from": "fu"}, "limitations": ["fu could not price x"]}
+    def fake(
+        holdings, exposures, styles, industry_codes, *, benchmark=None, context=None, first_observed=None
+    ):
+        seen.update(
+            holdings=holdings,
+            exposures=exposures,
+            styles=styles,
+            industry_codes=industry_codes,
+            benchmark=benchmark,
+            context=context,
+            first_observed=first_observed,
+        )
+        return {
+            "context": context,
+            "factors": [{"factor_code": "size"}],
+            "coverage": [],
+            "uncovered": [],
+            "limitations": ["from fu"],
+        }
 
     fake.fu_version = "0.6.0"
     report = er.portfolio_report(
@@ -100,10 +126,49 @@ def test_the_portfolio_mode_hands_the_reads_to_fu_and_records_its_result() -> No
         fn=fake,
     )
     assert isinstance(seen["holdings"], pd.DataFrame) and len(seen["holdings"]) == 5
-    assert len(seen["exposures"]) == len(_doc("exposures")["rows"])
+    assert str(seen["holdings"]["date"].dtype).startswith("datetime64")
+    assert str(seen["exposures"]["date"].dtype).startswith("datetime64")
+    assert seen["styles"] == ("size", "momentum") and seen["industry_codes"] == ("ind_10",)
+    assert seen["first_observed"]["momentum"] == "2020-06-02"
+    assert seen["context"]["config_hash"] == _doc("exposures")["provenance"]["model"]["config_hash"]
+    assert seen["context"]["run_ids"] == ["00000000-0000-5000-8000-000000000001"]
     assert len(seen["benchmark"]) == 6
     assert report["fu_version"] == "0.6.0"
-    assert report["fu_result"]["context"] == {"from": "fu"}
-    assert "fu could not price x" in report["limitations"]
-    assert report["checks"]["portfolio"]["uncovered"] == {"2020-06-01": [4]}
-    assert report["checks"]["benchmark"]["uncovered"] == {}
+    assert report["factors"] == [{"factor_code": "size"}]
+    assert "from fu" in report["limitations"]
+
+
+def test_fus_real_function_on_the_fixture_matches_figures_worked_by_hand() -> None:
+    pytest.importorskip("pandas")
+    analysis = pytest.importorskip("fu.analysis")
+    if not hasattr(analysis, "portfolio_exposures"):
+        pytest.skip("fu older than 0.6.0")
+    report = er.portfolio_report(
+        _doc("exposures"),
+        _doc("models"),
+        er.load_weights(FIX / "holdings.csv"),
+        er.load_weights(FIX / "benchmark.csv"),
+    )
+    f = {(r["date"], r["factor_code"]): r for r in report["factors"]}
+    day = f[("2020-06-01", "size")]
+    # Held 1: 0.5, 2: 0.3, 4: 0.2 (no exposure row). Sizes 1.2 and -0.3; not renormalised.
+    assert day["portfolio"] == pytest.approx(0.5 * 1.2 + 0.3 * -0.3, abs=1e-12)
+    assert day["portfolio_covered_basis"] == pytest.approx((0.5 * 1.2 + 0.3 * -0.3) / 0.8, abs=1e-12)
+    # Benchmark 1: 0.25, 2: 0.25, 3: 0.5 (size 0.4).
+    assert day["benchmark"] == pytest.approx(0.25 * 1.2 + 0.25 * -0.3 + 0.5 * 0.4, abs=1e-12)
+    assert day["active"] == pytest.approx(day["portfolio"] - day["benchmark"], abs=1e-15)
+    assert f[("2020-06-01", "market")]["portfolio"] == pytest.approx(0.8, abs=1e-12)  # covered weight
+    assert f[("2020-06-01", "ind_10")]["portfolio"] == pytest.approx(0.8, abs=1e-12)
+    cov = {(r["date"], r["side"]): r for r in report["coverage"]}
+    assert cov[("2020-06-01", "portfolio")]["covered_weight"] == pytest.approx(0.8)
+    assert cov[("2020-06-04", "portfolio")]["total_weight"] == pytest.approx(0.9)  # as given
+    # Security 3's momentum is imputed: half the benchmark's weight on 2020-06-01.
+    assert cov[("2020-06-01", "benchmark")]["imputed_weight"] == pytest.approx(0.5)
+    assert [(r["date"], r["side"], r["security_id"]) for r in report["uncovered"]] == [
+        ("2020-06-01", "portfolio", 4)
+    ]
+    assert any(
+        "momentum is reported before its first fully observed date" in n for n in report["limitations"]
+    )
+    assert any("not rescaled" in n for n in report["limitations"])
+    assert report["fu_context"]["model_name"] == "us_equity_v1"

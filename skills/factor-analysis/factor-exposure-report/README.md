@@ -18,7 +18,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 | You ask for | It does | Example request |
 |---|---|---|
 | One stock's exposures | Its style exposures, industry and estimation-universe membership over a window, and how each style changed | "What factor exposures does sid:2 have, and how did they move this quarter?" |
-| A portfolio's exposures | Its exposure to each style and industry on each holdings date, with coverage and imputed weight | "What is my portfolio exposed to? Holdings are in holdings.csv." |
+| A portfolio's exposures | Its exposure to each style and industry on each holdings date (not renormalised; a covered-basis figure beside it), with coverage, imputed weight and every uncovered name | "What is my portfolio exposed to? Holdings are in holdings.csv." |
 | Active exposures | The portfolio's tilts against a benchmark whose weights you supply | "How does my portfolio tilt against this benchmark file?" |
 
 ## Requirements
@@ -59,7 +59,7 @@ Funds, ETFs, ADRs and secondary share classes have no exposures, so a portfolio'
 | [references/02-factor-data-rules.md](references/02-factor-data-rules.md) | Section F: the factor API and the model's limits (shared across the domain) |
 | [references/03-exposure-method.md](references/03-exposure-method.md) | Section E: holdings, exposure measures, aggregation, coverage |
 | [references/04-reporting-standard.md](references/04-reporting-standard.md) | Section R: report, JSON summary, QA checklist, disclaimer |
-| [scripts/exposure_report.py](scripts/exposure_report.py) | Input checks, the call to fu, the summary |
+| [scripts/exposure_report.py](scripts/exposure_report.py) | Input checks, the model's factor lists, the call to fu, the summary |
 
 ## Versions
 

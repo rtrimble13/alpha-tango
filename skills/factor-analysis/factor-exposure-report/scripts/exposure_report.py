@@ -11,9 +11,11 @@ Two modes:
   skill, a report and a manual analysis give the same numbers.
 
 What this script does itself is shape and check: it reads the saved JSON and CSV
-files, refuses reads of different model versions, lists holdings with no exposure row
-(uncovered, never zero), reports each date's weight sum without rescaling it, and
-writes one JSON summary carrying the reads' provenance and every limitation.
+files, refuses reads of different model versions, takes the model's styles (in
+position order), industry factor codes and first fully observed dates from the
+``duk factor models`` rows, notes each date's weight sum without rescaling it, and
+writes one JSON summary carrying the reads' provenance and every limitation. Coverage,
+uncovered names and the covered-basis figure are fu's (``PortfolioExposures``).
 
 Usage:
 
@@ -79,6 +81,15 @@ def load_weights(path: Path) -> list[dict]:
 def model_of(exposures: dict, models: dict) -> tuple[dict, list[str]]:
     """The exposures read's model version, checked against the models read, and its
     styles in position order."""
+    model, spec = model_spec(exposures, models)
+    return model, spec["styles"]
+
+
+def model_spec(exposures: dict, models: dict) -> tuple[dict, dict]:
+    """The exposures read's model version, checked against the models read, and what
+    fu needs of it: the styles in position order, the industry factor codes in
+    position order (each exposure row's ``industry_code`` is one of them), and each
+    factor's first fully observed date."""
     m = exposures["provenance"].get("model")
     if not m:
         raise ReportError("the exposures read names no model version")
@@ -87,8 +98,16 @@ def model_of(exposures: dict, models: dict) -> tuple[dict, list[str]]:
         raise ReportError(f"the models read has no rows for {m['name']}@{m['version']}")
     if {r["config_hash"] for r in rows} != {m["config_hash"]}:
         raise ReportError(f"the models read gives {m['name']}@{m['version']} another config hash")
-    styles = [r["factor_code"] for r in sorted(rows, key=lambda r: r["position"]) if r["role"] == "style"]
-    return m, styles
+    ordered = sorted(rows, key=lambda r: r["position"])
+    return m, {
+        "styles": [r["factor_code"] for r in ordered if r["role"] == "style"],
+        "industry_codes": [r["factor_code"] for r in ordered if r["role"] == "industry"],
+        "first_observed": {
+            r["factor_code"]: r["first_observed_date"]
+            for r in ordered
+            if r["first_observed_date"] is not None
+        },
+    }
 
 
 def provenance_block(exposures: dict, model: dict) -> dict:
@@ -164,30 +183,18 @@ def security_report(exposures: dict, models: dict, security_id: int) -> dict:
 # --------------------------------------------------------------------------- #
 # Portfolio mode: checks here, aggregation in fu
 # --------------------------------------------------------------------------- #
-def weight_checks(name: str, weights: list[dict], exposures: dict) -> tuple[dict, list[str]]:
-    """Each date's weight sum (reported, never rescaled) and the holdings with no
-    exposure row on that date (uncovered, never zero)."""
-    have = {(r["date"], r["security_id"]) for r in exposures["rows"]}
+def weight_checks(name: str, weights: list[dict]) -> tuple[dict, list[str]]:
+    """Each date's weight sum, noted when it is not 1 and never rescaled. Which holdings
+    have no exposure is fu's to say (``PortfolioExposures.uncovered``)."""
     sums: dict[str, float] = {}
-    uncovered: dict[str, list[int]] = {}
     for w in weights:
         sums[w["date"]] = sums.get(w["date"], 0.0) + w["weight"]
-        if (w["date"], w["security_id"]) not in have:
-            uncovered.setdefault(w["date"], []).append(w["security_id"])
-    notes = []
-    for d, total in sorted(sums.items()):
-        if abs(total - 1.0) > WEIGHT_SUM_TOLERANCE:
-            notes.append(f"{name} weights on {d} sum to {total:.6f}, not 1; reported as given, not rescaled")
-    for d, ids in sorted(uncovered.items()):
-        weight = sum(w["weight"] for w in weights if w["date"] == d and w["security_id"] in ids)
-        notes.append(
-            f"{name} on {d}: {len(ids)} holding(s) with no exposure row (weight {weight:.4f}): "
-            f"{', '.join(str(i) for i in sorted(ids))}"
-        )
-    return {
-        "weight_sums": sums,
-        "uncovered": {d: sorted(ids) for d, ids in uncovered.items()},
-    }, notes
+    notes = [
+        f"{name} weights on {d} sum to {total:.6f}, not 1; reported as given, not rescaled"
+        for d, total in sorted(sums.items())
+        if abs(total - 1.0) > WEIGHT_SUM_TOLERANCE
+    ]
+    return {"weight_sums": sums}, notes
 
 
 def fu_portfolio_exposures():
@@ -210,13 +217,14 @@ def fu_portfolio_exposures():
 def portfolio_report(
     exposures: dict, models: dict, holdings: list[dict], benchmark: list[dict] | None, fn=None
 ) -> dict:
-    model, styles = model_of(exposures, models)
-    limitations = list(exposures["provenance"].get("notes", []))
+    model, spec = model_spec(exposures, models)
+    prov = exposures["provenance"]
+    limitations = list(prov.get("notes", []))
     checks: dict[str, Any] = {}
     for name, weights in (("portfolio", holdings), ("benchmark", benchmark)):
         if weights is None:
             continue
-        checks[name], notes = weight_checks(name, weights, exposures)
+        checks[name], notes = weight_checks(name, weights)
         limitations.extend(notes)
 
     if fn is None:
@@ -225,10 +233,29 @@ def portfolio_report(
         fu_version = getattr(fn, "fu_version", None)
     import pandas as pd
 
+    def frame(rows: list[dict]) -> Any:
+        # duk's JSON and the CSVs carry dates as YYYY-MM-DD text; fu compares and
+        # orders them, so both sides are parsed the same way.
+        df = pd.DataFrame(rows)
+        df["date"] = pd.to_datetime(df["date"])
+        return df
+
+    context = {
+        "model_name": model["name"],
+        "model_version": model["version"],
+        "config_hash": model["config_hash"],
+        "run_ids": sorted(prov.get("run_ids", [])),
+        "start_date": prov.get("start_date"),
+        "end_date": prov.get("end_date"),
+    }
     result = fn(
-        pd.DataFrame(holdings),
-        pd.DataFrame(exposures["rows"]),
-        benchmark=None if benchmark is None else pd.DataFrame(benchmark),
+        frame(holdings),
+        frame(exposures["rows"]),
+        tuple(spec["styles"]),
+        tuple(spec["industry_codes"]),
+        benchmark=None if benchmark is None else frame(benchmark),
+        context=context,
+        first_observed=spec["first_observed"],
     )
     computed = result.as_dict() if hasattr(result, "as_dict") else dict(result)
     for note in computed.get("limitations", []):
@@ -239,9 +266,13 @@ def portfolio_report(
         "mode": "portfolio",
         **provenance_block(exposures, model),
         "fu_version": fu_version,
-        "styles": styles,
+        "styles": spec["styles"],
+        "industry_codes": spec["industry_codes"],
         "checks": checks,
-        "fu_result": computed,
+        "factors": computed.get("factors", []),
+        "coverage": computed.get("coverage", []),
+        "uncovered": computed.get("uncovered", []),
+        "fu_context": computed.get("context", {}),
         "limitations": limitations,
     }
 

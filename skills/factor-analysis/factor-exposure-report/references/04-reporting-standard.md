@@ -20,10 +20,11 @@ In this order:
    - **T-1 Latest exposures:** each style's final exposure on the last date, with its imputed flag; the industry; whether the security was in the estimation universe.
    - **T-2 Change over the window:** each style's first and last value and their difference.
 4. **Portfolio mode tables.**
-   - **T-1 Exposures on the latest holdings date:** per style, the portfolio, the benchmark and the active exposure, with the covered weight.
-   - **T-2 Industry weights:** portfolio, benchmark and active weight per industry.
+   - **T-1 Exposures on the latest holdings date:** per style, the portfolio, benchmark and active exposure (raw, not renormalised), then the portfolio's covered-basis exposure in a column headed "covered basis" with the covered share, and the imputed weight. The covered-basis figure never replaces the raw one.
+   - **T-2 Industry weights:** portfolio, benchmark and active weight per industry, and the market exposure (the covered weight).
    - **T-3 Over time:** the active exposures on the first and last holdings dates and any date named.
-   - **T-4 Coverage:** per date, the weight sum, the covered weight, the uncovered holdings and their weight, and the imputed weight per style.
+   - **T-4 Coverage:** per date and side, total weight (as given), covered weight and share, imputed weight and share.
+   - **T-5 Uncovered names:** date, side, security and weight, every one.
 5. **Limitations.** Every provenance note, every uncovered holding, imputed shares, factors first observed after the window's start, and the model limitations of F.5 that touch the report.
 6. **Provenance.** Run ids, command lines and the Source Ledger.
 7. **JSON summary** (R.2), then the disclaimer (R.5).
@@ -49,7 +50,7 @@ Exposures are in standard-deviation units of the estimation universe, to two dec
 }
 ```
 
-`result` is the script's output body (`series` and `change` for a security; `checks` and `fu_result` for a portfolio), which `scripts/exposure_report.py` writes under its own schema `factor-exposure-report-summary/1.0`. Numbers are decimals.
+`result` is the script's output body (`series` and `change` for a security; `checks`, `factors`, `coverage` and `uncovered` for a portfolio), which `scripts/exposure_report.py` writes under its own schema `factor-exposure-report-summary/1.0`. Numbers are decimals.
 
 ### R.3 Source Ledger and registers
 
@@ -63,6 +64,7 @@ Exposures are in standard-deviation units of the estimation universe, to two dec
 - [ ] The header states the model version, config hash, window and production status, and the fu version for a portfolio.
 - [ ] No exposure was averaged or summed outside fu.
 - [ ] Every uncovered holding is listed with its weight, and no uncovered holding is shown as a zero exposure.
+- [ ] The covered-basis figure, where shown, is labelled as such and sits beside the raw exposure, never in its place.
 - [ ] Weights are as given; none was rescaled.
 - [ ] Imputed exposures are flagged and their share reported.
 - [ ] Every provenance note is in the limitations.
