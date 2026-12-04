@@ -1,0 +1,188 @@
+{
+ "provenance": {
+  "read": "factor_returns",
+  "model": {
+   "name": "us_equity_v1",
+   "version": "1",
+   "status": "production",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "model_family": "barra_xs",
+   "model_id": 1
+  },
+  "production": true,
+  "start_date": "2020-06-01",
+  "end_date": "2020-06-04",
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [
+   "momentum: first fully observed on 2020-06-02; on earlier dates its exposures are partly imputed"
+  ],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {}
+ },
+ "rows": [
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "market",
+   "position": 1,
+   "role": "market",
+   "factor_return": 0.01,
+   "std_error": 0.004,
+   "t_stat": 2.5,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "ind_10",
+   "position": 2,
+   "role": "industry",
+   "factor_return": 0.003,
+   "std_error": 0.002727272727272727,
+   "t_stat": 1.1,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "size",
+   "position": 3,
+   "role": "style",
+   "factor_return": 0.002,
+   "std_error": 0.0013333333333333333,
+   "t_stat": 1.5,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-01",
+   "factor_code": "momentum",
+   "position": 4,
+   "role": "style",
+   "factor_return": -0.004,
+   "std_error": 0.002105263157894737,
+   "t_stat": -1.9,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "market",
+   "position": 1,
+   "role": "market",
+   "factor_return": -0.02,
+   "std_error": 0.0064516129032258064,
+   "t_stat": -3.1,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "ind_10",
+   "position": 2,
+   "role": "industry",
+   "factor_return": null,
+   "std_error": null,
+   "t_stat": null,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "size",
+   "position": 3,
+   "role": "style",
+   "factor_return": 0.001,
+   "std_error": 0.0014285714285714288,
+   "t_stat": 0.7,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-02",
+   "factor_code": "momentum",
+   "position": 4,
+   "role": "style",
+   "factor_return": 0.006,
+   "std_error": 0.0025,
+   "t_stat": 2.4,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "market",
+   "position": 1,
+   "role": "market",
+   "factor_return": 0.005,
+   "std_error": 0.0062499999999999995,
+   "t_stat": 0.8,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "ind_10",
+   "position": 2,
+   "role": "industry",
+   "factor_return": -0.001,
+   "std_error": 0.0025,
+   "t_stat": -0.4,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "size",
+   "position": 3,
+   "role": "style",
+   "factor_return": -0.003,
+   "std_error": 0.0013636363636363635,
+   "t_stat": -2.2,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-03",
+   "factor_code": "momentum",
+   "position": 4,
+   "role": "style",
+   "factor_return": 0.001,
+   "std_error": 0.002,
+   "t_stat": 0.5,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "market",
+   "position": 1,
+   "role": "market",
+   "factor_return": 0.0,
+   "std_error": 0.001,
+   "t_stat": 0.0,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "ind_10",
+   "position": 2,
+   "role": "industry",
+   "factor_return": 0.002,
+   "std_error": 0.0022222222222222222,
+   "t_stat": 0.9,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "size",
+   "position": 3,
+   "role": "style",
+   "factor_return": 0.004,
+   "std_error": 0.0013793103448275863,
+   "t_stat": 2.9,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  },
+  {
+   "trade_date": "2020-06-04",
+   "factor_code": "momentum",
+   "position": 4,
+   "role": "style",
+   "factor_return": -0.002,
+   "std_error": 0.002,
+   "t_stat": -1.0,
+   "run_id": "00000000-0000-5000-8000-000000000001"
+  }
+ ]
+}

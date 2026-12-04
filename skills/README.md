@@ -7,6 +7,8 @@ Every skill in the repository, grouped by financial domain. Each domain director
 |---|---|---|---|
 | [`equity-screening`](equity-research/equity-screening/README.md) | equity-research | 0.1.0 | Screens the U.S.-listed equity universe on point-in-time fundamentals and ranks the names that pass, to a CFA-charterholder standard. |
 | [`equity-valuation`](equity-research/equity-valuation/README.md) | equity-research | 2.2.0 | Fundamental equity valuation and analysis to a CFA-charterholder standard. |
+| [`factor-exposure-report`](factor-analysis/factor-exposure-report/README.md) | factor-analysis | 0.1.0 | Reports factor exposures from the fafnir factor model, to a CFA-charterholder standard - one security's style and industry exposures over time, or a portfolio's exposures and its active exposures against a benchmark, date by date - every figure read through fafnir's factor API, aggregated by fu's analysis library, and traced to the model version and runs it came from. |
+| [`factor-return-review`](factor-analysis/factor-return-review/README.md) | factor-analysis | 0.1.0 | Reviews the returns of the fafnir factor model's factors over a window, to a CFA-charterholder standard - recent and cumulative factor returns, volatility, notable moves with their t-statistics, and factor-mimicking index performance - every figure read through fafnir's factor API and traced to the model version and runs it came from. |
 <!-- skills-catalog:end -->
 
 ## Domains
