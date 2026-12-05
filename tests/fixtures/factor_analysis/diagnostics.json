@@ -1,0 +1,195 @@
+{
+ "provenance": {
+  "read": "factor_diagnostics",
+  "model": {
+   "name": "us_equity_v1",
+   "version": "1",
+   "status": "production",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "model_family": "barra_xs",
+   "model_id": 1
+  },
+  "production": true,
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {},
+  "breaches": 2
+ },
+ "rows": [
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "return",
+   "name": "r2_mean",
+   "factor_code": null,
+   "value": 0.31,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "return",
+   "name": "condition_number_max",
+   "factor_code": null,
+   "value": 2400.0,
+   "threshold": 1000000.0,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "return",
+   "name": "sessions_estimated",
+   "factor_code": null,
+   "value": 4.0,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "return",
+   "name": "index_consistency_max_error",
+   "factor_code": null,
+   "value": 3e-12,
+   "threshold": 1e-09,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "risk",
+   "name": "bias_statistic",
+   "factor_code": "size",
+   "value": 1.12,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "risk",
+   "name": "bias_observations",
+   "factor_code": "size",
+   "value": 4.0,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": null,
+   "scope": "exposure",
+   "name": "vif_mean",
+   "factor_code": "momentum",
+   "value": 1.4,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "covered_count",
+   "factor_code": null,
+   "value": 3.0,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "estu_count",
+   "factor_code": null,
+   "value": 2.0,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "estu_count_change",
+   "factor_code": null,
+   "value": 0.0,
+   "threshold": 0.1,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "thin_industries",
+   "factor_code": null,
+   "value": 1.0,
+   "threshold": null,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "estu_cap_share_carried_back",
+   "factor_code": null,
+   "value": 0.0,
+   "threshold": 0.05,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "max_vif",
+   "factor_code": null,
+   "value": null,
+   "threshold": 10.0,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "imputed_share",
+   "factor_code": "size",
+   "value": 0.0,
+   "threshold": 0.5,
+   "breached": false
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "exposure",
+   "name": "imputed_share",
+   "factor_code": "momentum",
+   "value": 0.62,
+   "threshold": 0.5,
+   "breached": true
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "return",
+   "name": "share_high_cooks",
+   "factor_code": null,
+   "value": 0.15,
+   "threshold": 0.1,
+   "breached": true
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "trade_date": "2020-06-04",
+   "scope": "return",
+   "name": "constraint_residual",
+   "factor_code": null,
+   "value": 1e-13,
+   "threshold": 1e-10,
+   "breached": false
+  }
+ ]
+}

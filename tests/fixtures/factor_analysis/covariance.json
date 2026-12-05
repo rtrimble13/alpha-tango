@@ -1,0 +1,57 @@
+{
+ "provenance": {
+  "read": "factor_covariance",
+  "model": {
+   "name": "us_equity_v1",
+   "version": "1",
+   "status": "production",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "model_family": "barra_xs",
+   "model_id": 1
+  },
+  "production": true,
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [
+   "no covariance stored for 2020-06-04; the latest before it, 2020-06-03, is shown"
+  ],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {},
+  "as_of": "2020-06-03",
+  "half_life_sessions": 126,
+  "matrix": "covariance"
+ },
+ "rows": [
+  {
+   "factor": "market",
+   "market": 0.0001,
+   "ind_10": 1.8e-05,
+   "size": 4e-06,
+   "momentum": -1e-05
+  },
+  {
+   "factor": "ind_10",
+   "market": 1.8e-05,
+   "ind_10": 3.6e-05,
+   "size": 0.0,
+   "momentum": 3.0000000000000005e-06
+  },
+  {
+   "factor": "size",
+   "market": 4.000000000000001e-06,
+   "ind_10": 0.0,
+   "size": 1.6e-05,
+   "momentum": -5.999999999999999e-06
+  },
+  {
+   "factor": "momentum",
+   "market": -1e-05,
+   "ind_10": 3e-06,
+   "size": -6e-06,
+   "momentum": 2.5e-05
+  }
+ ]
+}
