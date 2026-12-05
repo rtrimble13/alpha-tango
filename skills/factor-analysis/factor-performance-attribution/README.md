@@ -7,7 +7,7 @@ Attributes a portfolio's return, or its active return against a benchmark, over 
 | **Domain / plugin** | `factor-analysis` |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
 | **Report schema** | `factor-performance-attribution/1.0` (Section R.2) |
-| **Needs** | **fafnir 3.21.0 or later** with the factor read API (`duk factor`), and **fu 0.7.0 or later** |
+| **Needs** | **fafnir 3.22.4 or later** with the factor read API (`duk factor`), and **fu 0.7.0 or later** |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3, fafnir and fu |
 | **License** | MIT |
 
@@ -25,7 +25,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 
 | Component | Role |
 |---|---|
-| **fafnir 3.21.0 or later** (`rtrimble13/fafnir`) | Exposures, specific and total returns, factor returns, the registry and the runs, read with `duk factor` |
+| **fafnir 3.22.4 or later** (`rtrimble13/fafnir`) | Exposures, specific and total returns, factor returns, the registry and the runs, read with `duk factor` |
 | **fu 0.7.0 or later** (`rtrimble13/fu`) | `fu.analysis.performance_attribution` does the attribution, the linking and the reconciliation |
 | **Python 3** with pandas | `scripts/attribution_report.py` (fu needs pandas anyway) |
 
@@ -41,7 +41,7 @@ A report with a header naming the model version, config hash, runs and the linki
 
 ## When the skill stops
 
-- fafnir's factor API is missing or older than 3.21.0, or fu 0.7.0 or later is not installed.
+- fafnir's factor API is missing or older than 3.22.4, or fu 0.7.0 or later is not installed.
 - No holdings are given, or their weights are not decimals.
 - The reads name different model versions, or a security's exposures and returns come from different runs.
 - The exposures read skips a session, or a factor has no return on a session to be attributed.
