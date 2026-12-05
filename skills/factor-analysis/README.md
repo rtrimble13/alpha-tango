@@ -8,12 +8,14 @@ This domain is published as the `factor-analysis` plugin in the alpha-tango mark
 |---|---|
 | [`factor-exposure-report`](factor-exposure-report/README.md) | One security's or a portfolio's style and industry exposures over time, and a portfolio's active exposures against a benchmark |
 | [`factor-return-review`](factor-return-review/README.md) | How the model's factors performed over a window: returns, volatility, notable moves with their t-statistics, and factor-mimicking index performance |
+| [`factor-performance-attribution`](factor-performance-attribution/README.md) | Where a portfolio's return, or its active return, came from over a period: factor, specific and unattributed parts, linked and reconciled |
+| [`factor-risk-decomposition`](factor-risk-decomposition/README.md) | A portfolio's total or active risk at one close, split into factor and specific parts, with marginal contributions and the top contributing positions |
+| [`candidate-factor-evaluation`](candidate-factor-evaluation/README.md) | Whether a candidate factor adds to the model, judged against a stated bar, with a recommendation that leaves promotion to the owner |
+| [`factor-model-health`](factor-model-health/README.md) | Whether the model's latest runs are sound: fu's diagnostics and breaches, coverage, fit, risk-forecast bias, runs and data-quality flags |
 
 ## Scope
 
 In scope: analysis of the factor model's stored outputs, for one security, a portfolio or the model as a whole. The rules are [ADR 0002](../../docs/adr/0002-factor-analysis-domain.md): data only through fafnir's factor API (`duk factor …`), factor math only in `fu.analysis`, every output traced to the model version and runs it read, and every gap reported rather than filled.
-
-Planned in this domain (roadmap, M11): `factor-performance-attribution`, `factor-risk-decomposition`, `candidate-factor-evaluation` and `factor-model-health`.
 
 Out of scope, and covered elsewhere:
 

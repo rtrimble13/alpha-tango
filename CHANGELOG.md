@@ -2,6 +2,17 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-05
+
+### Added
+
+- The rest of the `factor-analysis` domain: `factor-performance-attribution` 0.1.0, `factor-risk-decomposition` 0.1.0, `candidate-factor-evaluation` 0.1.0 and `factor-model-health` 0.1.0 (see their changelogs in [skills/factor-analysis](skills/factor-analysis/README.md)). They need fafnir 3.21.0 or later; all but `factor-model-health` need fu 0.7.0 or later.
+- Light checks for the four skills' scripts in `tests/test_factor_performance_attribution.py`, `tests/test_factor_risk_decomposition.py`, `tests/test_candidate_factor_evaluation.py` and `tests/test_factor_model_health.py`, with the reconciliation checks of ADR 0002 decision 7 for attribution and risk where fu is installed, on new synthetic `duk factor` answers in `tests/fixtures/factor_analysis/`.
+
+### Changed
+
+- Roadmap: steps 2 and 3 of the `factor-analysis` proposal are built.
+
 ## 2026-12-04
 
 ### Added

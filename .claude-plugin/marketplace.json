@@ -29,8 +29,12 @@
       "source": "./",
       "strict": false,
       "skills": [
+        "./skills/factor-analysis/candidate-factor-evaluation",
         "./skills/factor-analysis/factor-exposure-report",
-        "./skills/factor-analysis/factor-return-review"
+        "./skills/factor-analysis/factor-model-health",
+        "./skills/factor-analysis/factor-performance-attribution",
+        "./skills/factor-analysis/factor-return-review",
+        "./skills/factor-analysis/factor-risk-decomposition"
       ]
     }
   ]

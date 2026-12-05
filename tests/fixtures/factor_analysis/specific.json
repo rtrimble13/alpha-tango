@@ -1,0 +1,182 @@
+{
+ "provenance": {
+  "read": "factor_specific",
+  "model": {
+   "name": "us_equity_v1",
+   "version": "1",
+   "status": "production",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "model_family": "barra_xs",
+   "model_id": 1
+  },
+  "production": true,
+  "start_date": "2020-06-01",
+  "end_date": "2020-06-04",
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {}
+ },
+ "rows": [
+  {
+   "security_id": 1,
+   "date": "2020-06-01",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": 0.004,
+   "return_imputed": false,
+   "specific_return": 0.001,
+   "specific_risk": 0.015,
+   "specific_risk_structural": false,
+   "regression_weight": 31622.776601683792
+  },
+  {
+   "security_id": 2,
+   "date": "2020-06-01",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": -0.002,
+   "return_imputed": false,
+   "specific_return": 0.002,
+   "specific_risk": 0.02,
+   "specific_risk_structural": false,
+   "regression_weight": 44721.359549995796
+  },
+  {
+   "security_id": 3,
+   "date": "2020-06-01",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": false,
+   "total_return": 0.003,
+   "return_imputed": false,
+   "specific_return": 0.003,
+   "specific_risk": 0.012,
+   "specific_risk_structural": true,
+   "regression_weight": null
+  },
+  {
+   "security_id": 1,
+   "date": "2020-06-02",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": -0.012,
+   "return_imputed": false,
+   "specific_return": 0.0023,
+   "specific_risk": 0.015,
+   "specific_risk_structural": false,
+   "regression_weight": 31622.776601683792
+  },
+  {
+   "security_id": 2,
+   "date": "2020-06-02",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": -0.018,
+   "return_imputed": false,
+   "specific_return": 0.007400000000000004,
+   "specific_risk": 0.02,
+   "specific_risk_structural": false,
+   "regression_weight": 44721.359549995796
+  },
+  {
+   "security_id": 3,
+   "date": "2020-06-02",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": false,
+   "total_return": -0.01,
+   "return_imputed": false,
+   "specific_return": 0.008099999999999998,
+   "specific_risk": 0.012,
+   "specific_risk_structural": true,
+   "regression_weight": null
+  },
+  {
+   "security_id": 1,
+   "date": "2020-06-03",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": 0.006,
+   "return_imputed": false,
+   "specific_return": 0.0051400000000000005,
+   "specific_risk": 0.015,
+   "specific_risk_structural": false,
+   "regression_weight": 31622.776601683792
+  },
+  {
+   "security_id": 2,
+   "date": "2020-06-03",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": -0.001,
+   "return_imputed": false,
+   "specific_return": -0.00476,
+   "specific_risk": 0.02,
+   "specific_risk_structural": false,
+   "regression_weight": 44721.359549995796
+  },
+  {
+   "security_id": 3,
+   "date": "2020-06-03",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": false,
+   "total_return": 0.002,
+   "return_imputed": false,
+   "specific_return": -0.0007400000000000002,
+   "specific_risk": 0.012,
+   "specific_risk_structural": true,
+   "regression_weight": null
+  },
+  {
+   "security_id": 1,
+   "date": "2020-06-04",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": 0.009,
+   "return_imputed": false,
+   "specific_return": 0.0030999999999999995,
+   "specific_risk": 0.015,
+   "specific_risk_structural": false,
+   "regression_weight": 31622.776601683792
+  },
+  {
+   "security_id": 2,
+   "date": "2020-06-04",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": true,
+   "total_return": -0.25,
+   "return_imputed": true,
+   "specific_return": -0.2531,
+   "specific_risk": 0.02,
+   "specific_risk_structural": false,
+   "regression_weight": 44721.359549995796
+  },
+  {
+   "security_id": 3,
+   "date": "2020-06-04",
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "covered": true,
+   "in_estu": false,
+   "total_return": 0.001,
+   "return_imputed": false,
+   "specific_return": -0.0028000000000000004,
+   "specific_risk": 0.012,
+   "specific_risk_structural": true,
+   "regression_weight": null
+  }
+ ]
+}

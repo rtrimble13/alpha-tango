@@ -123,11 +123,11 @@ Names on the shortlist are handed to `equity-valuation` for full or quick-look v
 
 ### Proposal: factor-analysis
 
-**Status.** Step 1 is built (2026-12-04): `factor-return-review` 0.1.0 and `factor-exposure-report` 0.1.0, written against fafnir's factor API as built for 3.21.0 and fu's `portfolio_exposures` as specified for 0.6.0; both are to be confirmed against the released versions and tried on real data before release (M9). Steps 2 and 3 are not built. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md). It is milestone M11 of the factor platform, whose master roadmap is in fafnir: [operation-fafnir-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-master-roadmap.md). Milestone and requirement IDs below (M7, R15 and so on) are that roadmap's.
+**Status.** Built: step 1 (2026-12-04), `factor-return-review` 0.1.0 and `factor-exposure-report` 0.1.0; steps 2 and 3 (2026-12-05), `factor-performance-attribution`, `factor-risk-decomposition`, `candidate-factor-evaluation` and `factor-model-health`, 0.1.0 each, written against fafnir's factor API as released in 3.21.0 and fu's analysis library as released in 0.7.0 (checked with 0.8.0). All six are to be tried on real data once the backfill is loaded (M9). Decided in [ADR 0002](adr/0002-factor-analysis-domain.md). It is milestone M11 of the factor platform, whose master roadmap is in fafnir: [operation-fafnir-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-master-roadmap.md). Milestone and requirement IDs below (M7, R15 and so on) are that roadmap's.
 
 **What the platform is.** fafnir gains a Barra-style cross-sectional equity factor model, `us_equity_v1`: a market factor, about 30 industries and 14 style factors, estimated every session from January 1999 by a new tool, `fu`. fafnir stores security-level exposures, factor returns, specific returns, a factor covariance matrix, specific risk, factor-mimicking index levels and diagnostics, each traceable to the run that produced it. `duk` serves them through `duk factor …`.
 
-**Skills and what each needs.** None exists yet. "Reads" are fafnir's factor API; "functions" are `fu.analysis`, which holds the calculations so that no skill reimplements them.
+**Skills and what each needs.** "Reads" are fafnir's factor API; "functions" are `fu.analysis`, which holds the calculations so that no skill reimplements them.
 
 | Skill | duk factor reads | fu functions | R-IDs |
 |---|---|---|---|
@@ -163,8 +163,8 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 | Step | Skills | Why this order |
 |---|---|---|
 | 1 | `factor-return-review`, `factor-exposure-report` (**built: 0.1.0 each**) | Reads only, no fu functions beyond aggregation; they prove the data path and the provenance rules |
-| 2 | `factor-performance-attribution`, `factor-risk-decomposition` | Need `fu.analysis`; each ships with its reconciliation check (contributions sum to total return, or to total variance, within tolerance) |
-| 3 | `factor-model-health`, `candidate-factor-evaluation` | Need stored diagnostics and `fu factor evaluate` |
+| 2 | `factor-performance-attribution`, `factor-risk-decomposition` (**built: 0.1.0 each**) | Need `fu.analysis`; each ships with its reconciliation check (contributions sum to total return, or to total variance, within tolerance) |
+| 3 | `factor-model-health`, `candidate-factor-evaluation` (**built: 0.1.0 each**) | Need stored diagnostics and `fu factor evaluate` |
 
 **Testing.** One light check per skill against the golden fixture, plus the two reconciliation checks. No snapshot tests of wording. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands.
 

@@ -1,0 +1,54 @@
+{
+ "provenance": {
+  "read": "factor_runs",
+  "model": null,
+  "production": null,
+  "run_ids": [
+   "00000000-0000-5000-8000-000000000000",
+   "00000000-0000-5000-8000-000000000001"
+  ],
+  "notes": [
+   "input lineage (the lineage block of each read fu made) is in factor.run.inputs, on the operations tier: `fafnir factor runs`"
+  ],
+  "estimates": "floating-point estimates of a statistical model: there is no exact decimal form, so these reads have no --exact",
+  "read_at": "2026-12-04T12:00:00+00:00",
+  "fafnir_version": "3.21.0",
+  "args": {}
+ },
+ "rows": [
+  {
+   "run_id": "00000000-0000-5000-8000-000000000000",
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "run_type": "daily",
+   "date_from": "2020-06-01",
+   "date_to": "2020-06-04",
+   "status": "superseded",
+   "fu_version": "0.8.0",
+   "fu_git_sha": "0000000000000000000000000000000000000000",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "row_counts": "{}",
+   "started_at": "2026-12-03T01:00:00+00:00",
+   "finished_at": "2026-12-03T01:05:00+00:00",
+   "loaded_at": "2026-12-03T01:10:00+00:00",
+   "superseded_at": "2026-12-04T01:10:00+00:00"
+  },
+  {
+   "run_id": "00000000-0000-5000-8000-000000000001",
+   "model_name": "us_equity_v1",
+   "model_version": "1",
+   "run_type": "backfill",
+   "date_from": "2020-06-01",
+   "date_to": "2020-06-04",
+   "status": "promoted",
+   "fu_version": "0.8.0",
+   "fu_git_sha": "0000000000000000000000000000000000000000",
+   "config_hash": "5e1d000000000000000000000000000000000000000000000000000000000000",
+   "row_counts": "{}",
+   "started_at": "2026-12-03T01:00:00+00:00",
+   "finished_at": "2026-12-03T01:05:00+00:00",
+   "loaded_at": "2026-12-04T01:10:00+00:00",
+   "superseded_at": null
+  }
+ ]
+}
