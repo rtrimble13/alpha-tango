@@ -7,7 +7,7 @@ Decomposes a portfolio's forecast risk, or its active risk against a benchmark, 
 | **Domain / plugin** | `factor-analysis` |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
 | **Report schema** | `factor-risk-decomposition/1.0` (Section R.2) |
-| **Needs** | **fafnir 3.21.0 or later** with the factor read API (`duk factor`) and a stored covariance, and **fu 0.7.0 or later** |
+| **Needs** | **fafnir 3.22.4 or later** with the factor read API (`duk factor`) and a stored covariance, and **fu 0.7.0 or later** |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3, fafnir and fu |
 | **License** | MIT |
 
@@ -25,7 +25,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 
 | Component | Role |
 |---|---|
-| **fafnir 3.21.0 or later** (`rtrimble13/fafnir`) | Exposures, specific risk, the factor covariance and the registry, read with `duk factor` |
+| **fafnir 3.22.4 or later** (`rtrimble13/fafnir`) | Exposures, specific risk, the factor covariance and the registry, read with `duk factor` |
 | **fu 0.7.0 or later** (`rtrimble13/fu`) | `fu.analysis.risk_decomposition` does the decomposition |
 | **Python 3** with pandas and NumPy | `scripts/risk_report.py` (fu needs both anyway) |
 
@@ -41,7 +41,7 @@ A report with a header naming the model version, config hash, analysis date and 
 
 ## When the skill stops
 
-- fafnir's factor API is missing or older than 3.21.0, or fu 0.7.0 or later is not installed.
+- fafnir's factor API is missing or older than 3.22.4, or fu 0.7.0 or later is not installed.
 - No covariance exists on or before the date (the model needs 252 sessions of factor returns first).
 - No holdings are dated on or before the analysis date.
 - The reads name different model versions, the covariance is a correlation matrix or has other factors, or exposures and specific risk come from different runs.

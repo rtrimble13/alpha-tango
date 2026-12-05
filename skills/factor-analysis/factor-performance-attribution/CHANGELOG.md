@@ -4,6 +4,14 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+Needs fafnir 3.22.4 or later (was 3.21.0): a breaking change, a MINOR bump before 1.0.0.
+
+### Changed
+
+- **Specific returns are read with `duk factor specific --symbols-file`**, which fafnir 3.22.4 added, instead of the securities passed on the command line with `$(cat …)`, the same way the exposures are read. No output changes.
+
 ## [0.1.0] - 2026-12-05
 
 First version. Needs fafnir 3.21.0 or later (`duk factor`) and fu 0.7.0 or later (`fu.analysis.performance_attribution`; checked with fu 0.8.0, whose analysis module is unchanged from 0.7.0).

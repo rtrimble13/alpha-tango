@@ -2,9 +2,9 @@
 name: candidate-factor-evaluation
 description: Evaluates a candidate factor against the fafnir factor model, to a CFA-charterholder standard - what the candidate adds beyond the model's own factors, measured by fu's research path as IC and rank IC with their decay by horizon, quantile spreads, the return net of the model, incremental R-squared, variance inflation, correlation with each style and turnover - then judges those figures against a stated bar and ends with a promotion recommendation that leaves the decision to the model's owner. Every figure is computed by fu and traced to the model version and runs it was evaluated against. Use for requests about whether a new signal or descriptor would be a useful factor, whether a candidate is redundant with the model, or whether it clears the bar for a new model version. Not for ranking or screening securities on a factor, adding or retiring a factor in fu, a portfolio's exposures, attribution, risk decomposition, reviewing factor returns, or model diagnostics.
 license: MIT
-compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.21.0 or later with the factor read API (duk factor) and a loaded factor model, and fu 0.7.0 or later (fu.analysis.evaluate_candidate, or the output of fu factor evaluate). Without them the skill can only run its data-gap protocol.
+compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.22.4 or later with the factor read API (duk factor) and a loaded factor model, and fu 0.7.0 or later (fu.analysis.evaluate_candidate, or the output of fu factor evaluate). Without them the skill can only run its data-gap protocol.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: factor-analysis
 ---
 
@@ -59,11 +59,11 @@ python scripts/candidate_report.py fu-output --fu-output fu_evaluate.json --mode
 
 | Need | Command | Notes |
 |---|---|---|
-| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.21.0 or later; fu 0.7.0 or later |
+| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.22.4 or later; fu 0.7.0 or later |
 | The model and its factors | `duk factor models --model NAME@VERSION --json -o models.json` | Name the version the reads report |
 | The estimation universe on a date | `duk factor exposures --date D --json -o xs_D.json` | The cross-section; its `in_estu` names are the ones to read over the window |
 | Exposures over the window | `duk factor exposures --symbols-file estu.txt -s D1 -e D2 --json -o exposures_N.json` | One chunk per file (C.2) |
-| Total and specific returns, regression weights | `duk factor specific $(cat estu.txt) -s D1 -e D2 --json -o specific_N.json` | Same chunks |
+| Total and specific returns, regression weights | `duk factor specific --symbols-file estu.txt -s D1 -e D2 --json -o specific_N.json` | Same chunks |
 | The runs read | `duk factor runs --since D1 --json -o runs.json` | For the fu-output mode's run check |
 | fu's own research path | `fu --format json factor evaluate --candidate C.parquet --artifact RUN > fu_evaluate.json` | Where the researcher holds the run artifact (fu's add-factor workflow) |
 
@@ -89,7 +89,7 @@ Keep a **Source Ledger** and a **Parameter Register** (R.3) from Phase 1, and tr
 
 ### Phase 1: Preflight
 
-1. Run `duk --version` (3.21.0 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
+1. Run `duk --version` (3.22.4 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
 2. Read Sections F and C in full. Record the bar.
 
 ### Phase 2: Retrieve
@@ -124,7 +124,7 @@ Write the report to R.1 with the JSON summary (R.2). Save it with the candidate 
 
 **Stop and report** when:
 
-- `duk factor` is unavailable or fafnir is older than 3.21.0, or fu 0.7.0 or later is not installed for the reads mode (name what is missing);
+- `duk factor` is unavailable or fafnir is older than 3.22.4, or fu 0.7.0 or later is not installed for the reads mode (name what is missing);
 - no candidate file or fu output is given, or the candidate repeats a security on a date;
 - the reads name different model versions or config hashes, or exposures and returns come from different runs;
 - the fu output is an error, or names a model that `duk factor models` does not hold with that config hash;

@@ -12,6 +12,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Changed
 
 - Roadmap: steps 2 and 3 of the `factor-analysis` proposal are built.
+- `factor-performance-attribution`, `factor-risk-decomposition` and `candidate-factor-evaluation` 0.2.0 read specific returns with `duk factor specific --symbols-file`, and so need fafnir 3.22.4 or later.
 
 ## 2026-12-04
 
