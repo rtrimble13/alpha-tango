@@ -7,7 +7,7 @@ Evaluates a candidate factor against fafnir's equity factor model: what it adds 
 | **Domain / plugin** | `factor-analysis` |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
 | **Report schema** | `candidate-factor-evaluation/1.0` (Section R.2) |
-| **Needs** | **fafnir 3.21.0 or later** with the factor read API (`duk factor`), and **fu 0.7.0 or later** |
+| **Needs** | **fafnir 3.22.4 or later** with the factor read API (`duk factor`), and **fu 0.7.0 or later** |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3, fafnir and fu |
 | **License** | MIT |
 
@@ -25,7 +25,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 
 | Component | Role |
 |---|---|
-| **fafnir 3.21.0 or later** (`rtrimble13/fafnir`) | Exposures, specific returns, regression weights, the registry and the runs, read with `duk factor` |
+| **fafnir 3.22.4 or later** (`rtrimble13/fafnir`) | Exposures, specific returns, regression weights, the registry and the runs, read with `duk factor` |
 | **fu 0.7.0 or later** (`rtrimble13/fu`) | `fu.analysis.evaluate_candidate` (or `fu factor evaluate`) computes every statistic |
 | **Python 3** with pandas | `scripts/candidate_report.py` (fu needs pandas anyway) |
 
@@ -41,7 +41,7 @@ A report with a header naming the candidate, the model version, config hash and 
 
 ## When the skill stops
 
-- fafnir's factor API is missing or older than 3.21.0, or fu 0.7.0 or later is not installed for the reads mode.
+- fafnir's factor API is missing or older than 3.22.4, or fu 0.7.0 or later is not installed for the reads mode.
 - No candidate or fu output is given, or the candidate repeats a security on a date.
 - The reads name different model versions, or exposures and returns come from different runs.
 - The fu output is an error, or names a model fafnir does not hold.

@@ -2,9 +2,9 @@
 name: factor-risk-decomposition
 description: Decomposes a portfolio's total risk, or its active risk against a benchmark, at one close with the fafnir factor model, to a CFA-charterholder standard - factor and specific variance, each factor's exposure, contribution to variance and marginal contribution to risk, and the securities that contribute most - every figure computed by fu's analysis library from fafnir's factor API and traced to the model version, covariance date and runs it came from. Use for requests about how risky a portfolio is in factor terms, how much of its risk or tracking error comes from styles, industries or the market versus stock-specific risk, or which positions drive its risk. Not for VaR, expected shortfall or stress tests, a portfolio's exposures alone, return attribution, reviewing factor returns, evaluating a new factor, or model diagnostics.
 license: MIT
-compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.21.0 or later with the factor read API (duk factor) and a loaded factor model with a covariance, and fu 0.7.0 or later (fu.analysis.risk_decomposition). Without them the skill can only run its data-gap protocol.
+compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.22.4 or later with the factor read API (duk factor) and a loaded factor model with a covariance, and fu 0.7.0 or later (fu.analysis.risk_decomposition). Without them the skill can only run its data-gap protocol.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: factor-analysis
 ---
 
@@ -56,10 +56,10 @@ python scripts/risk_report.py --exposures exposures.json --specific specific.jso
 
 | Need | Command | Notes |
 |---|---|---|
-| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.21.0 or later; fu 0.7.0 or later |
+| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.22.4 or later; fu 0.7.0 or later |
 | The model and its factors | `duk factor models --model NAME@VERSION --json -o models.json` | Name the version the exposures read reports |
 | Exposures on the date | `duk factor exposures --symbols-file ids.txt --date D --json -o exposures.json` | `ids.txt`: one `sid:ID` per line, the portfolio's and the benchmark's names |
-| Specific risk on the date | `duk factor specific $(cat ids.txt) -s D -e D --json -o specific.json` | Daily specific volatility, and whether it is structural |
+| Specific risk on the date | `duk factor specific --symbols-file ids.txt -s D -e D --json -o specific.json` | Daily specific volatility, and whether it is structural |
 | The factor covariance | `duk factor covariance --date D --json -o covariance.json` | Daily units, labelled; the latest on or before D. Never `--correlation` here |
 | A named model version | add `--model NAME@VERSION` to each read | Default: the production version |
 
@@ -84,7 +84,7 @@ Keep a **Source Ledger** and a **Parameter Register** (R.3) from Phase 1, and tr
 
 ### Phase 1: Preflight
 
-1. Run `duk --version` (3.21.0 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
+1. Run `duk --version` (3.22.4 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
 2. Read Section F in full.
 
 ### Phase 2: Retrieve
@@ -120,7 +120,7 @@ Write the report to R.1 with the JSON summary (R.2). Save it with the reads, the
 
 **Stop and report** when:
 
-- `duk factor` is unavailable or fafnir is older than 3.21.0, or fu 0.7.0 or later is not installed (name what is missing);
+- `duk factor` is unavailable or fafnir is older than 3.22.4, or fu 0.7.0 or later is not installed (name what is missing);
 - no covariance exists on or before the date (the model needs 252 sessions of factor returns before its first one);
 - holdings are not given, or none is dated on or before the analysis date;
 - the reads name different model versions or config hashes, or exposures and specific risk come from different runs;

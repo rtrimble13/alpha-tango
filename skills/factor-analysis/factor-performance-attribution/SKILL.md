@@ -2,9 +2,9 @@
 name: factor-performance-attribution
 description: Attributes a portfolio's return, or its active return against a benchmark, over a period to the factors of the fafnir factor model, to a CFA-charterholder standard - the market, industry and style contributions, the specific return and any unattributed part, linked over the period by Carino's method and reconciled to the compounded return - every figure computed by fu's analysis library from fafnir's factor API and traced to the model version and runs it came from. Use for requests to explain where a portfolio's return or active return came from in factor terms, which styles or industries helped or hurt, or how much was stock-specific. Not for Brinson allocation and selection attribution, a portfolio's exposures alone, risk decomposition, reviewing factor returns, evaluating a new factor, or model diagnostics.
 license: MIT
-compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.21.0 or later with the factor read API (duk factor) and a loaded factor model, and fu 0.7.0 or later (fu.analysis.performance_attribution). Without them the skill can only run its data-gap protocol.
+compatibility: Built for Claude Code or another agent runtime with a shell and Python 3. Needs fafnir 3.22.4 or later with the factor read API (duk factor) and a loaded factor model, and fu 0.7.0 or later (fu.analysis.performance_attribution). Without them the skill can only run its data-gap protocol.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: factor-analysis
 ---
 
@@ -55,10 +55,10 @@ python scripts/attribution_report.py --exposures exposures.json --specific speci
 
 | Need | Command | Notes |
 |---|---|---|
-| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.21.0 or later; fu 0.7.0 or later |
+| Version check | `duk --version`; `python -c "import fu; print(fu.__version__)"` | fafnir 3.22.4 or later; fu 0.7.0 or later |
 | The model and its factors | `duk factor models --model NAME@VERSION --json -o models.json` | Name the version the exposures read reports |
 | Exposures, every session | `duk factor exposures --symbols-file ids.txt -s D0 -e D1 --json -o exposures.json` | `ids.txt`: one `sid:ID` per line, the portfolio's and the benchmark's names; `D0` the first holdings date |
-| Total and specific returns | `duk factor specific $(cat ids.txt) -s D0 -e D1 --json -o specific.json` | `specific` takes its symbols as arguments; it has no `--symbols-file` |
+| Total and specific returns | `duk factor specific --symbols-file ids.txt -s D0 -e D1 --json -o specific.json` | The same `ids.txt` |
 | Factor returns | `duk factor returns -s D0 -e D1 --json -o returns.json` | Every factor, every session |
 | The runs read | `duk factor runs --since D0 --json -o runs.json` | Optional; records each run's type and load date |
 | A named model version | add `--model NAME@VERSION` to each read | Default: the production version |
@@ -83,7 +83,7 @@ Keep a **Source Ledger** and a **Parameter Register** (R.3) from Phase 1, and tr
 
 ### Phase 1: Preflight
 
-1. Run `duk --version` (3.21.0 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
+1. Run `duk --version` (3.22.4 or later) and check fu's version (0.7.0 or later). Record both. If either is missing, stop (Section 4).
 2. Read Section F in full.
 
 ### Phase 2: Retrieve
@@ -120,7 +120,7 @@ Write the report to R.1 with the JSON summary (R.2). Save it with the reads, the
 
 **Stop and report** when:
 
-- `duk factor` is unavailable or fafnir is older than 3.21.0, or fu 0.7.0 or later is not installed (name what is missing);
+- `duk factor` is unavailable or fafnir is older than 3.22.4, or fu 0.7.0 or later is not installed (name what is missing);
 - holdings are not given, or their weights are not decimals;
 - the reads name different model versions or config hashes, or a security's exposures and returns come from different runs;
 - the exposures read skips a session the other reads hold, or a factor has no return on a session to be attributed;
