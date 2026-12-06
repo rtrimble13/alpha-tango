@@ -6,6 +6,6 @@ Decisions that shape this repository or a domain in it, each with its context, t
 |---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions in this log |
 | [0002](0002-factor-analysis-domain.md) | A `factor-analysis` domain: six analysis skills on fafnir's factor data, with the factor math in fu and the operations skills in fu and fafnir |
-| [0003](0003-macro-research-domain.md) | Proposed: a `macro-research` domain: three analysis skills on fafnir's point-in-time economic indicators, read only through `duk macro`, never forecasting, with storage in fafnir and estimation in fu |
+| [0003](0003-macro-research-domain.md) | A `macro-research` domain: three analysis skills on fafnir's point-in-time economic indicators, read only through `duk macro`, never forecasting and with no recession probit, with storage in fafnir and estimation in fu (accepted at Gate B, 2026-12-06) |
 
 The format, the numbering and what belongs here are set by [ADR 0001](0001-record-architecture-decisions.md).
