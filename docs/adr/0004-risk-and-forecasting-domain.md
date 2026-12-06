@@ -1,4 +1,4 @@
-# ADR 0003: A risk-and-forecasting domain: four skills that read fafnir's stored forecasts, recompute none of them, and say where they came from
+# ADR 0004: A risk-and-forecasting domain: four skills that read fafnir's stored forecasts, recompute none of them, and say where they came from
 
 - Status: Accepted (G1, 2026-12-06)
 - Date: 2026-12-06
