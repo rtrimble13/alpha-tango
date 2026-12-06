@@ -2,6 +2,16 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-06
+
+### Added
+
+- [ADR 0003](docs/adr/0003-macro-research-domain.md), proposed and awaiting the owner's Gate B approval: a `macro-research` domain of three analysis skills, `economic-dashboard`, `recession-indicators` and `business-cycle-regime`, on fafnir's point-in-time economic indicators (Operation Fafnir: Economic Indicators, milestone EI-10). Data comes only through `duk macro`, every read has an explicit as-of date, nothing is forecast, storage is fafnir's and estimation is fu's.
+
+### Changed
+
+- Roadmap: the `macro-research` entry becomes a proposal tied to EI-10. It covers the three skills and what each answers, their order after fafnir's `duk macro` (EI-6), composites (EI-13) and regime series (EI-14), the point-in-time rules, the relation to `equity-screening`'s unbuilt top-down mode, exit checks, open questions for Gate B and three draft issues. The tooling table notes the proposed `duk macro`.
+
 ## 2026-12-05
 
 ### Added
