@@ -17,7 +17,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 |---|---|---|
 | `equity-research` | Active | `equity-valuation` (released). `equity-screening` 0.1.0 (bottom-up on fundamentals; released with fafnir 3.11.0; 0.2 and 0.3 planned, see the [proposal](#proposal-equity-screening)). Candidates: `earnings-review` (a quarter's results against history, guidance and the prior model); `sum-of-the-parts` for conglomerates |
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
-| `macro-research` | Planned | `economic-dashboard` (current conditions from FRED/BLS/BEA with vintages); `recession-indicators` |
+| `macro-research` | Planned (EI-10, approved at Gate B, 2026-12-06; build not started) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard`, `recession-indicators` and `business-cycle-regime`. Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
@@ -177,16 +177,149 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 **Scope and limits.** U.S. common stocks with Sharadar statements, primary share class; funds, ETFs and secondary classes have no exposures in the first model. History starts in 1999. Delisting returns are imputed from the recorded reason, market cap steps at filing dates, and industries come from SEC-assigned SIC codes. Each skill repeats the limits that touch its output.
 
+### Proposal: macro-research
+
+**Status.** Approved at Gate B, 2026-12-06; build not started. The owner approved with one change: the recession probit is dropped (see [Settled at Gate B](#settled-at-gate-b)). The work is milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), with one issue per skill.
+
+This is milestone EI-10 of Operation Fafnir: Economic Indicators, whose master roadmap is in fafnir: [operation-fafnir-indicators-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-indicators-master-roadmap.md). That project stores U.S. leading, coincident and lagging macro indicators in fafnir with their full revision history, and serves them point in time through `duk macro`. The owner's Gate A decisions (2026-12-05 and 2026-12-06) are in fafnir's `doc/plans/indicators-decision-brief.md`. Milestone IDs (EI-6, EI-13 and so on) and requirement IDs (EI-R1 and so on) below are that project's.
+
+The domain's rules are [ADR 0003](adr/0003-macro-research-domain.md), accepted at Gate B (2026-12-06). This section says what is planned and in what order; the ADR says why.
+
+**What the project provides.** Everything here was approved for fafnir and fu at Gate B (2026-12-06), and none of it is built yet.
+
+- **Panels.** Three panels (leading, coincident, lagging) of 27 core U.S. series, plus the recession labels `USREC` and `USRECM`. Every vintage is stored and never overwritten (EI-R1, EI-R2).
+- **Reads.** Each read is as known at a date, or latest (revised). Reads come at native frequency, or on NYSE-session and month-end grids with an `age_days` column. Transforms are computed within one vintage (EI-4).
+- **Composites.** Leading, coincident and lagging composites, built in the Conference Board's style from public components. They are not the Conference Board's own indexes, which are proprietary. Each is computed per as-of date, so each has vintages (EI-13).
+- **Regime probabilities.** Filtered probabilities from a Markov-switching model on the composites, estimated in fu and stored in fafnir as a versioned series (EI-14).
+- **Lineage.** A lineage block comes with every read: source, agency release, vintage, ingestion run, landing payload and dismal version (EI-R4).
+- **The read surface.** `duk macro series|panel|obs|vintages|calendar`, and the same reads over fafnir's HTTP API and its MCP read profile (EI-6).
+
+**Skills and what each answers.** The `duk macro` reads are named as fafnir's ADR 0033 names them; their exact flags are fixed by EI-6. Each skill prefers the MCP read profile and falls back to `duk`, as `equity-screening` does.
+
+| Skill | Question it answers | Reads | Computed in the skill's `scripts/` | Needs |
+|---|---|---|---|---|
+| `economic-dashboard` | What do the leading, coincident and lagging panels and the composites show, as known at date T? | `panel leading`, `panel coincident` and `panel lagging` as of T; `series` (the registry and catalogue); `calendar`; the composites | Changes over stated horizons, within one vintage; counts of rising and falling series in each panel | EI-6; EI-13 for the composites |
+| `recession-indicators` | What did the usual recession indicators show as known at T, and how did each behave around past NBER turning points? | `T10Y3M`, `T10Y2Y`, `T10YFF`, `ICSA` and `UNRATE` as of T; the composites; the stored regime series; `USREC` as a label, with fafnir's `hindsight` flag; the registry's empirical lead and lag records (`duk macro series`) | The real-time Sahm rule from `UNRATE` as known at T; the four-week average of claims; runs of inverted spreads | EI-6; EI-13 for the composites; EI-14 for the regime probability |
+| `business-cycle-regime` | Which regime does the stored regime model assign to the present, with what filtered probability, as known at T? | The stored regime series, with its model version and run | None beyond shaping the output | EI-14 |
+
+- **`economic-dashboard`.**
+  - For each series, it shows the latest value known at T and its observation date.
+  - It shows the change over its native period, and year on year, both within one vintage.
+  - It shows `age_days` and the series' availability: the date, and the release time where fafnir knows it, on which the value became available; its `vintage_source`; and the next scheduled release from the calendar.
+  - For each composite, it shows the level, the change and the composite's vintage.
+  - It flags values dated by a lag rule and any open data-quality flags.
+  - It forms no overall verdict on the economy beyond counting what rose and what fell.
+- **`recession-indicators`.** It reports four things, as known at T, and no probit (dropped at Gate B):
+  - **The real-time Sahm rule.** It compares the three-month average of the unemployment rate with the lowest three-month average of the previous 12 months, and signals at 0.50 percentage point (Sahm, 2019, for the Hamilton Project), computed from `UNRATE` as known at T. The exact definition is checked against the source when the skill is written. The threshold was calibrated on revised data, and the report says so. FRED's `SAHMREALTIME` is the cross-check. fafnir's approved inventory does not include it, so the report states the cross-check as one the analyst can run, a `duk` vendor-mode read from FRED, and the skill runs it only on request, labelled as live vendor data that is not point in time. If `SAHMREALTIME` is later added through fafnir's add-series workflow, the skill reads it as of T instead.
+  - **The term-spread inversion history as known at T.** `T10Y3M`, `T10Y2Y` and `T10YFF`, each shown as a condition at T: for example, the spread is inverted and has been for a stated number of months.
+  - **The composites and the filtered regime probability**, as stored, with the composite vintage and the regime model version, or reported as not yet available.
+  - **The measured lead/lag table.** Each indicator's median lead or lag at NBER peaks and troughs, with the number of turns and the method, from the registry's empirical classification records, which `duk macro series` serves (fafnir ADR 0033). It is labelled as measured on revised data. It is evidence for a classification, not a dating method.
+  - Recessions are labelled from `USREC` with fafnir's flags, as fafnir ADR 0033 decides: as known at T where `USREC`'s vintages reach (from 2014); flagged `hindsight` before that and in any latest read; dated from NBER's announcement table once fafnir's EI-2 has read it. The skill computes no label dates of its own.
+  - The output is descriptive. It never gives a probability of a future recession, and it never says a recession is coming.
+- **`business-cycle-regime`.**
+  - It reports the filtered probability of each regime at T, and says that it is filtered: each probability uses data to T only, from as-of panels, with the parameters re-estimated on an expanding window ending at T.
+  - It reports the regime model version and the run it read.
+  - It never presents smoothed probabilities as the present state; they use later data and are evaluation output.
+  - It never shows a forward-projected probability: no next-period probability, no probability for any date after T, and no projection through the model's transition matrix. That would be a forecast (EI-R15).
+  - NBER dates appear as labels only.
+
+**Rules every skill follows.** From [ADR 0003](adr/0003-macro-research-domain.md):
+
+- **Point in time, with an explicit as-of date.** Every read passes the as-of date T. A latest (revised) read is made only when the user asks for one, and it is labelled in the report and the JSON summary. It never stands in for an as-of read without saying so. `duk`'s CLI defaults to latest, so a skill never relies on the default.
+- **The vintage, stated.** Each value carries its availability date and its `vintage_source`. Values dated by a lag rule are excluded by default and counted.
+- **The next-session rule.** A value published on day d is used only for a session after d, as in fafnir's ADR 0032.
+- **The lineage block**, reproduced in the report and the JSON summary, beside the house Source Ledger.
+- **No forecasts (EI-R15).** A request for one is declined, and the skill says what it can report instead.
+- **Data only through `duk macro`** or the MCP tools that wrap it. Never SQL, and never a vendor or dismal for a series fafnir stores. A series fafnir does not store is reported as not stored.
+- **Gaps reported, never filled.**
+
+**Relation to the top-down mode.**
+
+- `equity-screening`'s top-down mode (0.3) is not built. It waits for fafnir's group views.
+- When it is planned, it could draw on this domain for macro conditions as known at the screen's date: the panel state and, once EI-14 is done, the filtered regime probabilities. These would be cited inputs to tilts that screening computes from data or registers as assumptions. The "macro conditions (dismal)" in its mode description above would then be read through `duk macro` instead.
+- This proposal does not commit to that, and designs no interface for it. The decision belongs to the plan for 0.3.
+
+**Not here.**
+
+- **fafnir** owns storage, vintages, the panels, the composites, data quality and the operations skill (`fafnir-indicators`).
+- **fu** owns estimation: the regime model and the indicator diagnostics.
+- **`fixed-income`** owns curve construction, with fit.
+- **Later candidates** named at Gate A but not in v1:
+  - `indicator-evaluation`, after fu's diagnostics (EI-7);
+  - `cma-inputs`, whose arithmetic belongs to portable.
+- **`equity-valuation`** keeps its dismal path (2.4) until a change of its own.
+
+**Depends on.**
+
+| Dependency | Milestone | Needed by |
+|---|---|---|
+| `duk macro`, the HTTP API reads and the MCP read tools, released (with the panels, EI-4, and their data-quality checks, EI-5) | EI-6 | All three |
+| The three composites, with vintages | EI-13 | The composite sections of `economic-dashboard` and `recession-indicators` |
+| The regime model, its first version reviewed by the owner, stored nightly and served | EI-14 | `business-cycle-regime`; the regime section of `recession-indicators` |
+| NBER's announcement table, read by fafnir | EI-2 | `USREC` labels before 2014 dated as known at T in `recession-indicators`; until then they are flagged `hindsight` |
+| The core load, complete and reviewed | EI-8 | Trying each skill on real data before release |
+
+**Phases.** Each row is a pull request and a release of the named skill at 0.1.0.
+
+| Step | Skill | Why this order |
+|---|---|---|
+| 1 | `economic-dashboard` (creates the domain) | Reads only. It proves the data path, the as-of rules and the lineage block. If EI-13 is not released by then, it reports the composites as not yet available, and a MINOR release adds them |
+| 2 | `recession-indicators` | Adds the rule scripts and the evidence table on the same data path |
+| 3 | `business-cycle-regime` | Waits on EI-14 and the owner's review of the first regime model version |
+
+**Testing.** Synthetic `duk macro` answers go in `tests/fixtures/macro_research/`. Report wording is not snapshot-tested. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands. Each skill gets:
+
+- a light check that it runs on the fixtures and produces its expected sections;
+- a leakage check: adding a vintage dated after T, and a revision published after T, must leave the output at T unchanged (EI-R3, EI-R10);
+- a check that a latest read is labelled as one.
+
+The rule scripts are also checked against values computed by hand.
+
+**Exit checks for EI-10.**
+
+- [ADR 0003](adr/0003-macro-research-domain.md) is accepted. Done at Gate B, 2026-12-06.
+- The three skills are released at 0.1.0 or later through the existing automation, with `make check` green.
+- Each skill's script gives the same JSON summary for the same fixtures and as-of date.
+- Each skill passes its leakage check.
+- Each output states:
+  - the as-of date and whether the reads were as of that date or latest;
+  - the vintage and `vintage_source` of each value;
+  - the next-session rule;
+  - the lineage block.
+- Each skill declines a forecast request, on a recorded trial.
+- Each skill was tried on real data after EI-8, on one as-of date before ALFRED's coverage and one after, and the report counted the values dated by a lag rule.
+- The domain README lists the three skills.
+- The three skills' descriptions exclude the requests of `equity-screening`, `fixed-income` and `factor-analysis`.
+- This section marks the skills built.
+
+#### Settled at Gate B
+
+The owner approved Gate B on 2026-12-06 with one change: "Drop the probit; approve the rest of Gate B."
+
+- **The probit is dropped.** No recession probit is built, in a skill, in fu or in fafnir. A probit gives the probability of a recession within a future horizon, which is a forecast under EI-R15, and EI-R15 stands. `recession-indicators` reports the four things above instead: the real-time Sahm rule with its `SAHMREALTIME` cross-check, the term-spread inversion history as known at T, the composites and the filtered regime probability, and the measured lead/lag table labelled as measured on revised data. A request for a recession probability is declined.
+- **The lead/lag evidence** comes from fafnir. Its ADR 0033 has `duk macro series` serve each series' classification records, the empirical evidence included. The skill reads them there and never re-measures them.
+- **The Sahm cross-check.** fafnir's approved inventory does not include `SAHMREALTIME`, so the cross-check is stated as one the analyst can run through `duk`'s FRED vendor mode, and run by the skill only on request and labelled as live vendor data.
+- **`USREC` hindsight.** fafnir's ADR 0033 flags a label `hindsight` before `USREC`'s vintages begin (2014) and in any latest read, and dates the earlier labels from NBER's announcement table once its EI-2 has read it. The skills report the flag and compute no label dates.
+- **No forward-projected probability.** `business-cycle-regime` shows only the filtered probability at T, never a next-period or later one.
+
+**Issues.** On milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), labelled `skill-proposal`. Each issue holds the goal, acceptance criteria, dependencies, R-IDs, the files likely touched and the docs to update.
+
+| Step | Issue | Skill |
+|---|---|---|
+| 1 | [#11](https://github.com/rtrimble13/alpha-tango/issues/11) Add economic-dashboard 0.1.0, creating the macro-research domain | `economic-dashboard` |
+| 2 | [#12](https://github.com/rtrimble13/alpha-tango/issues/12) Add recession-indicators 0.1.0 | `recession-indicators` |
+| 3 | [#13](https://github.com/rtrimble13/alpha-tango/issues/13) Add business-cycle-regime 0.1.0 | `business-cycle-regime` |
+
 ## Tooling strategy
 
 The skills rely on four tools, and the `factor-analysis` skills on a fifth. This is the agreed division of labor, as of 2026-11-25; the fu row was added on 2026-12-02. fafnir facts were checked at `632e8a6`.
 
 | Tool | Role | Changes |
 |---|---|---|
-| **duk** (fafnir's CLI) | Reads the warehouse, locally or over fafnir's HTTP API. The same functions back the fafnir MCP read tools. | Gains `duk sc`. Loses `ti`, `yc` and FMP in `ls`. Keeps vendor reconciliation reads and `rc`. |
+| **duk** (fafnir's CLI) | Reads the warehouse, locally or over fafnir's HTTP API. The same functions back the fafnir MCP read tools. | Gains `duk sc`. Loses `ti`, `yc` and FMP in `ls`. Keeps vendor reconciliation reads and `rc`. Approved at Gate B (EI-6, 2026-12-06): gains `duk macro`, the point-in-time read of economic indicators that the `macro-research` skills use ([ADR 0003](adr/0003-macro-research-domain.md)). |
 | **fit** | Fixed-income computation | Takes over Treasury-curve work from `duk yc` |
 | **technical-analysis tool** (new, standalone) | Indicators computed on price series | Replaces `duk ti` |
-| **dismal** | Macro and rates data | Unchanged |
+| **dismal** | Macro and rates data | Unchanged. Approved at Gate B (2026-12-06): the `macro-research` skills read stored indicators through `duk macro`, not dismal; `equity-valuation` keeps its dismal path for now |
 | **fu** (new, from the factor platform) | Factor modeling: the calculations behind attribution, risk decomposition and candidate-factor evaluation | Used only by the `factor-analysis` skills ([ADR 0002](adr/0002-factor-analysis-domain.md)) |
 
 ### duk after the change

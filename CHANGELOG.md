@@ -2,6 +2,18 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-06
+
+### Added
+
+- [ADR 0003](docs/adr/0003-macro-research-domain.md), proposed and awaiting the owner's Gate B approval: a `macro-research` domain of three analysis skills, `economic-dashboard`, `recession-indicators` and `business-cycle-regime`, on fafnir's point-in-time economic indicators (Operation Fafnir: Economic Indicators, milestone EI-10). Data comes only through `duk macro`, every read has an explicit as-of date, nothing is forecast, storage is fafnir's and estimation is fu's.
+
+### Changed
+
+- Roadmap: the `macro-research` entry becomes a proposal tied to EI-10. It covers the three skills and what each answers, their order after fafnir's `duk macro` (EI-6), composites (EI-13) and regime series (EI-14), the point-in-time rules, the relation to `equity-screening`'s unbuilt top-down mode, exit checks, open questions for Gate B and three draft issues. The tooling table notes the proposed `duk macro`.
+- [ADR 0003](docs/adr/0003-macro-research-domain.md) is accepted: the owner approved Gate B on 2026-12-06 with one change, dropping the recession probit. `recession-indicators` reports the real-time Sahm rule (with a cross-check against FRED's `SAHMREALTIME` that the analyst can run, because fafnir's inventory does not include that series), the term-spread inversion history as known at the as-of date, the composites and the filtered regime probability, and the measured lead/lag table labelled as measured on revised data. The lead/lag evidence and the `USREC` hindsight flag come from fafnir's ADR 0033, and `business-cycle-regime` never shows a forward-projected probability.
+- Roadmap: `macro-research` is approved at Gate B and its build has not started. The draft issues are opened as [#11](https://github.com/rtrimble13/alpha-tango/issues/11), [#12](https://github.com/rtrimble13/alpha-tango/issues/12) and [#13](https://github.com/rtrimble13/alpha-tango/issues/13) on milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), and the section links the indicators master roadmap in fafnir. No skill version changes.
+
 ## 2026-12-05
 
 ### Added
