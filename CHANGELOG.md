@@ -2,6 +2,12 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-06
+
+### Added
+
+- ADR 0003 (proposed): a `risk-and-forecasting` domain on fafnir's forecast platform, and its proposal in the roadmap. No skill is built until the forecast platform's planning gate passes.
+
 ## 2026-12-05
 
 ### Added
