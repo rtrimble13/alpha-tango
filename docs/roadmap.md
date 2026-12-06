@@ -20,6 +20,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `macro-research` | Planned (EI-10, approved at Gate B, 2026-12-06; build not started) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard`, `recession-indicators` and `business-cycle-regime`. Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
+| `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
 | `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
@@ -309,6 +310,125 @@ The owner approved Gate B on 2026-12-06 with one change: "Drop the probit; appro
 | 1 | [#11](https://github.com/rtrimble13/alpha-tango/issues/11) Add economic-dashboard 0.1.0, creating the macro-research domain | `economic-dashboard` |
 | 2 | [#12](https://github.com/rtrimble13/alpha-tango/issues/12) Add recession-indicators 0.1.0 | `recession-indicators` |
 | 3 | [#13](https://github.com/rtrimble13/alpha-tango/issues/13) Add business-cycle-regime 0.1.0 | `business-cycle-regime` |
+
+### Proposal: risk-and-forecasting
+
+**Status.** Planned (VM-A13), not started. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md). It is milestone VM-A13 of the forecast platform ("Operation Fafnir — Forecasts"), whose master roadmap is in fafnir: [operation-fafnir-forecasts-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-forecasts-master-roadmap.md). Milestone and requirement IDs below (VM-A9, RV12 and so on) are that roadmap's.
+
+**What the platform is.** A new engine, `norn`, computes return and volatility estimates and forecasts from fafnir's data; fafnir stores them, scores every forecast against what happened, and serves them through `duk forecast`. Phase A covers:
+
+- realized estimates;
+- volatility forecasts: EWMA as the benchmark, GARCH(1,1)-t, GJR(1,1)-skew-t and HAR-RV, at 1–252 sessions, with VaR and expected shortfall at 95% and 99% for 1 and 10 days;
+- security-return benchmarks (a James–Stein shrunk mean and a CAPM-implied return) at 21, 63, 126 and 252 sessions from month-end origins;
+- capital market assumptions for asset classes, with an asset-class covariance;
+- accuracy and fit diagnostics.
+
+Phase B adds factor-based security risk and factor-implied expected returns after fu's backfill. Phase C adds inflation and growth inputs to the CMAs. Forecast origins start on 2001-01-02. Every row carries its run, and is `live` or `backfilled`.
+
+**Skills and what each needs.** "Reads" are fafnir's forecast API, `duk forecast …`, or the HTTP API and MCP tools that serve the same reads.
+
+| Skill | duk forecast reads | Status | RV-IDs |
+|---|---|---|---|
+| `volatility-outlook` | `vol`, `var`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#15](https://github.com/rtrimble13/alpha-tango/issues/15)) | RV12, RV13 |
+| `capital-market-assumptions` | `cma`, `covariance`, `vol`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#16](https://github.com/rtrimble13/alpha-tango/issues/16)) | RV12, RV13 |
+| `expected-return-review` | `returns`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#17](https://github.com/rtrimble13/alpha-tango/issues/17)) | RV12, RV13 |
+| `forecast-model-health` | `runs`, `models`, `series`, `diagnostics`, `accuracy`; the forecast data-quality flags through fafnir's MCP ops profile | planned (VM-A13), not started ([#18](https://github.com/rtrimble13/alpha-tango/issues/18)) | RV3, RV6, RV12 |
+
+**`volatility-outlook`** (planned (VM-A13), not started). *Inputs:* `duk forecast vol` for one security, aggregate or ETF, by model and horizon (`--horizon`, `--model`, `--level`, `--as-of`). `duk forecast var` for VaR and expected shortfall. `duk forecast realized` for the realized estimators over recent windows. `duk forecast accuracy` for that series' and its family's record against the EWMA benchmark. `models` and `runs` for provenance. *Outputs:* the term structure of each model's forecast beside the EWMA benchmark, as `duk` derives it from stored state, with volatility annualized by √252 where shown and the convention stated. The cap and blend that applies above 63 sessions is named. Also: VaR and expected shortfall, the realized estimates, which model is in production for the series and whether the stored forecast is a fallback, the accuracy record with live and backfilled shown separately, and a JSON summary. *Refuses:*
+
+- to fill a missing, pending or flagged forecast with another model's, or a series the platform does not cover with anything;
+- to derive a horizon or a VaR itself;
+- range-based estimators for mutual-fund NAV bars;
+- origins before 2001;
+- to read a forecast with an origin after the as-of date;
+- to advise a trade.
+
+**`capital-market-assumptions`** (planned (VM-A13), not started). *Inputs:* `duk forecast cma` for each asset class's expected return at 3, 5 and 10 years, geometric and arithmetic, with its bands, building blocks and stated assumptions. `duk forecast covariance` for the asset-class covariance, Ledoit–Wolf and EWMA. `duk forecast vol --level` for asset-class volatility at the long horizons. `duk forecast accuracy` for the track record over rolling vintages. `models` and `runs`. *Outputs:*
+
+- the CMA table, each class with both return forms and its band;
+- the building blocks as stored: equity building blocks; Treasuries by yield and roll-down; cash;
+- an Assumption Register that states the fixed inflation and real-growth assumptions as assumptions;
+- the covariance, with correlations derived from it by the stated formula and labelled as derived;
+- the reverse-optimization cross-check with its stated reference weights;
+- the track record, without significance claims;
+- a JSON summary.
+
+*Refuses:*
+
+- to report a class without a proxy (it is listed as absent);
+- to splice proxies;
+- to report a covariance the platform refused or flagged, or to repair one;
+- to treat the fixed assumptions as forecasts;
+- to turn the CMAs into an allocation, which is portable's `po` or `portfolio-management`'s work.
+
+**`expected-return-review`** (planned (VM-A13), not started). *Inputs:* `duk forecast returns` for a security or a list. That is the James–Stein shrunk mean and the CAPM-implied return (rf + Vasicek β × ERP) at 21, 63, 126 and 252 sessions; in Phase B, also the factor-implied return. `duk forecast realized` for trailing returns. `duk forecast accuracy` for each benchmark's record against realized returns. `models` and `runs`. *Outputs:*
+
+- each security's expected returns by horizon from the latest month-end origin at or before the as-of date;
+- the stored components (β, ERP, risk-free rate), the realized context and the track record, with live and backfilled separately and the pending count stated;
+- a JSON summary.
+
+*Refuses:*
+
+- to present a benchmark as an alpha forecast or a recommendation;
+- to estimate a return for a security the platform does not cover;
+- to use an origin after the as-of date;
+- to score a pending target;
+- to stand a Phase A benchmark in for a factor-implied return that is not yet served.
+
+**`forecast-model-health`** (planned (VM-A13), not started). *Inputs:* `duk forecast runs` and `models` for the runs promoted and superseded. `duk forecast series` for the registry's active and retired series. `duk forecast diagnostics` for the fit diagnostics and the thresholds norn recorded as breached. `duk forecast accuracy` for each family against its benchmark by horizon: the stored statistics, VaR exception counts, and the fallback, pending and refused counts. The forecast data-quality flags come through fafnir's MCP ops profile, when it is available. *Outputs:*
+
+- the latest runs and what fafnir serves;
+- every recorded breach with its value and threshold;
+- accuracy against the benchmarks for live and backfilled forecasts separately;
+- the fallback, pending and refused counts and their change;
+- the data-quality flags, or a statement that they were not read;
+- a JSON summary.
+
+*Refuses:*
+
+- to add a threshold of its own or re-judge a stored one;
+- to pool live and backfilled accuracy;
+- to present an unread data-quality section as clean;
+- to run, re-run, load, promote or purge anything (it names `fafnir-forecasts` or norn's skills);
+- to review fu's own factor diagnostics, which are `factor-model-health`'s.
+
+**Rules.** From [ADR 0004](adr/0004-risk-and-forecasting-domain.md):
+
+- data through `duk forecast` or fafnir's API only, never SQL, the forecast store's files or norn's artifacts;
+- nothing stored is recomputed; scripts shape, group and check, and apply only the platform's stated display conventions;
+- every figure states its model name, version and configuration hash, its origin, the as-of date, its `run_id`, and whether it is live or backfilled;
+- every skill states the known limitations that touch its output: live against backfilled, pending targets, fixed CMA assumptions, few independent long-horizon observations, scaled ten-day VaR, classes without a proxy;
+- each skill has its own semantic version and release.
+
+**Not here.** The platform's operations skills live with what they operate: `fafnir-forecasts` in fafnir; `add-series`, `retire-series` and `promote-model` in norn.
+
+**Depends on.**
+
+| Dependency | Milestone | Needed by |
+|---|---|---|
+| Scoring and diagnostics stored and loaded in fafnir | VM-A8 | All four; `forecast-model-health` most |
+| `duk forecast`, released, with its as-of and provenance rules | VM-A9 | All four |
+| The pilot backfill loaded | VM-A11 | Trying each skill on real data before release |
+| Factor-based security risk; factor-implied returns | VM-B2, VM-B3 | The Phase B parts of `volatility-outlook` and `expected-return-review` (a MINOR release each) |
+| Inflation and growth read by vintage | VM-C1, VM-C3 | Replacing `capital-market-assumptions`' fixed-assumption statement |
+
+**Phases.** Each row is a pull request and a release of the named skills at 0.1.0.
+
+| Step | Skills | Why this order |
+|---|---|---|
+| 1 | `volatility-outlook`, `forecast-model-health` | Daily families and the accuracy reads; they prove the data path and the provenance and pending rules |
+| 2 | `expected-return-review`, `capital-market-assumptions` | Month-end families, asset classes and the covariance |
+
+**Testing.** Light checks of each skill's scripts on synthetic `duk forecast --json` answers in `tests/fixtures/risk_and_forecasting/`, in the shapes fafnir's VM-A9 release returns. The fixtures include a pending target, a live and a backfilled row, a flagged input, a class without a proxy, and a second model version that must stop the skill. Each skill also gets one manual golden case on real data with a fixed as-of date. No snapshot tests of wording. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands.
+
+**Boundaries.**
+
+- `market-risk` (in `risk-management`) covers a portfolio's VaR, expected shortfall and stress tests; the platform's stored forecasts for one series are here.
+- `factor-risk-decomposition` splits risk into factor and specific parts; `volatility-outlook` reports the composed forecast as served.
+- `factor-model-health` reviews fu's diagnostics; `forecast-model-health` reviews the forecast platform's, including its scores of fu's one-day risk forecasts.
+- `technical-analysis` describes volatility indicators on a chart; it does not forecast.
+
+**Scope and limits.** Common stock, ETFs and funds while they trade; aggregates (the market and point-in-time size buckets; SIC sectors once fafnir ADR 0028's history is loaded); the CMA asset classes that have a proxy. Origins from 2001-01-02. Prices are not bitemporal, so backfilled forecasts saw repaired data, and accuracy is reported for live and backfilled forecasts apart. Delisting returns are fu's imputation, and targets spanning a delisting stay pending until it is loaded. CMA inflation and real growth are fixed assumptions until Phase C. Each skill repeats the limits that touch its output.
 
 ## Tooling strategy
 

@@ -7,6 +7,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Added
 
 - [ADR 0003](docs/adr/0003-macro-research-domain.md), proposed and awaiting the owner's Gate B approval: a `macro-research` domain of three analysis skills, `economic-dashboard`, `recession-indicators` and `business-cycle-regime`, on fafnir's point-in-time economic indicators (Operation Fafnir: Economic Indicators, milestone EI-10). Data comes only through `duk macro`, every read has an explicit as-of date, nothing is forecast, storage is fafnir's and estimation is fu's.
+- [ADR 0004](docs/adr/0004-risk-and-forecasting-domain.md), accepted at the forecast platform's gate G1 (2026-12-06): a `risk-and-forecasting` domain of four skills on fafnir's forecast platform (`volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`), and its proposal in the roadmap, milestone VM-A13, issues [#15](https://github.com/rtrimble13/alpha-tango/issues/15)–[#18](https://github.com/rtrimble13/alpha-tango/issues/18). Numbered 0004 because the macro effort's ADR 0003 merged first.
 
 ### Changed
 
