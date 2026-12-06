@@ -20,7 +20,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `macro-research` | Planned | `economic-dashboard` (current conditions from FRED/BLS/BEA with vintages); `recession-indicators` |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
-| `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Proposed in [ADR 0003](adr/0003-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
+| `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0003](adr/0003-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
 | `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
@@ -180,7 +180,7 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 ### Proposal: risk-and-forecasting
 
-**Status.** Planned (VM-A13), not started. Proposed in [ADR 0003](adr/0003-risk-and-forecasting-domain.md). It is milestone VM-A13 of the forecast platform ("Operation Fafnir — Forecasts"), whose master roadmap is in fafnir: [operation-fafnir-forecasts-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-forecasts-master-roadmap.md). Milestone and requirement IDs below (VM-A9, RV12 and so on) are that roadmap's.
+**Status.** Planned (VM-A13), not started. Accepted in [ADR 0003](adr/0003-risk-and-forecasting-domain.md). It is milestone VM-A13 of the forecast platform ("Operation Fafnir — Forecasts"), whose master roadmap is in fafnir: [operation-fafnir-forecasts-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-forecasts-master-roadmap.md). Milestone and requirement IDs below (VM-A9, RV12 and so on) are that roadmap's.
 
 **What the platform is.** A new engine, `norn`, computes return and volatility estimates and forecasts from fafnir's data; fafnir stores them, scores every forecast against what happened, and serves them through `duk forecast`. Phase A covers:
 

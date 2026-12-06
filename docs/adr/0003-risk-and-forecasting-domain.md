@@ -1,6 +1,6 @@
 # ADR 0003: A risk-and-forecasting domain: four skills that read fafnir's stored forecasts, recompute none of them, and say where they came from
 
-- Status: Proposed
+- Status: Accepted (G1, 2026-12-06)
 - Date: 2026-12-06
 - Related: [ADR 0001](0001-record-architecture-decisions.md); [ADR 0002](0002-factor-analysis-domain.md) (the pattern this follows); [roadmap.md](../roadmap.md#proposal-risk-and-forecasting); [authoring-skills.md](../authoring-skills.md#financial-skill-conventions) (the house conventions); the forecast platform's master roadmap in fafnir ([operation-fafnir-forecasts-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-forecasts-master-roadmap.md)), milestones VM-A8, VM-A9 and VM-A13; fafnir's ADR 0038 (`duk forecast` reads), drafted with that roadmap
 - R-IDs: RV12, RV13 (the forecast platform's requirement IDs, defined in its master roadmap)
