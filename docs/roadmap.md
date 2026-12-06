@@ -196,10 +196,10 @@ Phase B adds factor-based security risk and factor-implied expected returns afte
 
 | Skill | duk forecast reads | Status | RV-IDs |
 |---|---|---|---|
-| `volatility-outlook` | `vol`, `var`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started | RV12, RV13 |
-| `capital-market-assumptions` | `cma`, `covariance`, `vol`, `accuracy`, `models`, `runs` | planned (VM-A13), not started | RV12, RV13 |
-| `expected-return-review` | `returns`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started | RV12, RV13 |
-| `forecast-model-health` | `runs`, `models`, `series`, `diagnostics`, `accuracy`; the forecast data-quality flags through fafnir's MCP ops profile | planned (VM-A13), not started | RV3, RV6, RV12 |
+| `volatility-outlook` | `vol`, `var`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#15](https://github.com/rtrimble13/alpha-tango/issues/15)) | RV12, RV13 |
+| `capital-market-assumptions` | `cma`, `covariance`, `vol`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#16](https://github.com/rtrimble13/alpha-tango/issues/16)) | RV12, RV13 |
+| `expected-return-review` | `returns`, `realized`, `accuracy`, `models`, `runs` | planned (VM-A13), not started ([#17](https://github.com/rtrimble13/alpha-tango/issues/17)) | RV12, RV13 |
+| `forecast-model-health` | `runs`, `models`, `series`, `diagnostics`, `accuracy`; the forecast data-quality flags through fafnir's MCP ops profile | planned (VM-A13), not started ([#18](https://github.com/rtrimble13/alpha-tango/issues/18)) | RV3, RV6, RV12 |
 
 **`volatility-outlook`** (planned (VM-A13), not started). *Inputs:* `duk forecast vol` for one security, aggregate or ETF, by model and horizon (`--horizon`, `--model`, `--level`, `--as-of`). `duk forecast var` for VaR and expected shortfall. `duk forecast realized` for the realized estimators over recent windows. `duk forecast accuracy` for that series' and its family's record against the EWMA benchmark. `models` and `runs` for provenance. *Outputs:* the term structure of each model's forecast beside the EWMA benchmark, as `duk` derives it from stored state, with volatility annualized by √252 where shown and the convention stated. The cap and blend that applies above 63 sessions is named. Also: VaR and expected shortfall, the realized estimates, which model is in production for the series and whether the stored forecast is a fallback, the accuracy record with live and backfilled shown separately, and a JSON summary. *Refuses:*
 
