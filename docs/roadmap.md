@@ -21,7 +21,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
-| `portfolio-management` | Planned | `portfolio-analytics` (holdings, weights, concentration, return and risk statistics); `performance-attribution` (Brinson allocation and selection; factor attribution is `factor-performance-attribution` in `factor-analysis`); `rebalancing` |
+| `portfolio-management` | Active | `portfolio-analytics` 0.1.0: a standardized performance report on portable's `pert`, for the total portfolio and, in absolute terms, each account; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `rebalancing` stays a candidate. Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md); see the [proposal](#proposal-portfolio-management). |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
 
@@ -429,6 +429,30 @@ Phase B adds factor-based security risk and factor-implied expected returns afte
 - `technical-analysis` describes volatility indicators on a chart; it does not forecast.
 
 **Scope and limits.** Common stock, ETFs and funds while they trade; aggregates (the market and point-in-time size buckets; SIC sectors once fafnir ADR 0028's history is loaded); the CMA asset classes that have a proxy. Origins from 2001-01-02. Prices are not bitemporal, so backfilled forecasts saw repaired data, and accuracy is reported for live and backfilled forecasts apart. Delisting returns are fu's imputation, and targets spanning a delisting stay pending until it is loaded. CMA inflation and real growth are fixed assumptions until Phase C. Each skill repeats the limits that touch its output.
+
+### Proposal: portfolio-management
+
+Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that analyze a portfolio kept in [portable](https://github.com/rtrimble13/portable). portable computes every figure: `pt` keeps the book of record and `pert` measures performance. The skills present those figures to one standard and compute none of them.
+
+| Task (in `portfolio-analytics`) | Status | Reads |
+|---|---|---|
+| 1. Performance report: time-weighted and money-weighted returns, the portfolio against its benchmark, risk, change in value, allocation against policy, after-tax returns (supplemental); accounts in absolute terms | 0.1.0 | `pt info`, `pt account list`, `pert periods`, `mwr`, `risk`, `summary`, `after-tax` |
+| 2. Holdings and concentration | Planned | `pt holdings` |
+| 3. Attribution (Brinson) | Planned, after portable's `pert` attribution (portable roadmap, v1.0, P2) | `pert` |
+
+**Depends on.** portable 0.27.0 or later; the output schemas `periods-2.0`, `mwr-1.0`, `risk-1.1`, `summary-1.2` and `after-tax-1.2`. A new major of any of them is a skill update.
+
+**Possible requests to portable**, none needed for 0.1.0:
+
+- benchmarks assigned to accounts, for account-level relative figures;
+- `pert summary` for one account;
+- attribution and position-level contribution, already on portable's roadmap.
+
+**Not here.**
+
+- Factor attribution and exposures: `factor-analysis`.
+- Forecasts and capital-market assumptions: `risk-and-forecasting`.
+- Optimization: portable's `po`, and a later `rebalancing` skill.
 
 ## Tooling strategy
 

@@ -36,6 +36,24 @@
         "./skills/factor-analysis/factor-return-review",
         "./skills/factor-analysis/factor-risk-decomposition"
       ]
+    },
+    {
+      "name": "portfolio-management",
+      "description": "Portfolio-management analysis of portable portfolios: a standardized performance report with time-weighted and money-weighted returns, returns against the benchmark, risk, change in value, allocation and after-tax returns, for the portfolio and each account, every figure computed by portable.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/portfolio-management/portfolio-analytics"
+      ],
+      "category": "finance",
+      "tags": [
+        "portfolio",
+        "performance",
+        "pert",
+        "portable",
+        "twr",
+        "cfa"
+      ]
     }
   ]
 }

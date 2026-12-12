@@ -1,0 +1,17 @@
+{
+  "data": null,
+  "error": {
+    "code": "PT-E-SNAPSHOT-MISSING",
+    "context": {
+      "spans": [
+        "`pt value --from 2026-01-01 --to 2026-01-31 -a \"Taxable Brokerage\"`",
+        "`pt value --from 2026-01-01 --to 2026-01-31 -a \"Rollover IRA\"`",
+        "`pt value --from 2026-01-01 --to 2026-01-31 -a \"Roth IRA\"`"
+      ]
+    },
+    "exit_code": 5,
+    "message": "3 span(s) of days have no stored valuation snapshot",
+    "remedy": "A return is computed from stored snapshots only, and a missing day is never interpolated (PORT-GIPS-A03). Value them first: `pt value --from 2026-01-01 --to 2026-01-31 -a \"Taxable Brokerage\"`; `pt value --from 2026-01-01 --to 2026-01-31 -a \"Rollover IRA\"`; `pt value --from 2026-01-01 --to 2026-01-31 -a \"Roth IRA\"`"
+  },
+  "warnings": []
+}

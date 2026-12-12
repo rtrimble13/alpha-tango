@@ -13,5 +13,6 @@
 Each skill also has its own user guide. Find it through the [skill catalog](../skills/README.md):
 
 - [equity-valuation](../skills/equity-research/equity-valuation/README.md)
+- [portfolio-analytics](../skills/portfolio-management/portfolio-analytics/README.md)
 
 For contributing, see [CONTRIBUTING.md](../CONTRIBUTING.md). For reporting security problems, see [SECURITY.md](../SECURITY.md).

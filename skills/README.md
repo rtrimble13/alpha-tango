@@ -13,6 +13,7 @@ Every skill in the repository, grouped by financial domain. Each domain director
 | [`factor-performance-attribution`](factor-analysis/factor-performance-attribution/README.md) | factor-analysis | 0.2.0 | Attributes a portfolio's return, or its active return against a benchmark, over a period to the factors of the fafnir factor model, to a CFA-charterholder standard - the market, industry and style contributions, the specific return and any unattributed part, linked over the period by Carino's method and reconciled to the compounded return - every figure computed by fu's analysis library from fafnir's factor API and traced to the model version and runs it came from. |
 | [`factor-return-review`](factor-analysis/factor-return-review/README.md) | factor-analysis | 0.1.0 | Reviews the returns of the fafnir factor model's factors over a window, to a CFA-charterholder standard - recent and cumulative factor returns, volatility, notable moves with their t-statistics, and factor-mimicking index performance - every figure read through fafnir's factor API and traced to the model version and runs it came from. |
 | [`factor-risk-decomposition`](factor-analysis/factor-risk-decomposition/README.md) | factor-analysis | 0.2.0 | Decomposes a portfolio's total risk, or its active risk against a benchmark, at one close with the fafnir factor model, to a CFA-charterholder standard - factor and specific variance, each factor's exposure, contribution to variance and marginal contribution to risk, and the securities that contribute most - every figure computed by fu's analysis library from fafnir's factor API and traced to the model version, covariance date and runs it came from. |
+| [`portfolio-analytics`](portfolio-management/portfolio-analytics/README.md) | portfolio-management | 0.1.0 | A standardized performance report for a portfolio kept in portable: the total portfolio against its benchmark, and each account in absolute terms. |
 <!-- skills-catalog:end -->
 
 ## Domains
@@ -20,6 +21,8 @@ Every skill in the repository, grouped by financial domain. Each domain director
 | Domain | Plugin | Scope |
 |---|---|---|
 | [equity-research](equity-research/README.md) | `equity-research` | Single-company equity analysis: valuation, financial-statement analysis, earnings quality, capital structure |
+| [factor-analysis](factor-analysis/README.md) | `factor-analysis` | Analysis of fafnir's equity factor model: factor returns, exposures, attribution, risk decomposition, candidate factors and model health |
+| [portfolio-management](portfolio-management/README.md) | `portfolio-management` | A portfolio kept in portable: its performance, risk and allocation, for the total portfolio and each account, with every figure computed by portable |
 
 Planned domains are listed in the [roadmap](../docs/roadmap.md).
 

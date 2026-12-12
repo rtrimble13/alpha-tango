@@ -1,0 +1,393 @@
+"""Tests for skills/portfolio-management/portfolio-analytics/scripts/performance_report.py.
+
+`build` is checked on real pert output (tests/fixtures/portfolio_management): every figure it
+reports must be pert's, shown as pert shows it. `collect` is checked against stand-in `pt` and
+`pert` executables that answer from the same fixture, so CI needs no portable install.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import stat
+import sys
+import tarfile
+from decimal import Decimal, localcontext
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = (
+    REPO / "skills" / "portfolio-management" / "portfolio-analytics" / "scripts" / "performance_report.py"
+)
+FIX = REPO / "tests" / "fixtures" / "portfolio_management"
+
+_spec = importlib.util.spec_from_file_location("performance_report", SCRIPT)
+pr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pr)
+
+PROHIBITED = (
+    "GIPS-compliant",
+    "in compliance with the GIPS standards",
+    "calculated in accordance with the GIPS standards",
+    "GIPS-consistent",
+    "consistent with the GIPS standards",
+    "GIPS-verified",
+)
+
+
+@pytest.fixture
+def run(tmp_path: Path) -> Path:
+    folder = tmp_path / "run"
+    with tarfile.open(FIX / "sample-2025-12-31.tar.gz") as tar:
+        tar.extractall(folder, filter="data")
+    return folder
+
+
+def _raw(run: Path, name: str) -> dict:
+    return json.loads((run / name).read_text(encoding="utf-8"))
+
+
+def _build(run: Path, tmp_path: Path) -> tuple[int, dict, str]:
+    out_json, out_md = tmp_path / "report.json", tmp_path / "report.md"
+    code = pr.main(["build", "--in", str(run), "--json", str(out_json), "--markdown", str(out_md)])
+    md = out_md.read_text(encoding="utf-8") if out_md.exists() else ""
+    return code, json.loads(out_json.read_text(encoding="utf-8")), md
+
+
+def _row(view: dict, label: str, key: str = "periods") -> dict:
+    return next(r for r in view[key] if r["label"] == label)
+
+
+# --------------------------------------------------------------------------- #
+# Formatting and periods: pert's own rules
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        ("0.0185", "1.85%"),
+        ("-0.1285", "-12.85%"),
+        ("0.0065699", "65.7 bps"),
+        ("0.000125", "1.2 bps"),  # half-even, as pert rounds
+        ("0", "0.00%"),
+        (None, "—"),
+    ],
+)
+def test_rates_render_as_pert_renders_them(value, text):
+    assert pr.fmt_rate(value) == text
+
+
+def test_money_and_ratios_render_as_pert_renders_them():
+    assert pr.fmt_money("-18000") == "-18,000.00"
+    assert pr.fmt_money("819681.505") == "819,681.50"
+    assert pr.fmt_ratio("2.539272556") == "2.54"
+
+
+@pytest.mark.parametrize(
+    "after, through, longer",
+    [
+        ("2024-12-31", "2025-12-31", False),  # exactly a year: shown as the year's return
+        ("2022-12-31", "2025-12-31", True),
+        ("2024-12-31", "2025-06-30", False),
+        ("2024-02-29", "2025-02-28", False),  # month end to month end
+        ("2023-02-28", "2024-02-29", False),
+        ("2023-02-28", "2024-03-01", True),
+    ],
+)
+def test_longer_than_a_year_matches_portable(after, through, longer):
+    assert pr.longer_than_a_year(after, through) is longer
+
+
+# --------------------------------------------------------------------------- #
+# build on real pert output
+# --------------------------------------------------------------------------- #
+
+
+def test_portfolio_returns_are_perts_figures(run, tmp_path):
+    code, s, md = _build(run, tmp_path)
+    assert code == 0
+    raw = next(r for r in _raw(run, "portfolio__periods.json")["data"]["summary"] if r["label"] == "3 years")
+    net = next(b for b in raw["returns"] if b["basis"] == "net_of_fees")
+    row = _row(s["total_portfolio"], "3 years")
+    assert row["return"]["value"] == net["annualized"]["value"]
+    assert row["active"]["value"] == net["active_annualized"]["value"]
+    assert row["benchmark"]["return"]["value"] == raw["benchmark"]["annualized"]["value"]
+    assert (
+        "| 3 years | 2023-01-01 | 2025-12-31 | 11.12% ann. | 4.58% ann. | 6.54% ann. | 819,681.51 | 3 |" in md
+    )
+    # Exactly one year is the year's return, not labelled annualized (ADR 0052, PORT-GIPS-B07).
+    assert "| Year to date | 2025-01-01 | 2025-12-31 | 1.51% | 14.36% | -12.85% |" in md
+    assert "| Quarter to date | 2025-10-01 | 2025-12-31 | 1.85% | 3.28% | -1.43% |" in md
+
+
+def test_a_refused_period_is_empty_with_its_reason_never_zero(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    row = _row(s["total_portfolio"], "5 years")
+    assert row["refusal"]["code"] == "PT-E-PERIOD-OUTSIDE-RECORD"
+    assert "return" not in row
+    assert "| 5 years | 2021-01-01 | 2025-12-31 | — | — | — | — | — | PT-E-PERIOD-OUTSIDE-RECORD |" in md
+    assert any(r["code"] == "PT-E-PERIOD-OUTSIDE-RECORD" for r in s["refusals"])
+
+
+def test_change_in_value_is_d1_and_a_window_before_the_record_is_refused(run, tmp_path):
+    _, s, _ = _build(run, tmp_path)
+    changes = {c["window"]: c for c in s["total_portfolio"]["change_in_value"]}
+    raw = _raw(run, "portfolio__mwr__trailing_3y.json")["data"]
+    beginning, ending = Decimal(raw["beginning_value"]), Decimal(raw["ending_value"])
+    paid = Decimal(raw["flows"]["net_paid_in"])
+    assert Decimal(changes["trailing_3y"]["investment_result"]) == ending - beginning - paid
+    assert changes["trailing_3y"]["mwr"]["value"] == raw["returns"][0]["mwr"]["value"] or any(
+        r["mwr"]["value"] == changes["trailing_3y"]["mwr"]["value"] for r in raw["returns"]
+    )
+    # pert mwr starts a 5-year window at the record's first day; the report refuses it, as periods does.
+    assert changes["trailing_5y"]["refusal"]["message"].startswith("the window from 2021-01-01")
+    assert "investment_result" not in changes["trailing_5y"]
+    assert changes["since_inception"]["from"] == "2021-01-04"
+
+
+def test_accounts_are_absolute_only(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    (roth,) = s["accounts"]
+    assert roth["account"] == "Roth IRA" and roth["level"] == "account"
+    assert all(not (r.get("benchmark") or {}).get("return") for r in roth["periods"])
+    assert all("relative" not in r and "benchmark" not in r for r in roth["risk"]["rows"])
+    t9 = md.split("**T-9")[1].split("**T-10")[0]
+    assert "Benchmark" not in t9 and "Active" not in t9
+
+
+def test_account_share_is_d2(run, tmp_path):
+    _, s, _ = _build(run, tmp_path)
+    (roth,) = s["accounts"]
+    total = Decimal(_row(s["total_portfolio"], "Since inception")["ending_value"])
+    with localcontext(pr.CTX):  # portable's 34-digit, half-even context, as the script divides
+        assert Decimal(roth["share_of_total"]) == Decimal(roth["ending_value"]) / total
+    # One account of three: no sum check is possible, so none is claimed.
+    assert not any(c["check"] == "accounts sum to the portfolio" for c in s["checks"])
+
+
+def test_equal_gross_and_net_of_external_costs_are_shown_once_d4(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    assert s["gross_equals_net_of_external_costs_only"] is True
+    assert (
+        "| Period | Gross of fees = net of external costs only | Net of fees | "
+        "Net of all costs (supplemental) |" in md
+    )
+
+
+def test_supplemental_is_labelled_and_after_tax_sits_beside_the_same_rows_return(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    assert "**SUPPLEMENTAL INFORMATION** (PORT-GIPS-H08)" in md
+    after = {r["label"]: r for r in s["total_portfolio"]["after_tax"]["rows"]}
+    assert after["3 years"]["before_tax"] == _row(s["total_portfolio"], "3 years")["return"]
+    assert after["3 years"]["after_tax"]["supplemental"] is True
+    assert "Roth IRA" in md.split("Sheltered accounts")[1].split("\n")[0]
+
+
+def test_disclaimer_is_perts_and_no_compliance_claim_is_made(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    disclaimer = _raw(run, "portfolio__periods.json")["disclaimer"]
+    assert s["disclaimer"] == disclaimer
+    assert f"> {disclaimer}" in md
+    body = md.replace(disclaimer, "")
+    for phrase in PROHIBITED:
+        assert phrase not in body
+
+
+def test_the_commentary_placeholder_is_left_for_the_analyst(run, tmp_path):
+    _, _, md = _build(run, tmp_path)
+    assert pr.COMMENTARY_MARKER in md
+
+
+def test_the_summary_names_its_generator_and_schema(run, tmp_path):
+    _, s, _ = _build(run, tmp_path)
+    assert s["schema"] == "portfolio-performance-report/1.0"
+    assert s["generator"]["skill"] == "portfolio-analytics"
+    assert s["generator"]["version"] == pr.skill_version() != "unknown"
+
+
+# --------------------------------------------------------------------------- #
+# build: contracts and refusals
+# --------------------------------------------------------------------------- #
+
+
+def _rewrite(run: Path, name: str, change) -> None:
+    doc = _raw(run, name)
+    change(doc)
+    (run / name).write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_a_new_major_schema_is_refused(run, tmp_path):
+    _rewrite(run, "portfolio__periods.json", lambda d: d.update({"$schema": "periods-3.0.json"}))
+    code, s, md = _build(run, tmp_path)
+    assert code == 1 and s["status"] == "refused" and md == ""
+    assert any("periods-3.0.json" in c["detail"] for c in s["checks"] if c["status"] == "fail")
+
+
+def test_a_newer_minor_schema_builds_with_a_warning(run, tmp_path):
+    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"$schema": "risk-1.2.json"}))
+    code, s, _ = _build(run, tmp_path)
+    assert code == 0
+    assert any(c["status"] == "warn" and "risk-1.2.json" in c["detail"] for c in s["checks"])
+
+
+def test_a_result_without_its_disclaimer_is_refused(run, tmp_path):
+    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"disclaimer": None}))
+    code, s, _ = _build(run, tmp_path)
+    assert code == 1
+    assert any(c["check"].startswith("disclaimer") for c in s["checks"])
+
+
+def test_an_error_document_is_a_refusal_not_a_broken_contract(run, tmp_path):
+    (run / "portfolio__mwr__quarter_to_date.json").write_text(
+        (FIX / "mwr-refused.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    code, s, md = _build(run, tmp_path)
+    assert code == 0
+    qtd = next(c for c in s["total_portfolio"]["change_in_value"] if c["window"] == "quarter_to_date")
+    assert qtd["refusal"]["code"] == "PT-E-SNAPSHOT-MISSING"
+    assert "| Quarter to date | — | — | — | — | — | — | — | — |" in md
+    assert any(r["code"] == "PT-E-SNAPSHOT-MISSING" for r in s["refusals"])
+
+
+def test_a_report_dated_after_the_last_valuation_is_flagged(run, tmp_path):
+    _rewrite(run, "info.json", lambda d: d["data"].update({"last_valuation": "2025-11-30"}))
+    _, s, _ = _build(run, tmp_path)
+    assert any(c["check"] == "valued through the report date" and c["status"] == "warn" for c in s["checks"])
+
+
+def test_outputs_as_of_another_date_are_refused(run, tmp_path):
+    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"as_of": "2025-11-30"}))
+    code, _, _ = _build(run, tmp_path)
+    assert code == 1
+
+
+# --------------------------------------------------------------------------- #
+# collect, against stand-in executables
+# --------------------------------------------------------------------------- #
+
+FAKE = """#!{python}
+import json, sys
+from pathlib import Path
+FIX = Path({fix!r})
+argv = sys.argv[1:]
+if argv == ["--version"]:
+    print("{version}"); sys.exit(0)
+rest = argv[argv.index("--format") + 2:]
+account = rest[rest.index("--account") + 1] if "--account" in rest else None
+level = "portfolio" if account is None else "account-3"
+sub = rest[0]
+if sub == "info":
+    name = "info.json"
+elif sub == "account":
+    name = "accounts.json"
+elif sub == "mwr":
+    start = rest[rest.index("--from") + 1] if "--from" in rest else None
+    windows = {{w["from"]: w["id"] for w in json.loads((FIX / "manifest.json").read_text())["windows"]}}
+    name = f"{{level}}__mwr__{{windows.get(start, 'missing')}}.json"
+else:
+    name = f"{{level}}__{{sub}}.json"
+path = FIX / name
+if not path.exists():
+    print((FIX.parent / "mwr-refused.json").read_text()); sys.exit(5)
+print(path.read_text())
+"""
+
+
+def _fake_tools(tmp_path: Path, run: Path, version: str = "0.27.0") -> tuple[str, str]:
+    (run.parent / "mwr-refused.json").write_text((FIX / "mwr-refused.json").read_text(encoding="utf-8"))
+    paths = []
+    for name in ("pt", "pert"):
+        path = tmp_path / f"fake-{name}"
+        path.write_text(FAKE.format(python=sys.executable, fix=str(run), version=version), encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        paths.append(str(path))
+    return paths[0], paths[1]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
+def test_collect_runs_every_command_and_records_it(run, tmp_path):
+    pt, pert = _fake_tools(tmp_path, run)
+    out = tmp_path / "collected"
+    code = pr.main(
+        [
+            "collect",
+            "--port",
+            "sample.port",
+            "--as-of",
+            "2025-12-31",
+            "--out",
+            str(out),
+            "--account",
+            "Roth IRA",
+            "--pt",
+            pt,
+            "--pert",
+            pert,
+        ]
+    )
+    assert code == 0
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    ids = {c["id"] for c in manifest["commands"]}
+    assert {"info", "accounts", "portfolio/summary", "portfolio/periods", "account-3/risk"} <= ids
+    assert [w["id"] for w in manifest["windows"]] == [
+        "quarter_to_date",
+        "year_to_date",
+        "trailing_3y",
+        "trailing_5y",
+        "since_inception",
+    ]
+    # The fixture has no year-to-date mwr answer: the stand-in refuses it, and collect records the exit.
+    ytd = next(c for c in manifest["commands"] if c["id"] == "portfolio/mwr/year_to_date")
+    assert ytd["exit_code"] == 5
+    assert ytd["argv"][-4:] == ["--from", "2025-01-01", "--to", "2025-12-31"]
+    assert manifest["skill_version"] == pr.skill_version()
+    code = pr.main(["build", "--in", str(out), "--json", str(tmp_path / "r.json")])
+    assert code == 0
+
+
+@pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
+def test_collect_refuses_portable_older_than_0_27(run, tmp_path):
+    pt, pert = _fake_tools(tmp_path, run, version="0.26.3")
+    code = pr.main(
+        [
+            "collect",
+            "--port",
+            "x.port",
+            "--as-of",
+            "2025-12-31",
+            "--out",
+            str(tmp_path / "o"),
+            "--pt",
+            pt,
+            "--pert",
+            pert,
+        ]
+    )
+    assert code == 2
+
+
+@pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
+def test_collect_refuses_an_unknown_account(run, tmp_path):
+    pt, pert = _fake_tools(tmp_path, run)
+    code = pr.main(
+        [
+            "collect",
+            "--port",
+            "x.port",
+            "--as-of",
+            "2025-12-31",
+            "--out",
+            str(tmp_path / "o"),
+            "--account",
+            "Nope",
+            "--pt",
+            pt,
+            "--pert",
+            pert,
+        ]
+    )
+    assert code == 2

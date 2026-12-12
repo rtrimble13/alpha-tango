@@ -2,6 +2,18 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-12
+
+### Added
+
+- The `portfolio-management` domain and `portfolio-analytics` 0.1.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): a standardized performance report for a portfolio kept in portable, with every figure from `pt` and `pert` (portable 0.27.0 or later). It covers the total portfolio against its benchmark and each account in absolute terms. Published as the `portfolio-management` plugin.
+- [ADR 0005](docs/adr/0005-portfolio-management-domain.md), proposed: the domain's skills present portable's figures and compute none of them. Accounts are reported in absolute terms. `performance-attribution` becomes `portfolio-analytics`' planned Task 3.
+- `tests/test_portfolio_analytics.py`, on real `pert` output from portable's demonstration portfolio (`tests/fixtures/portfolio_management/`, with the script that regenerates it).
+
+### Changed
+
+- Roadmap: `portfolio-management` is active, with its proposal: tasks, dependencies, possible requests to portable, and boundaries.
+
 ## 2026-12-06
 
 ### Added
