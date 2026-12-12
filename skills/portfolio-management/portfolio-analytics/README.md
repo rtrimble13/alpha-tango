@@ -30,8 +30,8 @@ The skill acts as a portfolio analyst who holds the CFA charter. Its first task,
 
 | Level | Absolute performance | Relative performance |
 |---|---|---|
-| **Total portfolio** | Time-weighted returns over month, quarter and year to date, 1, 3, 5 and 10 years, since inception and every fiscal year, at each fee basis; the money-weighted return beside it; change in value; risk and the Sharpe ratio; allocation against policy | The benchmark's return and the active return beside every period; tracking error, information ratio and up and down capture |
-| **Each account** | The same returns, change in value and risk | None: portable assigns a benchmark to the portfolio, not to an account |
+| **Total portfolio** | Time-weighted returns over month, quarter and year to date, 1, 3, 5 and 10 years, since inception and every fiscal year, at each fee basis; the money-weighted return beside it; change in value; three-year standard deviation, Sharpe ratio and maximum drawdown, with the drawdown's peak, trough and recovery; allocation against policy | The benchmark's return and the active return beside every period; the benchmark's standard deviation, Sharpe ratio and drawdown; tracking error, information ratio and up and down capture |
+| **Each account** | The same returns, change in value and risk, drawdown dates included | None: portable assigns a benchmark to the portfolio, not to an account |
 
 After-tax returns, before and after liquidation, are reported for both levels as supplemental information.
 
@@ -47,7 +47,7 @@ Planned next: holdings and concentration (Task 2), and attribution once portable
 | **A `.port` file valued through the report date** | `pert` measures only stored valuations. Value missing days with `pt value` first; the skill never writes to your portfolio. |
 | **Python 3.10 or later** | Runs `scripts/performance_report.py`, which uses only the standard library |
 
-A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) and says so, and the relative risk figures are left out.
+A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) and says so, and the relative risk figures are left out. Tracking error, information ratio and capture need a benchmark beside each of the 36 months, so a benchmark assigned recently gives them only three years later. Every benchmark figure that includes days set beside Cash (0%) is marked `†`.
 
 ## Using the skill
 
@@ -74,7 +74,7 @@ It asks for the `.port` file and the report date if you don't give them, and off
 
 | File | What it is |
 |---|---|
-| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-18 and the analyst's commentary |
+| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-20 and the analyst's commentary |
 | `report.json` | The JSON summary, `portfolio-performance-report/1.0`: every figure as pert's exact decimal string, every refusal, every check and every command |
 | The collect folder | `manifest.json` and each `pt` and `pert` answer, so the report can be rebuilt and checked |
 
@@ -83,14 +83,17 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 | Period | From | To | Return (TWR, net of fees) | Benchmark | Active | Ending value | Accounts | Note |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
 | Quarter to date | 2025-10-01 | 2025-12-31 | 1.85% | 3.28% | -1.43% | 819,681.51 | 3 |  |
-| Year to date | 2025-01-01 | 2025-12-31 | 1.51% | 14.36% | -12.85% | 819,681.51 | 3 |  |
-| 3 years | 2023-01-01 | 2025-12-31 | 11.12% ann. | 4.58% ann. | 6.54% ann. | 819,681.51 | 3 |  |
+| Year to date | 2025-01-01 | 2025-12-31 | 1.51% | 14.36% † | -12.85% † | 819,681.51 | 3 | benchmark: Cash (0%) then Example cap-weighted five, quarterly |
+| 3 years | 2023-01-01 | 2025-12-31 | 11.12% ann. | 4.58% ann. † | 6.54% ann. † | 819,681.51 | 3 | benchmark: Cash (0%) then Example cap-weighted five, quarterly |
 | 5 years | 2021-01-01 | 2025-12-31 | — | — | — | — | — | PT-E-PERIOD-OUTSIDE-RECORD |
+
+† Cash (0%) stood beside some or all of these days: no benchmark was assigned, so pert sets them beside a return of exactly zero, not a market's (portable ADR 0030).
 
 **How to read it:**
 
 - A period under a year is never annualized; exactly a year is the year's return; longer periods are annualized and marked "ann.".
 - An empty cell is a figure pert would not measure, with the reason beside it. It is never a zero. The 5-year row is empty because the record began in 2021.
+- A `†` marks a benchmark figure that is partly a return of zero. The sample's benchmark was assigned on 2025-01-03, so even the year to date includes two days of Cash (0%).
 - The money-weighted return always sits beside the time-weighted return over the same days. The first reflects when you added or withdrew money; the second measures the investments.
 
 ## How a report is made
@@ -114,11 +117,12 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 | `build` refuses a schema | portable changed an output contract; update the skill |
 | Every portfolio period is refused | Check the record with `pt info` and `pt validate` |
 
-Individual refusals don't stop the report. Each refused figure is shown empty, with pert's reason and remedy in T-16.
+Individual refusals don't stop the report. Each refused figure is shown empty, with pert's reason and remedy in T-18.
 
 ## Limitations
 
 - **No attribution and no account benchmarks:** portable doesn't measure them yet. The commentary describes results; it doesn't explain their causes.
+- **Only pert's risk statistics:** three-year standard deviation, Sharpe ratio, maximum drawdown, tracking error, information ratio and capture. There is no beta, alpha, Sortino ratio, downside deviation, Treynor ratio, M² or Calmar ratio, and no volatility over other windows, until portable computes them.
 - **One currency:** portable's.
 - **No holdings or concentration tables yet** (Task 2).
 - **Not advice:** the report makes no recommendation. After-tax figures are estimates, not tax advice.

@@ -61,7 +61,13 @@ pert measures every return at four bases (portable's PORT-GIPS-D01):
 
 - **The benchmark** is the portfolio's, as pert sets it beside each period, labelled with its name. It may be a chain of segments: "Cash (0%) then Example index" when one was assigned partway through. pert's benchmark disclosures describe each segment and each change (PORT-GIPS-G02, G04). The report carries them in §13.
 - **Active return** is pert's: the portfolio's return less the benchmark's, arithmetic, at the same basis. Annualized, it is the difference of the two annualized returns. The report never computes it.
-- **Relative risk** (tracking error, information ratio, up and down capture) is pert's (portable ADR 0054). It is given only when a benchmark, not Cash (0%), stands beside every one of the 36 months; otherwise the cell is empty with `PT-E-RISK-BENCHMARK-DEFAULT`.
+- **Relative risk** (tracking error, information ratio, up and down capture) is pert's (portable ADR 0054). It is given only when a benchmark, not Cash (0%), stands beside every one of the 36 months; otherwise the cell is empty with `PT-E-RISK-BENCHMARK-DEFAULT`. pert refuses a figure for its own reasons too: no down capture when the benchmark fell in none of the months (`PT-E-RISK-NO-DOWN-MONTHS`). The JSON summary keeps the benchmark's up, down and flat months beside the capture ratios.
+- **Figures over Cash (0%) are marked.** A benchmark figure, and the active return beside it, is marked `†` where pert set some or all of its days beside Cash (0%), with a legend under the table (R.2). The mark is read from pert, never inferred from dates:
+  - returns (T-1 to T-3): pert's benchmark label for the period is `Cash (0%)` (the whole period) or a chain that includes it (part of it); the note repeats the label;
+  - risk (T-6): pert refuses the relative figures with `PT-E-RISK-BENCHMARK-DEFAULT`, and its context counts the months; the note gives the count, such as "25 of 36 months";
+  - the since-inception drawdown (T-7): the since-inception period's benchmark label.
+
+  A benchmark figure so marked is partly or wholly a return of zero, so the commentary never calls it the market's.
 
 ### M.5 Change in value
 
@@ -80,9 +86,9 @@ The script's only arithmetic on pert's figures. Each is exact (`Decimal`, 34 dig
 
 | ID | Derivation | Used in |
 |---|---|---|
-| D1 | Investment result = ending value − beginning value − net contributions, from one `pert mwr` answer | T-5, T-11 |
-| D2 | An account's share of the total = the account's ending value ÷ the portfolio's, on the report date | T-8 |
-| D3 | The accounts' ending values summed against the portfolio's. A **check** (T-17), never a reported figure; only when every account is in the report | T-17 |
+| D1 | Investment result = ending value − beginning value − net contributions, from one `pert mwr` answer | T-5, T-12 |
+| D2 | An account's share of the total = the account's ending value ÷ the portfolio's, on the report date | T-9 |
+| D3 | The accounts' ending values summed against the portfolio's. A **check** (T-19), never a reported figure; only when every account is in the report | T-19 |
 | D4 | Gross of fees compared with net of external costs only, to share one column when they are equal in every row. A presentation choice, not a figure | T-4 |
 
 Formatting is not a derivation. Returns render as pert renders them: a percentage to two places, or basis points to one place under 1%. Money renders to two places, ratios to two places. Rounding is half-even, at presentation only.
@@ -101,13 +107,13 @@ pert's definitions, repeated in its notes, which the report carries in §13:
 
 - **Standard deviation:** the sample deviation of 36 consecutive calendar-month time-weighted returns, annualized by √12. A month counts only if it is whole and measured. The first month of a record is partial and never counts.
 - **Sharpe ratio:** √12 × the mean monthly return in excess of the named risk-free rate, over the sample deviation of those excess returns, from the same 36 months. The risk-free rate is named, with its source (PORT-GIPS-F05).
-- **Maximum drawdown:** from month-end closes, the largest fall of the cumulative return from a peak to a later trough, over the 36 months and since inception.
+- **Maximum drawdown:** from month-end closes, the largest fall of the cumulative return from a peak to a later trough, over the 36 months and since inception. pert gives the peak, the trough and the recovery; T-7 and T-14 show them, in pert's words where there is no fall ("no fall from a peak") or no recovery by the end of the window ("not recovered"). The peak can be the close before the window's first day.
 - **Basis:** gross of fees unless the user asks otherwise (F04). The table heading names it.
 
 ### M.9 Supplemental information
 
-- **Net of all costs:** the summary's supplemental rows (T-13).
-- **After-tax returns** (T-14), outside the GIPS standards, following the USIPC After-Tax Performance Standards as portable implements them (portable ADR 0053):
+- **Net of all costs:** the summary's supplemental rows (T-15).
+- **After-tax returns** (T-16), outside the GIPS standards, following the USIPC After-Tax Performance Standards as portable implements them (portable ADR 0053):
   - the pre-liquidation after-tax return (taxes as realized);
   - the mark-to-liquidation return (as if every open lot were sold on each month end);
   - beside each, the same row's net-of-fees return from `pert periods`.
@@ -117,5 +123,6 @@ pert's definitions, repeated in its notes, which the report carries in §13:
 ### M.10 What the report does not contain
 
 - **No cause of the result.** There is no attribution until pert has it (P.8). Commentary says what happened, not why.
+- **No risk statistic pert does not compute:** no beta, alpha, Sortino ratio, downside deviation, Treynor ratio, M², Calmar ratio, or volatility over a window other than pert's 36 months. portable's roadmap defers them until something needs them; the skill's roadmap lists them as requests to portable. The skill never computes one itself (rule 1).
 - **No holdings tables.** Holdings and concentration are Task 2, planned.
 - **No forecast, target or recommendation.**

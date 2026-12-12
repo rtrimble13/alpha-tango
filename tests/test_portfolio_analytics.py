@@ -38,12 +38,22 @@ PROHIBITED = (
 )
 
 
-@pytest.fixture
-def run(tmp_path: Path) -> Path:
-    folder = tmp_path / "run"
-    with tarfile.open(FIX / "sample-2025-12-31.tar.gz") as tar:
+def _unpack(archive: str, folder: Path) -> Path:
+    with tarfile.open(FIX / archive) as tar:
         tar.extractall(folder, filter="data")
     return folder
+
+
+@pytest.fixture
+def run(tmp_path: Path) -> Path:
+    """portable's sample as it is: no benchmark until 2025-01-03, so earlier days are Cash (0%)."""
+    return _unpack("sample-2025-12-31.tar.gz", tmp_path / "run")
+
+
+@pytest.fixture
+def run_bm(tmp_path: Path) -> Path:
+    """The sample with a benchmark beside every month, so pert gives the relative risk figures."""
+    return _unpack("sample-bm-inception-2025-12-31.tar.gz", tmp_path / "run_bm")
 
 
 def _raw(run: Path, name: str) -> dict:
@@ -117,10 +127,11 @@ def test_portfolio_returns_are_perts_figures(run, tmp_path):
     assert row["active"]["value"] == net["active_annualized"]["value"]
     assert row["benchmark"]["return"]["value"] == raw["benchmark"]["annualized"]["value"]
     assert (
-        "| 3 years | 2023-01-01 | 2025-12-31 | 11.12% ann. | 4.58% ann. | 6.54% ann. | 819,681.51 | 3 |" in md
+        "| 3 years | 2023-01-01 | 2025-12-31 | 11.12% ann. | 4.58% ann. † | 6.54% ann. † | 819,681.51 | 3 |"
+        in md
     )
     # Exactly one year is the year's return, not labelled annualized (ADR 0052, PORT-GIPS-B07).
-    assert "| Year to date | 2025-01-01 | 2025-12-31 | 1.51% | 14.36% | -12.85% |" in md
+    assert "| Year to date | 2025-01-01 | 2025-12-31 | 1.51% | 14.36% † | -12.85% † |" in md
     assert "| Quarter to date | 2025-10-01 | 2025-12-31 | 1.85% | 3.28% | -1.43% |" in md
 
 
@@ -155,7 +166,7 @@ def test_accounts_are_absolute_only(run, tmp_path):
     assert roth["account"] == "Roth IRA" and roth["level"] == "account"
     assert all(not (r.get("benchmark") or {}).get("return") for r in roth["periods"])
     assert all("relative" not in r and "benchmark" not in r for r in roth["risk"]["rows"])
-    t9 = md.split("**T-9")[1].split("**T-10")[0]
+    t9 = md.split("**T-10")[1].split("**T-11")[0]
     assert "Benchmark" not in t9 and "Active" not in t9
 
 
@@ -207,6 +218,116 @@ def test_the_summary_names_its_generator_and_schema(run, tmp_path):
     assert s["schema"] == "portfolio-performance-report/1.0"
     assert s["generator"]["skill"] == "portfolio-analytics"
     assert s["generator"]["version"] == pr.skill_version() != "unknown"
+
+
+# --------------------------------------------------------------------------- #
+# build: Cash (0%), drawdowns and relative risk
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "label, share",
+    [
+        ("Cash (0%)", "whole"),
+        ("Cash (0%) then Example cap-weighted five, quarterly", "part"),
+        ("Example cap-weighted five, quarterly", None),
+        (None, None),
+    ],
+)
+def test_default_share_reads_perts_benchmark_label(label, share):
+    assert pr.default_share(label) == share
+
+
+def test_drawdown_cells_use_perts_words():
+    assert pr._drawdown_cells(None) == ["—"] * 4
+    assert pr._drawdown_cells({"depth": "0", "peak": None, "trough": None, "recovery": None}) == [
+        "0.00%",
+        "—",
+        "—",
+        "no fall from a peak",
+    ]
+    assert pr._drawdown_cells(
+        {"depth": "-0.0969", "peak": "2024-12-31", "trough": "2025-06-30", "recovery": None}
+    ) == ["-9.69%", "2024-12-31", "2025-06-30", "not recovered"]
+
+
+def test_benchmark_figures_over_cash_days_are_marked(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    p = s["total_portfolio"]
+    assert _row(p, "Year to date")["benchmark"]["default"] == "part"
+    assert _row(p, "Quarter to date")["benchmark"]["default"] is None
+    assert _row(p, "2021", "fiscal_years")["benchmark"]["default"] == "whole"
+    assert "| Quarter to date | 2025-10-01 | 2025-12-31 | 1.85% | 3.28% | -1.43% |" in md
+    assert "| 2021 | 2021-01-04 | 2021-12-31 | 15.41% | 0.00% † | 15.41% † |" in md
+    assert "| partial; benchmark: Cash (0%) |" in md
+    assert "| Year to date: TWR net of fees / benchmark / active | 1.51% / 14.36% † / -12.85% † |" in md
+    assert pr.CASH_LEGEND in md
+    # Risk: pert's refusal of the relative figures counts the months set beside Cash (0%).
+    raw = next(r for r in _raw(run, "portfolio__risk.json")["data"]["rows"] if r["label"] == "2025")
+    row = next(r for r in p["risk"]["rows"] if r["label"] == "2025")
+    assert (
+        row["benchmark_default"]["months"] == raw["relative"]["tracking_error_refusal"]["context"]["months"]
+    )
+    assert (
+        "| 2025 | 2025-12-31 | 36 | 2.36% | 2.28% † | 2.54 | -0.14 † | -2.97% | 0.00% † | — | — | — | — |"
+        in md
+    )
+    assert "benchmark: 25 of 36 months Cash (0%); PT-E-RISK-BENCHMARK-DEFAULT |" in md
+    # The refused relative figures are in the refusals, by name (R.5).
+    assert any(
+        r["item"] == "2025: tracking error, information ratio, up capture, down capture"
+        and r["code"] == "PT-E-RISK-BENCHMARK-DEFAULT"
+        for r in s["refusals"]
+    )
+
+
+def test_drawdowns_carry_peak_trough_and_recovery(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    raw = _raw(run, "portfolio__risk.json")["data"]["since_inception"]["portfolio"]
+    since = s["total_portfolio"]["risk"]["since_inception"]
+    assert {k: since["portfolio"][k] for k in ("depth", "peak", "trough", "recovery")} == {
+        k: raw[k] for k in ("depth", "peak", "trough", "recovery")
+    }
+    t7 = md.split("**T-7")[1].split("## 6.")[0]
+    assert "read at month-end closes" in t7.split("\n")[0]
+    assert (
+        "| Since inception | 2021-01-04 | 2025-12-31 | Portfolio | -12.36% | "
+        "2021-12-31 | 2022-12-31 | 2023-11-30 |" in t7
+    )
+    assert (
+        "| Since inception | 2021-01-04 | 2025-12-31 | Benchmark | 0.00% † | — | — | no fall from a peak |"
+        in t7
+    )
+    t14 = md.split("**T-14")[1].split("## 11.")[0]
+    assert (
+        "| Roth IRA | 3 yr to 2025-12-31 | 2023-01-01 | 2025-12-31 | -9.69% | "
+        "2024-12-31 | 2025-06-30 | not recovered |" in t14
+    )
+    assert "Benchmark" not in t14
+
+
+def test_relative_risk_figures_are_perts_when_a_benchmark_stands_beside_every_month(run_bm, tmp_path):
+    code, s, md = _build(run_bm, tmp_path)
+    assert code == 0
+    raw = {r["label"]: r for r in _raw(run_bm, "portfolio__risk.json")["data"]["rows"]}
+    rows = {r["label"]: r for r in s["total_portfolio"]["risk"]["rows"]}
+    for label in ("2024", "2025"):
+        for key in ("tracking_error", "information_ratio", "up_capture", "down_capture", "up_months"):
+            assert rows[label]["relative"][key] == raw[label]["relative"][key]
+        assert rows[label]["benchmark_default"] is None
+    assert rows["2025"]["relative"]["tracking_error"] is not None
+    assert (
+        "| 2025 | 2025-12-31 | 36 | 2.36% | 1.75% | 2.54 | 1.75 | -2.97% | 0.00% | 3.75% | 0.75 | 1.34 | — | "
+        "PT-E-RISK-NO-DOWN-MONTHS |" in md
+    )
+    # A figure pert refuses for its own reason is empty, named in the refusals, and never marked.
+    assert "| 2024 | 2024-12-31 | 36 | 3.98% | 42.8 bps | 0.47 | — |" in md
+    items = {(r["item"], r["code"]) for r in s["refusals"] if r["source"] == "risk"}
+    assert ("2024: benchmark Sharpe", "PT-E-RISK-SHARPE-UNDEFINED") in items
+    assert ("2025: down capture", "PT-E-RISK-NO-DOWN-MONTHS") in items
+    assert pr.CASH_MARK not in md
+    # Collected with --no-after-tax: the after-tax section is absent, not empty figures.
+    assert s["total_portfolio"]["after_tax"] is None
 
 
 # --------------------------------------------------------------------------- #

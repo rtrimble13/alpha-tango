@@ -1,12 +1,28 @@
-"""Reduce a `performance_report.py collect` run to the test fixture in this folder.
+"""Reduce a `performance_report.py collect` run to a test fixture in this folder.
 
-Usage (needs portable 0.27.0 or later on PATH and a clone of rtrimble13/portable):
+Usage: make_fixture.py RUN OUT [--risk-years 2023,2025]. It needs portable 0.27.0 or later on
+PATH and a clone of rtrimble13/portable.
+
+sample-2025-12-31.tar.gz, portable's sample as it is:
 
     python skills/portfolio-management/portfolio-analytics/scripts/performance_report.py collect \
         --port <portable>/examples/sample.port --as-of 2025-12-31 --account "Roth IRA" --out run
     python tests/fixtures/portfolio_management/make_fixture.py run reduced
     tar --sort=name --mtime="2026-01-01 00:00Z" --owner=0 --group=0 --numeric-owner \
         -czf tests/fixtures/portfolio_management/sample-2025-12-31.tar.gz -C reduced .
+
+sample-bm-inception-2025-12-31.tar.gz, a copy of the sample with a benchmark beside every month,
+so pert gives tracking error, information ratio and capture. Never run this on the original:
+
+    cp <portable>/examples/sample.port sample-bm.port
+    pt --port sample-bm.port --yes benchmark assign "Example T-bills (BILL), total return" \
+        --effective-from 2021-01-04 --change-type retroactive \
+        --reason "Test fixture: T-bills from inception, so every month has a benchmark beside it."
+    python skills/portfolio-management/portfolio-analytics/scripts/performance_report.py collect \
+        --port sample-bm.port --as-of 2025-12-31 --account "Roth IRA" --no-after-tax --out run
+    python tests/fixtures/portfolio_management/make_fixture.py run reduced --risk-years 2023,2024,2025
+    tar --sort=name --mtime="2026-01-01 00:00Z" --owner=0 --group=0 --numeric-owner \
+        -czf tests/fixtures/portfolio_management/sample-bm-inception-2025-12-31.tar.gz -C reduced .
 """
 
 import json
@@ -14,10 +30,15 @@ import sys
 from pathlib import Path
 
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+risk_years = {"2023", "2025"}
+if len(sys.argv) == 5 and sys.argv[3] == "--risk-years":
+    risk_years = set(sys.argv[4].split(","))
+elif len(sys.argv) != 3:
+    raise SystemExit(__doc__)
 dst.mkdir(parents=True, exist_ok=True)
 KEEP_PERIODS = {"Quarter to date", "Year to date", "3 years", "5 years", "Since inception"}
 KEEP_YEARS = {"2021", "2025"}
-KEEP_RISK = {"2023", "2025"}
+KEEP_RISK = risk_years
 KEEP_WINDOWS = {"quarter_to_date", "trailing_3y", "trailing_5y", "since_inception"}
 DROP = {
     "periods": ["rows", "columns", "title"],

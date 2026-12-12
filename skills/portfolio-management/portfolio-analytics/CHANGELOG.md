@@ -14,6 +14,8 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
   - the money-weighted return beside the time-weighted;
   - change in value, with net contributions and the investment result;
   - risk and risk-adjusted figures, with tracking error, information ratio and capture for the portfolio;
+  - maximum drawdowns with their peak, trough and recovery, for the portfolio, its benchmark and each account;
+  - a `†` on every benchmark figure, and the active return beside it, over days pert set beside Cash (0%), read from pert's benchmark label and refusal;
   - allocation against policy;
   - after-tax returns as supplemental information;
   - data disclosures, refusals, checks and the command register.
@@ -22,4 +24,4 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
   - `build` checks the answers against pinned schemas (`periods-2.0`, `mwr-1.0`, `risk-1.1`, `summary-1.2`, `after-tax-1.2`) and writes the Markdown tables and the JSON summary `portfolio-performance-report/1.0`.
 
   It formats figures as pert does, and computes only the derivations D1 to D4.
-- References: Section P (portable), Section M (report method) and Section R (reporting standard: tables T-1 to T-18, commentary rules, QA checklist, disclaimer, language).
+- References: Section P (portable), Section M (report method) and Section R (reporting standard: tables T-1 to T-20, commentary rules, QA checklist, disclaimer, language).

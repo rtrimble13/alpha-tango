@@ -27,7 +27,7 @@ Asked for a planned task, say it is not built yet and offer the performance repo
 |---|---|---|---|
 | P | portable: the commands, levels and options; the JSON contract, pinned schemas and refusal codes; the standard it is modelled on; what pert does not do | [references/02-portable-rules.md](references/02-portable-rules.md) | Before Phase 1 |
 | M | The report method: periods and windows, which figure each table shows, annualization, fee bases, relative figures, change in value, accounts, risk, supplemental information, and the permitted derivations D1 to D4 | [references/03-report-method.md](references/03-report-method.md) | Before Phase 3 |
-| R | Reporting standard: the report template, tables T-1 to T-18, commentary rules, the JSON summary `portfolio-performance-report/1.0`, the QA checklist, the disclaimer and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 2, and in Phases 4 to 6 |
+| R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-performance-report/1.0`, the QA checklist, the disclaimer and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 2, and in Phases 4 to 6 |
 
 `scripts/performance_report.py` runs every `pt` and `pert` command as of one date and saves each answer (`collect`), then checks the answers against the pinned schemas and writes the report's tables and its JSON summary (`build`). Run it; never redo its work in prose or in a new script.
 
@@ -67,7 +67,7 @@ python scripts/performance_report.py build --in run/ --json report.json --markdo
 
 ## 3. Workflow
 
-Keep the **Source Ledger**: the script's command register (T-18) and any command run by hand. Track the phases in a task list.
+Keep the **Source Ledger**: the script's command register (T-20) and any command run by hand. Track the phases in a task list.
 
 ### Phase 0: Intake
 
@@ -95,8 +95,8 @@ Keep the **Source Ledger**: the script's command register (T-18) and any command
 ### Phase 3: Build
 
 1. Read Section M. Run `build`.
-2. Read the checks (T-17) first. `build` refuses a schema it does not know (P.4); a warning is disclosed in §12.
-3. Read the refusals (T-16) and decide which matter to a reader.
+2. Read the checks (T-19) first. `build` refuses a schema it does not know (P.4); a warning is disclosed in §12.
+3. Read the refusals (T-18) and decide which matter to a reader.
 
 ### Phase 4: Commentary
 
@@ -115,7 +115,7 @@ Deliver `report.md`, with the commentary, beside `report.json` and the collect f
 ## 4. Data gaps and when to stop
 
 1. **A period pert refuses:** shown empty with its code (P.6). Its remedy goes to the user when it names something they can do, such as valuing missing days with `pt value`.
-2. **No benchmark assigned:** pert sets the days beside Cash (0%) and says so; its relative risk figures are refused. The report discloses both (M.4).
+2. **No benchmark assigned:** pert sets the days beside Cash (0%) and says so; its relative risk figures are refused. The report marks every benchmark figure over those days `†` and discloses both (M.4).
 3. **Fewer than 36 months:** no three-year standard deviation, Sharpe ratio or relative figures for that year; pert's disclosure is shown (M.8).
 4. **A sheltered account:** its after-tax return equals its pre-tax return by construction; the report names it (M.9).
 5. **No allocation policy:** the allocation table says so instead.

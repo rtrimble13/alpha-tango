@@ -446,7 +446,9 @@ Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that ana
 
 - benchmarks assigned to accounts, for account-level relative figures;
 - `pert summary` for one account;
-- attribution and position-level contribution, already on portable's roadmap.
+- attribution and position-level contribution, already on portable's roadmap;
+- the risk statistics `pert risk` does not compute yet: beta, Jensen's alpha, the Sortino ratio and downside deviation, the Treynor ratio and M², which portable's roadmap defers "until something needs them", and the Calmar ratio and volatility over windows other than 36 months, which it does not list. portable's `docs/gips-standard.md` already sets rules for the first six: one periodicity for the portfolio and the benchmark, and a named risk-free rate for those that use one. The report would show them in T-6 and T-13, and computes none of them itself;
+- an option for `pert mwr` to refuse a `--from` before the track record, as `pert periods` does, instead of starting the window at the record's first day. The skill refuses such windows itself (M.5).
 
 **Not here.**
 

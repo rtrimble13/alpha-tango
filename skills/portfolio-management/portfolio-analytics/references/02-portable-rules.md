@@ -107,7 +107,9 @@ Refusal codes seen in portable 0.27.0. The list is not exhaustive; report any co
 | `PT-E-RETURN-BREAK` | The period spans a track-record break: the level held nothing, then restarted. Returns are not linked across it (PORT-GIPS-H06) |
 | `PT-E-RETURN-NOTHING-HELD` | The period lies inside days when nothing was held. Never shown as 0% |
 | `PT-E-RISK-TOO-FEW-MONTHS` | Fewer than 36 whole, measured months to that year end: no standard deviation or Sharpe ratio (PORT-GIPS-F02) |
-| `PT-E-RISK-BENCHMARK-DEFAULT` | Some of the 36 months are set beside Cash (0%), not a benchmark: no tracking error, information ratio or capture |
+| `PT-E-RISK-BENCHMARK-DEFAULT` | Some of the 36 months are set beside Cash (0%), not a benchmark: no tracking error, information ratio or capture. Its context counts those months, which the report gives (M.4) |
+| `PT-E-RISK-NO-DOWN-MONTHS` | The benchmark fell in none of the 36 months, so down capture has nothing to measure |
+| `PT-E-RISK-SHARPE-UNDEFINED` | The excess returns are the same every month, as for a T-bill benchmark over a T-bill rate, so no Sharpe ratio is defined |
 | `PT-E-GIPS-ANNUALIZE-SUB-YEAR` | A formatter refused to annualize a period under a year. The script never asks it to |
 
 ### P.7 The standard portable is modelled on
@@ -130,6 +132,7 @@ portable's `docs/gips-standard.md` specifies its methodology requirement by requ
 
 - **Attribution** (Brinson-Fachler) and **position-level contribution**: portable roadmap, v1.0. The report states no cause of over- or under-performance.
 - **Account benchmarks**: benchmarks are the portfolio's (P.3).
+- **Other risk statistics**: beta, Jensen's alpha, the Sortino ratio, downside deviation, the Treynor ratio, M², the Calmar ratio, and volatility over windows other than 36 months. portable's roadmap defers the first six until something needs them. The report leaves them out (M.10).
 - **A one-page summary for an account**: `pert summary` is the portfolio's.
 - **Multi-currency**: portable reports in one currency.
 - **Composites and report disclosures**: closed as not planned. This skill generates the presentation, from pert's own notes and fields.

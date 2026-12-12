@@ -8,11 +8,11 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 - The `portfolio-management` domain and `portfolio-analytics` 0.1.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): a standardized performance report for a portfolio kept in portable, with every figure from `pt` and `pert` (portable 0.27.0 or later). It covers the total portfolio against its benchmark and each account in absolute terms. Published as the `portfolio-management` plugin.
 - [ADR 0005](docs/adr/0005-portfolio-management-domain.md), proposed: the domain's skills present portable's figures and compute none of them. Accounts are reported in absolute terms. `performance-attribution` becomes `portfolio-analytics`' planned Task 3.
-- `tests/test_portfolio_analytics.py`, on real `pert` output from portable's demonstration portfolio (`tests/fixtures/portfolio_management/`, with the script that regenerates it).
+- `tests/test_portfolio_analytics.py`, on real `pert` output from portable's demonstration portfolio and from a copy of it with a benchmark beside every month, so the relative risk figures are tested with values (`tests/fixtures/portfolio_management/`, with the script that regenerates both).
 
 ### Changed
 
-- Roadmap: `portfolio-management` is active, with its proposal: tasks, dependencies, possible requests to portable, and boundaries.
+- Roadmap: `portfolio-management` is active, with its proposal: tasks, dependencies, possible requests to portable (among them the risk statistics `pert` does not compute yet, such as beta, alpha and the Sortino ratio), and boundaries.
 
 ## 2026-12-06
 
