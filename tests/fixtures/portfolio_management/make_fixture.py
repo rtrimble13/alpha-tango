@@ -1,6 +1,6 @@
 """Reduce a `performance_report.py collect` run to a test fixture in this folder.
 
-Usage: make_fixture.py RUN OUT [--risk-years 2023,2025]. It needs portable 0.27.0 or later on
+Usage: make_fixture.py RUN OUT [--risk-years 2023,2025]. It needs portable 0.29.0 or later on
 PATH and a clone of rtrimble13/portable.
 
 sample-2025-12-31.tar.gz, portable's sample as it is:
@@ -12,7 +12,7 @@ sample-2025-12-31.tar.gz, portable's sample as it is:
         -czf tests/fixtures/portfolio_management/sample-2025-12-31.tar.gz -C reduced .
 
 sample-bm-inception-2025-12-31.tar.gz, a copy of the sample with a benchmark beside every month,
-so pert gives tracking error, information ratio and capture. Never run this on the original:
+so pert gives the relative figures, beta and alpha among them. Never run this on the original:
 
     cp <portable>/examples/sample.port sample-bm.port
     pt --port sample-bm.port --yes benchmark assign "Example T-bills (BILL), total return" \

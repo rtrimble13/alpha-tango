@@ -7,7 +7,7 @@ A standardized performance report for a portfolio kept in [portable](https://git
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
 | **Report schema** | `portfolio-performance-report/1.0` (R.4) |
-| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.27.0 or later |
+| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.29.0 or later |
 | **License** | MIT |
 
 This page is the user guide. The instructions Claude follows are in [SKILL.md](SKILL.md) and its [`references/`](references/) files.
@@ -30,8 +30,8 @@ The skill acts as a portfolio analyst who holds the CFA charter. Its first task,
 
 | Level | Absolute performance | Relative performance |
 |---|---|---|
-| **Total portfolio** | Time-weighted returns over month, quarter and year to date, 1, 3, 5 and 10 years, since inception and every fiscal year, at each fee basis; the money-weighted return beside it; change in value; three-year standard deviation, Sharpe ratio and maximum drawdown, with the drawdown's peak, trough and recovery; allocation against policy | The benchmark's return and the active return beside every period; the benchmark's standard deviation, Sharpe ratio and drawdown; tracking error, information ratio and up and down capture |
-| **Each account** | The same returns, change in value and risk, drawdown dates included | None: portable assigns a benchmark to the portfolio, not to an account |
+| **Total portfolio** | Time-weighted returns over month, quarter and year to date, 1, 3, 5 and 10 years, since inception and every fiscal year, at each fee basis; the money-weighted return beside it; change in value; three-year standard deviation and downside deviation, the Sharpe, Sortino and Calmar ratios, and maximum drawdown with its peak, trough and recovery; allocation against policy | The benchmark's return and the active return beside every period; the benchmark's figures computed the same way; tracking error, information ratio, up and down capture, beta, Jensen's alpha, the Treynor ratio and M² |
+| **Each account** | The same returns, change in value and risk, Sortino, Calmar and drawdown dates included | None: portable assigns a benchmark to the portfolio, not to an account |
 
 After-tax returns, before and after liquidation, are reported for both levels as supplemental information.
 
@@ -43,11 +43,11 @@ Planned next: holdings and concentration (Task 2), and attribution once portable
 
 | Component | Role |
 |---|---|
-| **portable 0.27.0 or later** (`pt`, `pert`) | Every figure. Install it with portable's `scripts/bootstrap.sh`. |
+| **portable 0.29.0 or later** (`pt`, `pert`) | Every figure. Install it with portable's `scripts/bootstrap.sh`. |
 | **A `.port` file valued through the report date** | `pert` measures only stored valuations. Value missing days with `pt value` first; the skill never writes to your portfolio. |
 | **Python 3.10 or later** | Runs `scripts/performance_report.py`, which uses only the standard library |
 
-A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) and says so, and the relative risk figures are left out. Tracking error, information ratio and capture need a benchmark beside each of the 36 months, so a benchmark assigned recently gives them only three years later. Every benchmark figure that includes days set beside Cash (0%) is marked `†`.
+A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) and says so, and the relative risk figures are left out. Tracking error, information ratio, capture, beta, alpha, Treynor and M² need a benchmark beside each of the 36 months, so a benchmark assigned recently gives them only three years later. Every benchmark figure that includes days set beside Cash (0%) is marked `†`.
 
 ## Using the skill
 
@@ -74,7 +74,7 @@ It asks for the `.port` file and the report date if you don't give them, and off
 
 | File | What it is |
 |---|---|
-| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-20 and the analyst's commentary |
+| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-21 and the analyst's commentary |
 | `report.json` | The JSON summary, `portfolio-performance-report/1.0`: every figure as pert's exact decimal string, every refusal, every check and every command |
 | The collect folder | `manifest.json` and each `pt` and `pert` answer, so the report can be rebuilt and checked |
 
@@ -112,17 +112,17 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 
 | Stop | What to do |
 |---|---|
-| portable missing or older than 0.27.0 | Install or update portable |
+| portable missing or older than 0.29.0 | Install or update portable |
 | The report date is after the last valuation | Value the missing days with `pt value`, or choose the last valuation date |
 | `build` refuses a schema | portable changed an output contract; update the skill |
 | Every portfolio period is refused | Check the record with `pt info` and `pt validate` |
 
-Individual refusals don't stop the report. Each refused figure is shown empty, with pert's reason and remedy in T-18.
+Individual refusals don't stop the report. Each refused figure is shown empty, with pert's reason and remedy in T-19.
 
 ## Limitations
 
 - **No attribution and no account benchmarks:** portable doesn't measure them yet. The commentary describes results; it doesn't explain their causes.
-- **Only pert's risk statistics:** three-year standard deviation, Sharpe ratio, maximum drawdown, tracking error, information ratio and capture. There is no beta, alpha, Sortino ratio, downside deviation, Treynor ratio, M² or Calmar ratio, and no volatility over other windows, until portable computes them.
+- **Only pert's risk statistics,** over pert's 36 months. There is no volatility over other windows (12 or 60 months, or since inception) until portable computes it; portable ADR 0065 deferred it.
 - **One currency:** portable's.
 - **No holdings or concentration tables yet** (Task 2).
 - **Not advice:** the report makes no recommendation. After-tax figures are estimates, not tax advice.

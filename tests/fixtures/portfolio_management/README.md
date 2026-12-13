@@ -1,11 +1,11 @@
 # portfolio_management fixtures
 
-Real output of portable 0.27.0, reduced for size, for `tests/test_portfolio_analytics.py`.
+Real output of portable 0.29.0, reduced for size, for `tests/test_portfolio_analytics.py`.
 
 | File | What it is |
 |---|---|
 | `sample-2025-12-31.tar.gz` | A `performance_report.py collect` run on portable's generated demonstration portfolio (`examples/sample.port` in rtrimble13/portable), as of 2025-12-31, for the total portfolio and the Roth IRA. Unpacked, it is the folder `build` reads: `manifest.json`, `info.json`, `accounts.json` and the `pert` answers. |
-| `sample-bm-inception-2025-12-31.tar.gz` | The same, on a copy of the sample with its T-bill index assigned as the benchmark from inception (retroactively), ahead of the equity index from 2025-01-03, collected with `--no-after-tax`. A benchmark stands beside every month, so pert gives tracking error, information ratio and up capture, and refuses down capture (`PT-E-RISK-NO-DOWN-MONTHS`) and, in 2024, the benchmark's Sharpe ratio (`PT-E-RISK-SHARPE-UNDEFINED`). It is a test case, not a sensible benchmark. |
+| `sample-bm-inception-2025-12-31.tar.gz` | The same, on a copy of the sample with its T-bill index assigned as the benchmark from inception (retroactively), ahead of the equity index from 2025-01-03, collected with `--no-after-tax`. A benchmark stands beside every month, so pert gives tracking error, information ratio, up capture and M², and in 2025 beta and Jensen's alpha. It refuses down capture (`PT-E-RISK-NO-DOWN-MONTHS`), the 2025 Treynor ratio at a negative beta (`PT-E-RISK-TREYNOR-UNDEFINED`), and in 2024, with T-bills beside all 36 months, beta (`PT-E-RISK-BETA-UNDEFINED`) and the benchmark's Sharpe and Sortino ratios. It is a test case, not a sensible benchmark. |
 | `mwr-refused.json` | `pert mwr`'s error document when days have no valuation snapshot (`PT-E-SNAPSHOT-MISSING`, exit 5): the sample as of 2026-01-31 |
 | `make_fixture.py` | How each archive was reduced from a full run, with the commands that regenerate it |
 
