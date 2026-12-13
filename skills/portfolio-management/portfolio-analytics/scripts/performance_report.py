@@ -6,7 +6,8 @@ Part of the portfolio-analytics skill. Two subcommands:
   collect  run pt and pert for the portfolio and each account, all as of one date, and
            save every JSON answer with a manifest of the exact command lines
   build    check those answers against the pinned schemas and write the report's JSON
-           summary (portfolio-performance-report/1.0) and its Markdown tables
+           summary (portfolio-performance-report/1.1) and its Markdown tables, with pert's
+           charts embedded beside the tables they draw
 
 Every return, value and risk figure is pert's or pt's. This script computes only the
 derivations D1 to D4 listed in references/03-report-method.md, and formats numbers as
@@ -20,7 +21,9 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -31,8 +34,8 @@ from pathlib import Path
 from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-REPORT_SCHEMA = "portfolio-performance-report/1.0"
-MIN_PORTABLE = (0, 29, 0)
+REPORT_SCHEMA = "portfolio-performance-report/1.1"
+MIN_PORTABLE = (0, 30, 0)
 ENVELOPE_MAJOR = 1
 # The data contract each pert command is read against: same major required, a newer
 # minor accepted with a warning, an older one refused.
@@ -42,7 +45,15 @@ PINNED = {
     "risk": ("risk", 1, 2),
     "mwr": ("mwr", 1, 0),
     "after-tax": ("after-tax", 1, 2),
+    "chart": ("chart", 1, 0),
 }
+# What `pert chart` draws for each level (portable ADR 0066). An account is drawn in absolute
+# terms: pert gives it no benchmark and no allocation chart.
+PORTFOLIO_CHARTS = ("growth", "trailing", "calendar", "monthly", "drawdown", "allocation")
+ACCOUNT_CHARTS = ("growth", "drawdown")
+# A chart's growth line is linked from pert risk's months, and pert periods' since-inception return
+# is linked from its days: the same figure to within this, which is far below any digit shown.
+CHART_TOLERANCE = Decimal("1e-20")
 BASES = ("gross_of_fees", "net_of_external_costs_only", "net_of_fees", "net_of_all_costs")
 BASIS_LABEL = {
     "gross_of_fees": "Gross of fees",
@@ -338,6 +349,19 @@ def collect(args: argparse.Namespace) -> int:
                 [*pert, "after-tax", *acct, *est],
                 f"{level}__after-tax.json",
             )
+    charts = not args.no_charts and not args.estimate
+    if charts:
+        # pert chart draws measured figures only: with --estimate the tables would hold figures
+        # the charts do not, so no chart is drawn (portable ADR 0066).
+        for level, name, acct in levels:
+            kinds = [] if name is None else [x for k in ACCOUNT_CHARTS for x in ("--chart", k)]
+            step(
+                f"{level}/chart",
+                level,
+                name,
+                [*pert, "chart", *acct, *kinds, "--out-dir", str(out / "charts" / level)],
+                f"{level}__chart.json",
+            )
     windows = _windows(out / "portfolio__periods.json", args.as_of)
     for level, name, acct in levels:
         for w in windows:
@@ -359,6 +383,7 @@ def collect(args: argparse.Namespace) -> int:
         "as_of": args.as_of,
         "estimate": args.estimate,
         "after_tax": not args.no_after_tax,
+        "charts": charts,
         "versions": versions,
         "accounts": [{"account_id": r["account_id"], "name": r["name"]} for r in rows],
         "windows": windows,
@@ -451,6 +476,7 @@ def load_run(run: Path, checks: Checks) -> tuple[dict, dict[str, dict]]:
     if len(disclaimers) > 1:
         checks.add("one disclaimer", "warn", f"{len(disclaimers)} different disclaimers")
     manifest["_disclaimer"] = next(iter(disclaimers), None)
+    manifest["_run"] = str(run)
     return manifest, docs
 
 
@@ -784,6 +810,122 @@ def level_view(level: str, account: str | None, docs: dict, manifest: dict, *, r
     }
 
 
+# --------------------------------------------------------------------------- #
+# build: charts
+# --------------------------------------------------------------------------- #
+
+
+def _period_rows(docs: dict, level: str) -> dict[str, dict]:
+    pdata = (docs.get(f"{level}/periods") or {}).get("data") or {}
+    return {r["label"]: r for r in (pdata.get("summary") or []) + (pdata.get("fiscal_years") or [])}
+
+
+def _chart_disagreements(kind: str, data: dict, level: str, docs: dict) -> list[str]:
+    """Where a chart's plotted figure is not its table's: every figure must be pert's, twice."""
+    found: list[str] = []
+    rows = _period_rows(docs, level)
+
+    def table_value(label: str, basis: str, annualized: bool) -> str | None:
+        b = _basis_return(rows[label], basis) or {}
+        return ((b.get("annualized") if annualized else b.get("cumulative")) or {}).get("value")
+
+    if kind == "growth":
+        si = next((r for r in rows.values() if r.get("kind") == "since_inception"), None)
+        if si is not None:
+            value = dec(table_value(si["label"], data["basis"], False))
+            if value is None or abs(dec(data["cumulative"]) - value) > CHART_TOLERANCE:
+                found.append(f"growth ends at {data['cumulative']}, since inception is {value}")
+    elif kind in ("trailing", "calendar"):
+        for group in data.get("groups") or []:
+            if group.get("portfolio") is None or group["label"] not in rows:
+                continue
+            value = table_value(group["label"], data["basis"], bool(group.get("is_annualized")))
+            if group["portfolio"] != value:
+                found.append(f"{kind} {group['label']}: {group['portfolio']} against {value}")
+    elif kind == "monthly":
+        for row in data.get("rows") or []:
+            if row.get("year_return") is None or row["label"] not in rows:
+                continue
+            value = table_value(row["label"], data["basis"], False)
+            if row["year_return"] != value:
+                found.append(f"monthly {row['label']}: {row['year_return']} against {value}")
+    elif kind == "drawdown":
+        risk = (docs.get(f"{level}/risk") or {}).get("data") or {}
+        since = (risk.get("since_inception") or {}).get("portfolio") or {}
+        if (
+            risk.get("basis") == data["basis"]
+            and since.get("depth") is not None
+            and data["deepest"]["depth"] != since["depth"]
+        ):
+            found.append(f"drawdown {data['deepest']['depth']} against {since['depth']}")
+    elif kind == "allocation":
+        alloc = ((docs.get("portfolio/summary") or {}).get("data") or {}).get("allocation") or {}
+        weights = {c["asset_class"]: c.get("weight") for c in alloc.get("classes") or []}
+        for row in data.get("rows") or []:
+            if row["asset_class"] in weights and row["weight"] != weights[row["asset_class"]]:
+                found.append(f"allocation {row['asset_class']}: {row['weight']} against T-9")
+    return found
+
+
+def chart_view(level: str, docs: dict, manifest: dict, checks: Checks) -> dict | None:
+    """pert chart's files for *level*: each checked against its checksum and its table.
+
+    A chart is embedded only when its file is the one pert wrote and every figure it plots is the
+    figure its table shows. Anything else is reported in T-20 and the chart is left out.
+    """
+    if not manifest.get("charts"):
+        return None
+    doc = docs.get(f"{level}/chart")
+    if doc is None:
+        return {
+            "refusal": {"code": None, "message": "pert chart gave no answer", "remedy": None},
+            "charts": [],
+        }
+    if doc.get("data") is None:
+        return {"refusal": refusal_view(doc.get("error")), "charts": []}
+    run = Path(manifest["_run"])
+    items: list[dict] = []
+    disagreements: list[str] = []
+    for chart in doc["data"].get("charts") or []:
+        kind = chart["kind"]
+        item = {
+            "kind": kind,
+            "title": chart["title"],
+            "path": None,
+            "sha256": chart.get("sha256"),
+            "refusal": refusal_view(chart.get("refusal")),
+        }
+        if chart.get("refusal") is None:
+            rel = f"charts/{level}/{kind}.svg"
+            try:
+                written = (run / rel).read_bytes()
+            except OSError:
+                written = None
+            if written is None or hashlib.sha256(written).hexdigest() != chart.get("sha256"):
+                checks.add(f"chart {level}/{kind}", "warn", "the file is missing or changed since collect")
+            else:
+                wrong = _chart_disagreements(kind, chart.get("data") or {}, level, docs)
+                if wrong:
+                    disagreements += wrong
+                else:
+                    item["path"] = rel
+        items.append(item)
+    drawn = sum(1 for i in items if i["path"])
+    checks.add(
+        f"charts agree with the tables, {level}",
+        "fail" if disagreements else "ok",
+        "; ".join(disagreements) or f"{drawn} chart(s) embedded",
+    )
+    return {"refusal": None, "charts": items}
+
+
+def _chart_refusals(level: str, account: str | None, view: dict | None) -> list[dict]:
+    if view is None:
+        return []
+    items = [("all", view["refusal"])] + [(c["kind"], c["refusal"]) for c in view["charts"]]
+    return _refusals(level, account, "chart", items)
+
+
 def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
     info = (docs.get("info") or {}).get("data") or {}
     acct_rows = {r["name"]: r for r in ((docs.get("accounts") or {}).get("data") or {}).get("rows") or []}
@@ -795,6 +937,8 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
     portfolio["supplemental_net_of_all_costs"] = summary_data.get("supplemental")
     summary_notes = _notes(summary_data)
     portfolio["notes"] = summary_notes + [n for n in portfolio["notes"] if n not in summary_notes]
+    portfolio["charts"] = chart_view("portfolio", docs, manifest, checks)
+    portfolio["refusals"] += _chart_refusals("portfolio", None, portfolio["charts"])
 
     def ending(view: dict) -> str | None:
         si = next((r for r in view["periods"] if r["kind"] == "since_inception"), None)
@@ -816,6 +960,8 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
     for a in manifest["accounts"]:
         level = f"account-{a['account_id']}"
         view = level_view(level, a["name"], docs, manifest, relative=False)
+        view["charts"] = chart_view(level, docs, manifest, checks)
+        view["refusals"] += _chart_refusals(level, a["name"], view["charts"])
         row = acct_rows.get(a["name"], {})
         value = dec(ending(view))
         share = None
@@ -1225,9 +1371,30 @@ def _key_figures(s: dict) -> list[str]:
     return table(["Figure", "Value"], rows, ["l", "r"])
 
 
-def render_markdown(s: dict) -> str:
+def render_markdown(s: dict, chart_prefix: str = ".") -> str:
+    """The report. *chart_prefix* is the collect folder, relative to the report's own folder."""
     p, port = s["total_portfolio"], s["portfolio"]
     gen = s["generator"]
+    figures = [0]
+
+    def figure(view: dict, kind: str) -> list[str]:
+        """F-n: pert's chart, embedded; or why there is none, in its place (portable ADR 0066)."""
+        charts = view.get("charts")
+        if charts is None:
+            return []
+        item = next((c for c in charts["charts"] if c["kind"] == kind), None)
+        if item is None and charts.get("refusal") is None:
+            return []
+        figures[0] += 1
+        title = (item or {}).get("title") or f"{kind.capitalize()} chart"
+        if item is None or item["path"] is None:
+            why = (item or {}).get("refusal") or charts.get("refusal")
+            reason = (why or {}).get("message") or "the file or its figures do not match pert's (T-20)"
+            return [f"**F-{figures[0]} {title}**: not drawn: {reason}.", ""]
+        href = "/".join(part for part in (chart_prefix, item["path"]) if part not in ("", "."))
+        href = f"<{href}>" if " " in href else href
+        return [f"**F-{figures[0]} {title}**", "", f"![{title}]({href})", ""]
+
     L: list[str] = [
         f"# {port.get('name')}: performance report through {s['as_of']}",
         "",
@@ -1259,11 +1426,15 @@ def render_markdown(s: dict) -> str:
         *_periods_table(p["periods"], relative=True),
         "",
         *_legend(_cash_rows(p["periods"])),
+        *figure(p, "growth"),
+        *figure(p, "trailing"),
         "**T-3 Fiscal years**",
         "",
         *_periods_table(p["fiscal_years"], relative=True),
         "",
         *_legend(_cash_rows(p["fiscal_years"])),
+        *figure(p, "calendar"),
+        *figure(p, "monthly"),
     ]
     L += [
         "## 3. Total portfolio: returns by fee basis",
@@ -1308,6 +1479,7 @@ def render_markdown(s: dict) -> str:
         *dd_table,
         "",
         *_legend(dd_cash),
+        *figure(p, "drawdown"),
     ]
     alloc = p.get("allocation") or {}
     L += ["## 6. Total portfolio: allocation against policy", ""]
@@ -1339,6 +1511,7 @@ def render_markdown(s: dict) -> str:
     else:
         reason = (p.get("allocation_refusal") or {}).get("message") or "no allocation policy"
         L += [f"Not presented: {reason}.", ""]
+    L += figure(p, "allocation")
     accts = s["accounts"]
     L += [
         "## 7. Accounts: overview",
@@ -1402,6 +1575,8 @@ def render_markdown(s: dict) -> str:
         ),
         "",
     ]
+    for a in accts:
+        L += figure(a, "growth")
     L += ["## 9. Accounts: change in value", "", "**T-13 Change in value by account**", ""]
     rows: list[str] = []
     for a in accts:
@@ -1467,6 +1642,8 @@ def render_markdown(s: dict) -> str:
         ),
         "",
     ]
+    for a in accts:
+        L += figure(a, "drawdown")
     L += [
         "## 11. Supplemental information",
         "",
@@ -1649,7 +1826,9 @@ def build(args: argparse.Namespace) -> int:
     summary = build_summary(manifest, docs, checks)
     Path(args.json).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if args.markdown:
-        Path(args.markdown).write_text(render_markdown(summary), encoding="utf-8")
+        where = Path(args.markdown).resolve().parent
+        prefix = Path(os.path.relpath(run.resolve(), where)).as_posix()
+        Path(args.markdown).write_text(render_markdown(summary, prefix), encoding="utf-8")
     warn = [c for c in checks.items if c["status"] == "warn"]
     print(
         f"report built: {len(summary['accounts'])} account(s), {len(summary['refusals'])} refusal(s), "
@@ -1668,6 +1847,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--account", action="append", help="limit to these accounts (repeatable); default all")
     c.add_argument("--estimate", help="pass --estimate MAX_SHARE to pert; off unless the user asks")
     c.add_argument("--no-after-tax", action="store_true", help="skip pert after-tax")
+    c.add_argument("--no-charts", action="store_true", help="skip pert chart (also skipped with --estimate)")
     c.add_argument("--pt", default="pt")
     c.add_argument("--pert", default="pert")
     c.add_argument("--timeout", type=int, default=900, help="seconds per command")

@@ -6,8 +6,8 @@ A standardized performance report for a portfolio kept in [portable](https://git
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-performance-report/1.0` (R.4) |
-| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.29.0 or later |
+| **Report schema** | `portfolio-performance-report/1.1` (R.4) |
+| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later |
 | **License** | MIT |
 
 This page is the user guide. The instructions Claude follows are in [SKILL.md](SKILL.md) and its [`references/`](references/) files.
@@ -35,6 +35,8 @@ The skill acts as a portfolio analyst who holds the CFA charter. Its first task,
 
 After-tax returns, before and after liquidation, are reported for both levels as supplemental information.
 
+Charts sit beside the tables: growth of 100, trailing and fiscal-year returns against the benchmark, monthly returns, drawdown and allocation for the portfolio, and growth and drawdown for each account. portable's `pert chart` draws every one as an SVG file; the skill checks each against its table and embeds it unchanged, and never draws one itself (R.8).
+
 **portable computes every number.** Its `pert` command measures performance with methodology modelled on the 2020 GIPS standards. The skill chooses the figures, lays them out the same way every time, checks them, and writes commentary that cites them. It computes nothing itself beyond four small derivations, such as the investment result: ending value less beginning value less net contributions (M.6).
 
 Planned next: holdings and concentration (Task 2), and attribution once portable's `pert` has it (Task 3).
@@ -43,7 +45,7 @@ Planned next: holdings and concentration (Task 2), and attribution once portable
 
 | Component | Role |
 |---|---|
-| **portable 0.29.0 or later** (`pt`, `pert`) | Every figure. Install it with portable's `scripts/bootstrap.sh`. |
+| **portable 0.30.0 or later** (`pt`, `pert`) | Every figure and every chart. Install it with portable's `scripts/bootstrap.sh`. |
 | **A `.port` file valued through the report date** | `pert` measures only stored valuations. Value missing days with `pt value` first; the skill never writes to your portfolio. |
 | **Python 3.10 or later** | Runs `scripts/performance_report.py`, which uses only the standard library |
 
@@ -74,9 +76,9 @@ It asks for the `.port` file and the report date if you don't give them, and off
 
 | File | What it is |
 |---|---|
-| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-21 and the analyst's commentary |
-| `report.json` | The JSON summary, `portfolio-performance-report/1.0`: every figure as pert's exact decimal string, every refusal, every check and every command |
-| The collect folder | `manifest.json` and each `pt` and `pert` answer, so the report can be rebuilt and checked |
+| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-21, figures F-1 to F-n and the analyst's commentary |
+| `report.json` | The JSON summary, `portfolio-performance-report/1.1`: every figure as pert's exact decimal string, every refusal, every check and every command |
+| The collect folder | `manifest.json`, each `pt` and `pert` answer and the `charts/` folder `report.md` links to, so the report can be rebuilt and checked |
 
 An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 
@@ -102,8 +104,8 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 |---|---|
 | 0. Intake | The `.port` file, report date, accounts and options |
 | 1. Preflight | portable's version; the portfolio's last valuation, which the report date may not pass |
-| 2. Collect | `performance_report.py collect` runs `pt info`, `pt account list`, `pert summary`, and for the portfolio and each account `pert periods`, `risk`, `after-tax` and `mwr` per window, all as of the report date |
-| 3. Build | `performance_report.py build` checks every answer against the schema it was written for, then writes the tables and the JSON summary |
+| 2. Collect | `performance_report.py collect` runs `pt info`, `pt account list`, `pert summary`, and for the portfolio and each account `pert periods`, `risk`, `after-tax`, `mwr` per window and `pert chart`, all as of the report date |
+| 3. Build | `performance_report.py build` checks every answer against the schema it was written for, checks each chart against its table, then writes the tables, the figures and the JSON summary |
 | 4. Commentary | The analyst writes what the tables show, citing each figure's table |
 | 5. QA | A checklist (R.5): labels, refusals, no account set beside a benchmark, no compliance claim, the disclaimers |
 | 6. Deliver | The report, the summary and the collect folder |
@@ -112,7 +114,7 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 
 | Stop | What to do |
 |---|---|
-| portable missing or older than 0.29.0 | Install or update portable |
+| portable missing or older than 0.30.0 | Install or update portable |
 | The report date is after the last valuation | Value the missing days with `pt value`, or choose the last valuation date |
 | `build` refuses a schema | portable changed an output contract; update the skill |
 | Every portfolio period is refused | Check the record with `pt info` and `pt validate` |

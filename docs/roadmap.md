@@ -21,7 +21,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
-| `portfolio-management` | Active | `portfolio-analytics` 0.2.0: a standardized performance report on portable's `pert`, for the total portfolio and, in absolute terms, each account; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `rebalancing` stays a candidate. Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md); see the [proposal](#proposal-portfolio-management). |
+| `portfolio-management` | Active | `portfolio-analytics` 0.3.0: a standardized performance report on portable's `pert`, with `pert chart`'s figures beside the tables, for the total portfolio and, in absolute terms, each account; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `rebalancing` stays a candidate. Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md); see the [proposal](#proposal-portfolio-management). |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
 
@@ -436,13 +436,13 @@ Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that ana
 
 | Task (in `portfolio-analytics`) | Status | Reads |
 |---|---|---|
-| 1. Performance report: time-weighted and money-weighted returns, the portfolio against its benchmark, risk and risk-adjusted figures (Sharpe, Sortino, Calmar, beta, alpha, Treynor, M²), change in value, allocation against policy, after-tax returns (supplemental); accounts in absolute terms | 0.2.0 | `pt info`, `pt account list`, `pert periods`, `mwr`, `risk`, `summary`, `after-tax` |
+| 1. Performance report: time-weighted and money-weighted returns, the portfolio against its benchmark, risk and risk-adjusted figures (Sharpe, Sortino, Calmar, beta, alpha, Treynor, M²), change in value, allocation against policy, after-tax returns (supplemental), and pert's charts of them; accounts in absolute terms | 0.3.0 | `pt info`, `pt account list`, `pert periods`, `mwr`, `risk`, `summary`, `after-tax`, `chart` |
 | 2. Holdings and concentration | Planned | `pt holdings` |
 | 3. Attribution (Brinson) | Planned, after portable's `pert` attribution (portable roadmap, v1.0, P2) | `pert` |
 
-**Depends on.** portable 0.29.0 or later; the output schemas `periods-2.0`, `mwr-1.0`, `risk-1.2`, `summary-1.3` and `after-tax-1.2`. A new major of any of them is a skill update.
+**Depends on.** portable 0.30.0 or later; the output schemas `periods-2.0`, `mwr-1.0`, `risk-1.2`, `summary-1.3`, `after-tax-1.2` and `chart-1.0`. A new major of any of them is a skill update.
 
-**Possible requests to portable**, none needed for 0.2.0:
+**Possible requests to portable**, none needed for 0.3.0:
 
 - benchmarks assigned to accounts, for account-level relative figures;
 - `pert summary` for one account;
