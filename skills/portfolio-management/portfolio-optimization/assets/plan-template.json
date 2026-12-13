@@ -1,0 +1,64 @@
+{
+  "plan": "portfolio-optimization-plan/1.0",
+  "_notes": "A template. Replace every value in capitals, delete runs the task does not need, and run `optimization_run.py check`. Paths are relative to this file. Numbers that are rates or weights are strings, so 0.1 stays exactly 0.1. Keys starting with _ are ignored.",
+  "as_of": "2025-12-31",
+  "book": {"port": "household.port"},
+  "ips": {
+    "source": "IPS dated YYYY-MM-DD, provided by the owner",
+    "return_objective": "REQUIRED AND DESIRED RETURN, REAL OR NOMINAL, BEFORE OR AFTER TAX",
+    "risk_tolerance": "ABILITY AND WILLINGNESS, AND WHICH GOVERNS",
+    "time_horizon": "LENGTH AND STAGES",
+    "liquidity": "KNOWN WITHDRAWALS, CONTRIBUTIONS, RESERVE",
+    "taxes": "ACCOUNT TYPES, RATES, EMBEDDED GAINS, TOLERANCE FOR REALIZING GAINS",
+    "legal_regulatory": "ANY",
+    "unique_circumstances": "EXCLUSIONS, LEGACY HOLDINGS, PREFERENCES"
+  },
+  "limits": {
+    "max_volatility": "0.12",
+    "max_weight": "0.10",
+    "max_turnover": "0.20",
+    "max_tax": "5000"
+  },
+  "runs": [
+    {
+      "id": "frontier",
+      "command": "frontier",
+      "purpose": "The trade-off the IPS's risk limit chooses along",
+      "rationale": "WHY THIS RUN FITS THE IPS",
+      "ips_refs": ["return_objective", "risk_tolerance", "max_volatility"],
+      "args": {
+        "expected": "supplied",
+        "expected-file": "cma.csv",
+        "riskless-return": "RATE FROM A NAMED SOURCE",
+        "history": "history.bmk",
+        "constraints": "constraints.toml",
+        "points": 20
+      }
+    },
+    {
+      "id": "target",
+      "command": "optimize",
+      "purpose": "The strategic target",
+      "rationale": "WHY THIS OBJECTIVE AND THIS RISK AVERSION FIT THE IPS",
+      "ips_refs": ["return_objective", "risk_tolerance", "max_weight"],
+      "args": {
+        "objective": "mean_variance",
+        "expected": "supplied",
+        "expected-file": "cma.csv",
+        "risk-aversion": "OWNER'S DELTA",
+        "riskless-return": "RATE FROM A NAMED SOURCE",
+        "history": "history.bmk",
+        "constraints": "constraints.toml"
+      },
+      "write_target": {"into": "model.bmk", "reason": "WHY THE TARGET IS WRITTEN"}
+    },
+    {
+      "id": "trades",
+      "command": "rebalance",
+      "purpose": "The trades that reach the target across every account",
+      "rationale": "WHY A PORTFOLIO-WIDE TAX-AWARE SOLVE, AND THIS LAMBDA",
+      "ips_refs": ["taxes", "liquidity", "max_tax"],
+      "args": {"to": "@target", "tax-per-dollar-moved": "OWNER'S LAMBDA"}
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # portfolio_management fixtures
 
-Real output of portable 0.30.0, reduced for size, for `tests/test_portfolio_analytics.py`.
+Real output of portable, for `tests/test_portfolio_analytics.py` (0.30.0, reduced for size) and `tests/test_portfolio_optimization.py` (0.30.1, whole).
 
 | File | What it is |
 |---|---|
@@ -8,6 +8,8 @@ Real output of portable 0.30.0, reduced for size, for `tests/test_portfolio_anal
 | `sample-bm-inception-2025-12-31.tar.gz` | The same, on a copy of the sample with its T-bill index assigned as the benchmark from inception (retroactively), ahead of the equity index from 2025-01-03, collected with `--no-after-tax`. A benchmark stands beside every month, so pert gives tracking error, information ratio, up capture and M², and in 2025 beta and Jensen's alpha. It refuses down capture (`PT-E-RISK-NO-DOWN-MONTHS`), the 2025 Treynor ratio at a negative beta (`PT-E-RISK-TREYNOR-UNDEFINED`), and in 2024, with T-bills beside all 36 months, beta (`PT-E-RISK-BETA-UNDEFINED`) and the benchmark's Sharpe and Sortino ratios. It is a test case, not a sensible benchmark. |
 | `mwr-refused.json` | `pert mwr`'s error document when days have no valuation snapshot (`PT-E-SNAPSHOT-MISSING`, exit 5): the sample as of 2026-01-31 |
 | `make_fixture.py` | How each archive was reduced from a full run, with the commands that regenerate it |
+| `demo-2025-12-31.tar.gz` | An `optimization_run.py collect` run, as of 2025-12-31, on a two-account demo book (a taxable brokerage account and a rollover IRA, four made-up stocks) that `make_optimization_fixture.py` builds with `pt` from portable's `examples/sample_model.bmk`. Its plan runs a frontier, a mean-variance target written into a copy of the model, a robust target, a tax-aware `po propose` to that target, and a `po rebalance` to the allocation policy. The propose answer is one HiGHS's presolve gets wrong, worse than not trading, so the build withholds it (D3); the rebalance answer passes. Paths in the manifest are cut to file names; the written copy in `targets/` is removed. |
+| `make_optimization_fixture.py` | How `demo-2025-12-31.tar.gz` is built: `python tests/fixtures/portfolio_management/make_optimization_fixture.py <portable>/examples <scratch folder>`, with portable 0.30.1 on the path |
 
 **What the reduction removed.** `make_fixture.py` keeps every figure the tests read, exactly as pert wrote it. It removes:
 
