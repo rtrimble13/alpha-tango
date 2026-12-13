@@ -1,6 +1,6 @@
 # Portfolio analytics: Section P (portable)
 
-Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). What portable computes, how to ask for it, what comes back, and the rules it applies. Checked against portable 0.29.0 (`rtrimble13/portable` at `8b6412d`).
+Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). What portable computes, how to ask for it, what comes back, and the rules it applies. Checked against portable 0.30.0 (`rtrimble13/portable` pull request 114, ADR 0066).
 
 ## Contents
 
@@ -32,7 +32,8 @@ Every command takes the global options **before** the subcommand: `--port FILE`,
 | `pert risk [--account NAME]` | either | At each fiscal year end: the three-year standard deviation and downside deviation, the Sharpe, Sortino and Calmar ratios, and maximum drawdown; for the portfolio, the benchmark's, and the tracking error, information ratio, capture, beta, Jensen's alpha, Treynor ratio and M². Gross of fees by default (`--basis`), drawdown monthly by default (`--drawdown`) | `risk-1.2.json` |
 | `pert summary` | portfolio only | One page: returns, risk, **allocation against policy**, **level-5 valuation share**, the money-weighted return and the supplemental net-of-all-costs returns. `--account` is refused | `summary-1.3.json` |
 | `pert after-tax [--account NAME]` | either | The after-tax pre-liquidation return (USIPC) and the mark-to-liquidation return over every period, with taxes realized by kind; supplemental | `after-tax-1.2.json` |
-| `--estimate MAX_SHARE` | any pert command | Values a day that cannot be priced at the last known price, carrying at most MAX_SHARE of the day's value. The result is marked ESTIMATED and is not part of the track record. Missing snapshots are refused even so | — |
+| `pert chart --out-dir DIR [--account NAME] [--chart KIND ...]` | either | The report's figures drawn as SVG, one file per chart in DIR: growth of 100 and drawdown at month ends, trailing and fiscal-year returns beside the benchmark, monthly returns by fiscal year, allocation against policy (portfolio only). The JSON lists each file with its SHA-256 and the values it plots, or its refusal. Takes no `--estimate` | `chart-1.0.json` |
+| `--estimate MAX_SHARE` | any pert command but `chart` | Values a day that cannot be priced at the last known price, carrying at most MAX_SHARE of the day's value. The result is marked ESTIMATED and is not part of the track record. Missing snapshots are refused even so | — |
 
 `pert twr` (one period, optionally daily) exists too; the report reads `periods` instead.
 
@@ -98,7 +99,7 @@ Every return is an object, never a bare number:
 | 5 | data unavailable: no snapshot, a stale price beyond tolerance |
 | 6 | reconciliation break |
 
-Refusal codes seen in portable 0.29.0. The list is not exhaustive; report any code as pert gives it, with its message and remedy.
+Refusal codes seen in portable 0.30.0. The list is not exhaustive; report any code as pert gives it, with its message and remedy.
 
 | Code | Meaning |
 |---|---|
@@ -117,6 +118,7 @@ Refusal codes seen in portable 0.29.0. The list is not exhaustive; report any co
 | `PT-E-BENCHMARK-PORTFOLIO-ONLY` | An account's benchmark figures: refused by design, since a benchmark is the portfolio's. The report leaves them out and does not list them as refusals |
 | `PT-E-RISK-SHARPE-UNDEFINED` | The excess returns are the same every month, as for a T-bill benchmark over a T-bill rate, so no Sharpe ratio is defined |
 | `PT-E-GIPS-ANNUALIZE-SUB-YEAR` | A formatter refused to annualize a period under a year. The script never asks it to |
+| `PT-E-GIPS-VALUATION-GAP` | A month inside the record has no measured return, so `pert chart` will not draw the growth, drawdown or monthly chart across it. The chart keeps its place with the refusal; it is never drawn with the month left out or set at zero |
 
 ### P.7 The standard portable is modelled on
 

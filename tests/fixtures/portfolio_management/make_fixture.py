@@ -1,6 +1,6 @@
 """Reduce a `performance_report.py collect` run to a test fixture in this folder.
 
-Usage: make_fixture.py RUN OUT [--risk-years 2023,2025]. It needs portable 0.29.0 or later on
+Usage: make_fixture.py RUN OUT [--risk-years 2023,2025]. It needs portable 0.30.0 or later on
 PATH and a clone of rtrimble13/portable.
 
 sample-2025-12-31.tar.gz, portable's sample as it is:
@@ -26,6 +26,7 @@ so pert gives the relative figures, beta and alpha among them. Never run this on
 """
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -87,5 +88,8 @@ for p in sorted(src.glob("*.json")):
                 data[k] = [t for t in data[k] if not t.startswith("[")]
         short(data)
     (dst / p.name).write_text(json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n")
+# pert chart's SVGs are kept whole: build checks each against the checksum pert reported.
+if (src / "charts").is_dir():
+    shutil.copytree(src / "charts", dst / "charts", dirs_exist_ok=True)
 (dst / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
 print(sum(f.stat().st_size for f in dst.glob("*.json")), "bytes in", len(list(dst.glob("*.json"))), "files")

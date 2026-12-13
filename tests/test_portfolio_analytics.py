@@ -215,7 +215,7 @@ def test_the_commentary_placeholder_is_left_for_the_analyst(run, tmp_path):
 
 def test_the_summary_names_its_generator_and_schema(run, tmp_path):
     _, s, _ = _build(run, tmp_path)
-    assert s["schema"] == "portfolio-performance-report/1.0"
+    assert s["schema"] == "portfolio-performance-report/1.1"
     assert s["generator"]["skill"] == "portfolio-analytics"
     assert s["generator"]["version"] == pr.skill_version() != "unknown"
 
@@ -438,6 +438,73 @@ def test_outputs_as_of_another_date_are_refused(run, tmp_path):
 
 
 # --------------------------------------------------------------------------- #
+# build: pert's charts
+# --------------------------------------------------------------------------- #
+
+
+def test_every_chart_is_embedded_beside_its_table(run, tmp_path):
+    code, s, md = _build(run, tmp_path)
+    assert code == 0
+    kinds = [c["kind"] for c in s["total_portfolio"]["charts"]["charts"]]
+    assert kinds == ["growth", "drawdown", "trailing", "calendar", "monthly", "allocation"]
+    assert [c["kind"] for c in s["accounts"][0]["charts"]["charts"]] == ["growth", "drawdown"]
+    links = [line for line in md.splitlines() if line.startswith("![")]
+    assert len(links) == 8
+    for line in links:
+        href = line[line.index("](") + 2 : -1]
+        assert (tmp_path / href).is_file(), href
+    # Each sits after the table it draws: growth and trailing after T-2, drawdown after T-8.
+    assert md.index("**T-2 ") < md.index("**F-1 Growth of 100**") < md.index("**T-3 ")
+    assert md.index("**T-8 ") < md.index("**F-5 Drawdown from peak**") < md.index("## 6.")
+    assert "**F-7 Growth of 100, Roth IRA**" in md
+    ok = [c for c in s["checks"] if c["check"].startswith("charts agree")]
+    assert [c["status"] for c in ok] == ["ok", "ok"]
+
+
+def test_a_chart_changed_since_collect_is_not_embedded(run, tmp_path):
+    svg = run / "charts" / "portfolio" / "growth.svg"
+    svg.write_text(svg.read_text(encoding="utf-8").replace("Growth of 100", "Growth"), encoding="utf-8")
+    _, s, md = _build(run, tmp_path)
+    assert any(c["check"] == "chart portfolio/growth" and c["status"] == "warn" for c in s["checks"])
+    assert "**F-1 Growth of 100**: not drawn" in md
+    assert "charts/portfolio/growth.svg" not in md
+
+
+def test_a_chart_that_disagrees_with_its_table_is_not_embedded(run, tmp_path):
+    def wrong(doc: dict) -> None:
+        trailing = next(c for c in doc["data"]["charts"] if c["kind"] == "trailing")
+        group = next(g for g in trailing["data"]["groups"] if g["label"] == "Since inception")
+        group["portfolio"] = "0.07"
+
+    _rewrite(run, "portfolio__chart.json", wrong)
+    _, s, md = _build(run, tmp_path)
+    check = next(c for c in s["checks"] if c["check"] == "charts agree with the tables, portfolio")
+    assert check["status"] == "fail" and "Since inception: 0.07" in check["detail"]
+    assert "charts/portfolio/trailing.svg" not in md
+    assert "charts/portfolio/growth.svg" in md
+
+
+def test_a_refused_chart_keeps_its_place_with_perts_reason(run, tmp_path):
+    reason = {"code": "PT-E-ALLOCATION-NO-POLICY", "message": "no allocation policy is in force"}
+
+    def refuse(doc: dict) -> None:
+        chart = next(c for c in doc["data"]["charts"] if c["kind"] == "allocation")
+        chart.update(file=None, sha256=None, bytes=None, data=None, refusal=reason)
+
+    _rewrite(run, "portfolio__chart.json", refuse)
+    _, s, md = _build(run, tmp_path)
+    assert "**F-6 Allocation against policy**: not drawn: no allocation policy is in force." in md
+    assert any(r["source"] == "chart" and r["code"] == reason["code"] for r in s["refusals"])
+
+
+def test_a_run_without_charts_builds_as_before(run, tmp_path):
+    _rewrite(run, "manifest.json", lambda d: d.update({"charts": False}))
+    code, s, md = _build(run, tmp_path)
+    assert code == 0 and s["total_portfolio"]["charts"] is None
+    assert "**F-" not in md
+
+
+# --------------------------------------------------------------------------- #
 # collect, against stand-in executables
 # --------------------------------------------------------------------------- #
 
@@ -456,6 +523,12 @@ if sub == "info":
     name = "info.json"
 elif sub == "account":
     name = "accounts.json"
+elif sub == "chart":
+    # pert chart writes its SVGs to --out-dir; the stand-in copies the fixture's.
+    import shutil
+    target = Path(rest[rest.index("--out-dir") + 1])
+    shutil.copytree(FIX / "charts" / level, target, dirs_exist_ok=True)
+    name = f"{{level}}__chart.json"
 elif sub == "mwr":
     start = rest[rest.index("--from") + 1] if "--from" in rest else None
     windows = {{w["from"]: w["id"] for w in json.loads((FIX / "manifest.json").read_text())["windows"]}}
@@ -469,7 +542,7 @@ print(path.read_text())
 """
 
 
-def _fake_tools(tmp_path: Path, run: Path, version: str = "0.29.0") -> tuple[str, str]:
+def _fake_tools(tmp_path: Path, run: Path, version: str = "0.30.0") -> tuple[str, str]:
     (run.parent / "mwr-refused.json").write_text((FIX / "mwr-refused.json").read_text(encoding="utf-8"))
     paths = []
     for name in ("pt", "pert"):
@@ -517,13 +590,34 @@ def test_collect_runs_every_command_and_records_it(run, tmp_path):
     assert ytd["exit_code"] == 5
     assert ytd["argv"][-4:] == ["--from", "2025-01-01", "--to", "2025-12-31"]
     assert manifest["skill_version"] == pr.skill_version()
-    code = pr.main(["build", "--in", str(out), "--json", str(tmp_path / "r.json")])
+    assert manifest["charts"] is True
+    account_chart = next(c for c in manifest["commands"] if c["id"] == "account-3/chart")
+    assert account_chart["argv"][-6:] == [
+        "--chart", "growth", "--chart", "drawdown", "--out-dir", str(out / "charts" / "account-3")
+    ]  # fmt: skip
+    assert (out / "charts" / "portfolio" / "growth.svg").exists()
+    code = pr.main(
+        ["build", "--in", str(out), "--json", str(tmp_path / "r.json"), "--markdown", str(tmp_path / "r.md")]
+    )
     assert code == 0
+    assert "![Growth of 100](collected/charts/portfolio/growth.svg)" in (tmp_path / "r.md").read_text()
 
 
 @pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
-def test_collect_refuses_portable_older_than_0_29(run, tmp_path):
-    pt, pert = _fake_tools(tmp_path, run, version="0.28.0")
+def test_collect_draws_no_chart_under_estimate(run, tmp_path):
+    """pert chart draws measured figures only: beside estimated tables it would disagree."""
+    pt, pert = _fake_tools(tmp_path, run)
+    out = tmp_path / "collected"
+    args = ["collect", "--port", "x.port", "--as-of", "2025-12-31", "--out", str(out), "--pt", pt]
+    assert pr.main([*args, "--pert", pert, "--account", "Roth IRA", "--estimate", "0.05"]) == 0
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["charts"] is False
+    assert not any(c["id"].endswith("/chart") for c in manifest["commands"])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
+def test_collect_refuses_portable_older_than_0_30(run, tmp_path):
+    pt, pert = _fake_tools(tmp_path, run, version="0.29.0")
     code = pr.main(
         [
             "collect",

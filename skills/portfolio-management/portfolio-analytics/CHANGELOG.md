@@ -4,6 +4,23 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+Requires portable 0.30.0, the first with `pert chart` (portable ADR 0066). Before 1.0.0 a breaking change is a MINOR bump: this one changes the report schema and refuses older portable.
+
+### Added
+
+- Figures beside the tables, every one drawn by `pert chart` as an SVG file and embedded unchanged (R.8): F-1 growth of 100 and F-2 trailing returns after T-2, F-3 fiscal-year returns and F-4 monthly returns after T-3, F-5 drawdown after T-8, F-6 allocation after T-9, then each account's growth and drawdown after T-12 and T-15. An account's charts carry no benchmark.
+- `collect` runs `pert chart` for the portfolio and each account into `charts/<level>/`, and takes `--no-charts`. Under `--estimate` no chart is drawn.
+- `build` checks each chart's file against the SHA-256 pert recorded, and the values it plots against the tables (growth against the since-inception return, bars against T-2 and T-3, the monthly chart's years against T-3, the deepest drawdown against T-8, allocation against T-9). A chart that disagrees, or whose file changed, fails the check "charts agree with the tables" and is not embedded. A refused chart keeps its place with pert's reason and is listed in T-19.
+- Rule 12: charts are pert's. The skill never draws, redraws or edits one.
+
+### Changed
+
+- **Requires portable 0.30.0 or later.** `build` pins `chart-1.0`; `collect` refuses older `pt` and `pert`.
+- The JSON summary is `portfolio-performance-report/1.1`: the portfolio and each account carry `charts`, each with its kind, title, path, SHA-256 and refusal.
+- Both test fixtures regenerated with portable 0.30.0, charts included.
+
 ## [0.2.0] - 2026-12-13
 
 Requires portable 0.29.0. Before 1.0.0 a breaking change is a MINOR bump: this one renumbers tables and refuses older portable.

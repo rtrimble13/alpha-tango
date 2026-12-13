@@ -6,6 +6,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Changed
 
+- `portfolio-analytics` 0.3.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the report embeds the charts portable 0.30.0's `pert chart` draws (portable ADR 0066), growth, returns, drawdown and allocation for the portfolio and growth and drawdown for each account, each checked against its table. Requires portable 0.30.0; the report schema is `portfolio-performance-report/1.1`.
 - `portfolio-analytics` 0.2.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the risk-adjusted figures portable 0.29.0 added at this repository's request (portable ADR 0065): downside deviation, Sortino and Calmar for the portfolio, its benchmark and each account; beta, Jensen's alpha, Treynor and M² for the portfolio against its benchmark. Requires portable 0.29.0; table IDs from T-7 on move up by one.
 - Roadmap: the delivered statistics leave the list of requests to portable; volatility over other windows stays, deferred by portable.
 
