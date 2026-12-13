@@ -21,7 +21,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
-| `portfolio-management` | Active | `portfolio-analytics` 0.3.0: a standardized performance report on portable's `pert`, with `pert chart`'s figures beside the tables, for the total portfolio and, in absolute terms, each account; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `rebalancing` stays a candidate. Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md); see the [proposal](#proposal-portfolio-management). |
+| `portfolio-management` | Active | `portfolio-analytics` 0.3.0: a standardized performance report on portable's `pert`, with `pert chart`'s figures beside the tables, for the total portfolio and, in absolute terms, each account; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `portfolio-optimization` 0.1.0: the optimization an IPS calls for, on portable's `po`, the target allocation and the tax-aware trades to it; the `rebalancing` candidate became its Task 2. Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md) and [ADR 0006](adr/0006-portfolio-optimization-skill.md); see the [proposal](#proposal-portfolio-management). |
 | `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
 | `wealth-planning` | Candidate | `retirement-projection`; `tax-aware-withdrawals` |
 
@@ -432,7 +432,7 @@ Phase B adds factor-based security risk and factor-implied expected returns afte
 
 ### Proposal: portfolio-management
 
-Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that analyze a portfolio kept in [portable](https://github.com/rtrimble13/portable). portable computes every figure: `pt` keeps the book of record and `pert` measures performance. The skills present those figures to one standard and compute none of them.
+Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md), with optimization added by [ADR 0006](adr/0006-portfolio-optimization-skill.md). Skills that analyze and optimize a portfolio kept in [portable](https://github.com/rtrimble13/portable). portable computes every figure: `pt` keeps the book of record, `pert` measures performance and `po` optimizes. The skills choose and present those figures to one standard and compute none of them.
 
 | Task (in `portfolio-analytics`) | Status | Reads |
 |---|---|---|
@@ -441,6 +441,16 @@ Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that ana
 | 3. Attribution (Brinson) | Planned, after portable's `pert` attribution (portable roadmap, v1.0, P2) | `pert` |
 
 **Depends on.** portable 0.30.0 or later; the output schemas `periods-2.0`, `mwr-1.0`, `risk-1.2`, `summary-1.3`, `after-tax-1.2` and `chart-1.0`. A new major of any of them is a skill update.
+
+| Task (in `portfolio-optimization`) | Status | Reads |
+|---|---|---|
+| 1. Target allocation: the method the IPS calls for (minimum variance, mean-variance, Black-Litterman, robust or resampled mean-variance, minimum CVaR, risk parity, HRP, maximum diversification, log utility), under the IPS's limits, with the frontier, each limit checked | 0.1.0 | `po optimize`, `po frontier` |
+| 2. Implementation: tax-aware trades to a target or the allocation policy, across accounts, with contributions, withdrawals and asset location; a proposal worse than not trading is withheld | 0.1.0 (the former `rebalancing` candidate) | `po rebalance`, `po propose`; `pt info`, `account list`, `holdings`, `allocation drift` |
+| 3. Factor-aware construction | Planned, once `po` reads fafnir's factor covariance (portable ADR 0058) | `po` |
+
+**Depends on** (optimization). portable 0.28.0 or later; the output schemas `po-optimize-1.5`, `po-frontier-1.3`, `po-propose-1.2` and `po-rebalance-1.2`.
+
+**Found while building it**, for portable: in 0.30.1, HiGHS's presolve, reached through CVXPY, can make `po rebalance` and `po propose --tax-aware` return an answer worse than not trading with status optimal. The skill withholds such an answer (its D3 check); the fix belongs in portable.
 
 **Possible requests to portable**, none needed for 0.3.0:
 
@@ -454,7 +464,7 @@ Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md). Skills that ana
 
 - Factor attribution and exposures: `factor-analysis`.
 - Forecasts and capital-market assumptions: `risk-and-forecasting`.
-- Optimization: portable's `po`, and a later `rebalancing` skill.
+- Forecasts for `po`'s expected returns: `risk-and-forecasting`, and portable once it reads fafnir's forecast platform (portable ADR 0063).
 
 ## Tooling strategy
 

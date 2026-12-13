@@ -43,7 +43,8 @@
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/portfolio-management/portfolio-analytics"
+        "./skills/portfolio-management/portfolio-analytics",
+        "./skills/portfolio-management/portfolio-optimization"
       ],
       "category": "finance",
       "tags": [

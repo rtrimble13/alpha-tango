@@ -4,8 +4,15 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ## 2026-12-13
 
+### Added
+
+- `portfolio-optimization` 0.1.0 in `portfolio-management` (see [its changelog](skills/portfolio-management/portfolio-optimization/CHANGELOG.md)): the optimization a portfolio's IPS calls for, run through portable's `po` (portable 0.28.0 or later). A plan records the IPS and the reason for each run; the report sets each target against the IPS's limits, and withholds a tax-aware proposal that is worse than not trading, which HiGHS's presolve can produce in portable 0.30.1.
+- [ADR 0006](docs/adr/0006-portfolio-optimization-skill.md), proposed: optimization joins `portfolio-management`, and the `rebalancing` candidate becomes the new skill's Task 2.
+- `tests/test_portfolio_optimization.py`, on real `po` output from a two-account demo book (`tests/fixtures/portfolio_management/demo-2025-12-31.tar.gz`, with the script that builds it).
+
 ### Changed
 
+- Roadmap: the `portfolio-management` proposal adds the optimization skill's tasks and dependencies, and the solver defect found while building it.
 - `portfolio-analytics` 0.3.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the report embeds the charts portable 0.30.0's `pert chart` draws (portable ADR 0066), growth, returns, drawdown and allocation for the portfolio and growth and drawdown for each account, each checked against its table. Requires portable 0.30.0; the report schema is `portfolio-performance-report/1.1`.
 - `portfolio-analytics` 0.2.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the risk-adjusted figures portable 0.29.0 added at this repository's request (portable ADR 0065): downside deviation, Sortino and Calmar for the portfolio, its benchmark and each account; beta, Jensen's alpha, Treynor and M² for the portfolio against its benchmark. Requires portable 0.29.0; table IDs from T-7 on move up by one.
 - Roadmap: the delivered statistics leave the list of requests to portable; volatility over other windows stays, deferred by portable.
