@@ -2,6 +2,13 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-13
+
+### Changed
+
+- `portfolio-analytics` 0.2.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the risk-adjusted figures portable 0.29.0 added at this repository's request (portable ADR 0065): downside deviation, Sortino and Calmar for the portfolio, its benchmark and each account; beta, Jensen's alpha, Treynor and M² for the portfolio against its benchmark. Requires portable 0.29.0; table IDs from T-7 on move up by one.
+- Roadmap: the delivered statistics leave the list of requests to portable; volatility over other windows stays, deferred by portable.
+
 ## 2026-12-12
 
 ### Added

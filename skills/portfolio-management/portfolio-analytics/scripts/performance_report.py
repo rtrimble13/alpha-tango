@@ -32,14 +32,14 @@ from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 REPORT_SCHEMA = "portfolio-performance-report/1.0"
-MIN_PORTABLE = (0, 27, 0)
+MIN_PORTABLE = (0, 29, 0)
 ENVELOPE_MAJOR = 1
 # The data contract each pert command is read against: same major required, a newer
 # minor accepted with a warning, an older one refused.
 PINNED = {
-    "summary": ("summary", 1, 2),
+    "summary": ("summary", 1, 3),
     "periods": ("periods", 2, 0),
-    "risk": ("risk", 1, 1),
+    "risk": ("risk", 1, 2),
     "mwr": ("mwr", 1, 0),
     "after-tax": ("after-tax", 1, 2),
 }
@@ -63,11 +63,24 @@ CASH_LEGEND = (
     f"{CASH_MARK} {DEFAULT_BENCHMARK} stood beside some or all of these days: no benchmark was assigned, "
     "so pert sets them beside a return of exactly zero, not a market's (portable ADR 0030)."
 )
+# pert risk's figures, in pert's column order, named as the refusals table names them.
+SIDE_FIGURES = {
+    "deviation": "std dev",
+    "downside_deviation": "downside deviation",
+    "sharpe": "Sharpe",
+    "sortino": "Sortino",
+    "drawdown": "max drawdown",
+    "calmar": "Calmar",
+}
 RELATIVE_FIGURES = {
     "tracking_error": "tracking error",
     "information_ratio": "information ratio",
     "up_capture": "up capture",
     "down_capture": "down capture",
+    "beta": "beta",
+    "jensens_alpha": "Jensen's alpha",
+    "treynor": "Treynor",
+    "m_squared": "M²",
 }
 
 
@@ -282,7 +295,8 @@ def collect(args: argparse.Namespace) -> int:
     versions = {"pt": _version(args.pt), "pert": _version(args.pert)}
     for name, text in versions.items():
         if _vtuple(text) < MIN_PORTABLE:
-            print(f"error: {name} {text or '?'} is older than portable 0.27.0", file=sys.stderr)
+            minimum = ".".join(map(str, MIN_PORTABLE))
+            print(f"error: {name} {text or '?'} is older than portable {minimum}", file=sys.stderr)
             return 2
     common = ["--port", args.port, "--as-of", args.as_of, "--format", "json"]
     pt, pert = [args.pt, *common], [args.pert, *common]
@@ -580,14 +594,16 @@ def risk_view(doc: dict | None, *, relative: bool) -> dict:
         for who in ("portfolio", "benchmark") if relative else ("portfolio",):
             s = row.get(who) or {}
             dd = _drawdown(s.get("drawdown"), s.get("drawdown_refusal"))
-            refusals = {
-                "deviation": refusal_view(s.get("deviation_refusal")),
-                "sharpe": refusal_view(s.get("sharpe_refusal")),
-                "drawdown": dd["refusal"],
-            }
+            refusals = {k: refusal_view(s.get(f"{k}_refusal")) for k in SIDE_FIGURES}
+            refusals["drawdown"] = dd["refusal"]
             side[who] = {
                 "deviation": s.get("deviation"),
+                "downside_deviation": s.get("downside_deviation"),
                 "sharpe": s.get("sharpe"),
+                "sortino": s.get("sortino"),
+                # The row's 36 months annualized: Calmar's numerator, at the risk basis.
+                "annualized_return": s.get("annualized_return"),
+                "calmar": s.get("calmar"),
                 "drawdown": dd["depth"],
                 "peak": dd["peak"],
                 "trough": dd["trough"],
@@ -611,6 +627,7 @@ def risk_view(doc: dict | None, *, relative: bool) -> dict:
                 k: rel.get(k)
                 for k in (
                     *RELATIVE_FIGURES,
+                    "benchmark_m_squared",
                     "active_annualized",
                     "up_months",
                     "down_months",
@@ -639,6 +656,7 @@ def risk_view(doc: dict | None, *, relative: bool) -> dict:
         "since_inception_benchmark_drawdown": since["benchmark"]["depth"] if relative else None,
         "since_inception": since,
         "risk_free": d.get("risk_free"),
+        "risk_adjusted": d.get("risk_adjusted"),
         "risk_free_disclosures": d.get("risk_free_disclosures") or [],
         "benchmark_disclosures": d.get("benchmark_disclosures") or [],
     }
@@ -691,9 +709,6 @@ def _refusals(
     ]
 
 
-FIGURE_NAMES = {"deviation": "std dev", "sharpe": "Sharpe", "drawdown": "max drawdown"}
-
-
 def _risk_refusals(level: str, account: str | None, risk: dict) -> list[dict]:
     """One entry per distinct refusal in a row, naming the figures it empties unless it empties them all."""
     out: list[dict] = []
@@ -704,7 +719,7 @@ def _risk_refusals(level: str, account: str | None, risk: dict) -> list[dict]:
             if side is None:
                 continue
             prefix = "" if who == "portfolio" else "benchmark "
-            cells += [(prefix + FIGURE_NAMES[k], ref) for k, ref in side["refusals"].items()]
+            cells += [(prefix + SIDE_FIGURES[k], ref) for k, ref in side["refusals"].items()]
         if row.get("relative") is not None:
             cells += [(RELATIVE_FIGURES[k], ref) for k, ref in row["relative"]["refusals"].items()]
         grouped: dict[tuple, tuple[dict, list[str]]] = {}
@@ -978,65 +993,113 @@ def _change_table(changes: list[dict], account: str | None = None) -> list[str]:
     return table(head, body, ["l"] * (lead + 2) + ["r"] * (len(head) - lead - 2))
 
 
-def _risk_note(row: dict, *, relative: bool) -> str:
-    parts: list[str] = []
-    bd = row.get("benchmark_default") if relative else None
-    if bd:
-        n, of = bd.get("months"), bd.get("of")
-        parts.append(
-            f"benchmark: {n} of {of} months {DEFAULT_BENCHMARK}"
-            if n is not None and of is not None
-            else f"benchmark: {DEFAULT_BENCHMARK} in some months"
-        )
-    refs = list(row["portfolio"]["refusals"].values())
-    if relative:
-        refs += list(((row.get("benchmark") or {}).get("refusals") or {}).values())
-        refs += list(((row.get("relative") or {}).get("refusals") or {}).values())
-    for ref in refs:
-        if ref and ref.get("code") and ref["code"] not in parts:
-            parts.append(ref["code"])
-    return "; ".join(parts)
+def _codes(refusals: list[dict | None]) -> list[str]:
+    out: list[str] = []
+    for ref in refusals:
+        if ref and ref.get("code") and ref["code"] not in out:
+            out.append(ref["code"])
+    return out
 
 
-def _risk_table(risk: dict, *, relative: bool) -> list[str]:
-    """pert's order: each figure beside the benchmark's, then the relative figures (ADR 0051, 0054)."""
-    head = ["Period", "As of", "Months", "Std dev, 3 yr"]
-    head += ["Benchmark std dev", "Sharpe", "Benchmark Sharpe"] if relative else ["Sharpe"]
-    head += ["Max drawdown", "Benchmark max drawdown"] if relative else ["Max drawdown"]
-    if relative:
-        head += ["Tracking error", "Info ratio", "Up capture", "Down capture"]
-    head += ["Note"]
+def _cash_note(row: dict) -> list[str]:
+    bd = row.get("benchmark_default")
+    if not bd:
+        return []
+    n, of = bd.get("months"), bd.get("of")
+    if n is None or of is None:
+        return [f"benchmark: {DEFAULT_BENCHMARK} in some months"]
+    return [f"benchmark: {n} of {of} months {DEFAULT_BENCHMARK}"]
+
+
+def _side_cells(side: dict, cash: bool) -> list[str]:
+    """pert's order: deviation, downside deviation, Sharpe, Sortino, drawdown, Calmar (ADR 0051, 0065)."""
+    cells = [
+        fmt_rate(side.get("deviation")),
+        fmt_rate(side.get("downside_deviation")),
+        fmt_ratio(side.get("sharpe")),
+        fmt_ratio(side.get("sortino")),
+        fmt_rate(side.get("drawdown")),
+        fmt_ratio(side.get("calmar")),
+    ]
+    return [marked(c, cash) for c in cells]
+
+
+SIDE_HEAD = ["Std dev, 3 yr", "Downside deviation", "Sharpe", "Sortino", "Max drawdown", "Calmar"]
+
+
+def _risk_table(risk: dict) -> tuple[list[str], bool]:
+    """T-6: each period's figures for the portfolio, then the benchmark's, computed the same way."""
+    head = ["Period", "As of", "Months", "Series", *SIDE_HEAD, "Note"]
     body = []
+    cash_any = False
     for r in risk.get("rows") or []:
-        p = r["portfolio"]
-        b, rel = r.get("benchmark") or {}, r.get("relative") or {}
-        cash = bool(r.get("benchmark_default"))
-        line = [r["label"], r.get("as_of") or NULL, NULL if r.get("months") is None else r["months"]]
-        line += [fmt_rate(p["deviation"])]
-        line += (
+        lead = [r["label"], r.get("as_of") or NULL, NULL if r.get("months") is None else r["months"]]
+        mine = r["portfolio"]
+        body.append(
             [
-                marked(fmt_rate(b.get("deviation")), cash),
-                fmt_ratio(p["sharpe"]),
-                marked(fmt_ratio(b.get("sharpe")), cash),
+                *lead,
+                "Portfolio",
+                *_side_cells(mine, False),
+                "; ".join(_codes(list(mine["refusals"].values()))),
             ]
-            if relative
-            else [fmt_ratio(p["sharpe"])]
         )
-        line += (
-            [fmt_rate(p["drawdown"]), marked(fmt_rate(b.get("drawdown")), cash)]
-            if relative
-            else [fmt_rate(p["drawdown"])]
-        )
-        if relative:
-            line += [
+        theirs = r.get("benchmark")
+        if theirs is None:
+            continue
+        cash = bool(r.get("benchmark_default"))
+        cells = _side_cells(theirs, cash)
+        cash_any = cash_any or any(c.endswith(CASH_MARK) for c in cells)
+        note = _cash_note(r) + _codes(list(theirs["refusals"].values()))
+        body.append([*lead, "Benchmark", *cells, "; ".join(note)])
+    return table(head, body, ["l", "l", "r", "l"] + ["r"] * len(SIDE_HEAD) + ["l"]), cash_any
+
+
+def _relative_table(risk: dict) -> tuple[list[str], bool]:
+    """T-7: the portfolio against its benchmark over the same 36 months (ADR 0054, 0065)."""
+    head = [
+        "Period",
+        "As of",
+        "Tracking error",
+        "Info ratio",
+        "Up capture",
+        "Down capture",
+        "Beta",
+        "Jensen's alpha",
+        "Treynor",
+        "M²",
+        "Benchmark M²",
+        "Note",
+    ]
+    body = []
+    cash_any = False
+    for r in risk.get("rows") or []:
+        rel = r.get("relative") or {}
+        cash = bool(r.get("benchmark_default"))
+        bm_m2 = marked(fmt_rate(rel.get("benchmark_m_squared")), cash)
+        cash_any = cash_any or bm_m2.endswith(CASH_MARK)
+        body.append(
+            [
+                r["label"],
+                r.get("as_of") or NULL,
                 fmt_rate(rel.get("tracking_error")),
                 fmt_ratio(rel.get("information_ratio")),
                 fmt_ratio(rel.get("up_capture")),
                 fmt_ratio(rel.get("down_capture")),
+                fmt_ratio(rel.get("beta")),
+                fmt_rate(rel.get("jensens_alpha")),
+                fmt_rate(rel.get("treynor")),
+                fmt_rate(rel.get("m_squared")),
+                bm_m2,
+                "; ".join(_cash_note(r) + _codes(list((rel.get("refusals") or {}).values()))),
             ]
-        line += [_risk_note(r, relative=relative)]
-        body.append(line)
-    return table(head, body, ["l", "l"] + ["r"] * (len(head) - 3) + ["l"])
+        )
+    return table(head, body, ["l", "l"] + ["r"] * (len(head) - 3) + ["l"]), cash_any
+
+
+ARITHMETIC_NOTE = (
+    "Jensen's alpha, Treynor and M² are arithmetic annualized figures, not compounded returns: set them "
+    "beside each other, not beside the time-weighted returns in T-2 (portable ADR 0065)."
+)
 
 
 def _drawdown_cells(dd: dict | None) -> list[str]:
@@ -1139,9 +1202,17 @@ def _key_figures(s: dict) -> list[str]:
         risk_basis = BASIS_LABEL.get(p["risk"].get("basis"), NULL).lower()
         rows.append(
             [
-                f"Risk at {r['label']} ({risk_basis}): std dev, 3 yr / Sharpe / max drawdown",
+                f"Risk at {r['label']} ({risk_basis}): std dev, 3 yr / Sharpe / Sortino / max drawdown",
                 f"{fmt_rate(r['portfolio']['deviation'])} / {fmt_ratio(r['portfolio']['sharpe'])} / "
-                f"{fmt_rate(r['portfolio']['drawdown'])}",
+                f"{fmt_ratio(r['portfolio']['sortino'])} / {fmt_rate(r['portfolio']['drawdown'])}",
+            ]
+        )
+        rel = r.get("relative") or {}
+        rows.append(
+            [
+                f"Relative at {r['label']}: tracking error / information ratio / beta / Jensen's alpha",
+                f"{fmt_rate(rel.get('tracking_error'))} / {fmt_ratio(rel.get('information_ratio'))} / "
+                f"{fmt_ratio(rel.get('beta'))} / {fmt_rate(rel.get('jensens_alpha'))}",
             ]
         )
     alloc = p.get("allocation") or {}
@@ -1214,15 +1285,25 @@ def render_markdown(s: dict) -> str:
         "",
     ]
     dd_table, dd_cash = _drawdown_table(p["risk"])
+    risk_table, risk_cash = _risk_table(p["risk"])
+    rel_table, rel_cash = _relative_table(p["risk"])
+    risk_basis = BASIS_LABEL.get(p["risk"].get("basis"), NULL).lower()
     L += [
         "## 5. Total portfolio: risk and risk-adjusted return",
         "",
-        f"**T-6 Risk figures, {BASIS_LABEL.get(p['risk'].get('basis'), NULL).lower()}**",
+        f"**T-6 Risk and risk-adjusted figures, {risk_basis}: the portfolio, then the benchmark**",
         "",
-        *_risk_table(p["risk"], relative=True),
+        *risk_table,
         "",
-        *_legend(any(r.get("benchmark_default") for r in p["risk"].get("rows") or [])),
-        f"**T-7 Maximum drawdowns: peak, trough and recovery, {_drawdown_heading(p['risk'])}**",
+        *_legend(risk_cash),
+        f"**T-7 Relative to the benchmark, {risk_basis}, over the same 36 months**",
+        "",
+        *rel_table,
+        "",
+        ARITHMETIC_NOTE,
+        "",
+        *_legend(rel_cash),
+        f"**T-8 Maximum drawdowns: peak, trough and recovery, {_drawdown_heading(p['risk'])}**",
         "",
         *dd_table,
         "",
@@ -1232,7 +1313,7 @@ def render_markdown(s: dict) -> str:
     L += ["## 6. Total portfolio: allocation against policy", ""]
     if alloc:
         L += [
-            f"**T-8 Allocation on {alloc.get('as_of')}, policy from {alloc.get('policy_effective_from')}, "
+            f"**T-9 Allocation on {alloc.get('as_of')}, policy from {alloc.get('policy_effective_from')}, "
             f"{fmt_money(alloc.get('total_market_value'))} at market value**",
             "",
             *table(
@@ -1262,7 +1343,7 @@ def render_markdown(s: dict) -> str:
     L += [
         "## 7. Accounts: overview",
         "",
-        "**T-9 Accounts**",
+        "**T-10 Accounts**",
         "",
         *table(
             ["Account", "Type", "Custodian", "Status", "Ending value", "Share of total"],
@@ -1289,7 +1370,7 @@ def render_markdown(s: dict) -> str:
     L += [
         "## 8. Accounts: returns",
         "",
-        "**T-10 Time-weighted return, net of fees, by period**",
+        "**T-11 Time-weighted return, net of fees, by period**",
         "",
         *table(
             ["Account"] + labels,
@@ -1306,7 +1387,7 @@ def render_markdown(s: dict) -> str:
     ]
     years = sorted({r["label"] for a in accts for r in a["fiscal_years"]})
     L += [
-        "**T-11 Time-weighted return, net of fees, by fiscal year**",
+        "**T-12 Time-weighted return, net of fees, by fiscal year**",
         "",
         *table(
             ["Account"] + years,
@@ -1321,26 +1402,26 @@ def render_markdown(s: dict) -> str:
         ),
         "",
     ]
-    L += ["## 9. Accounts: change in value", "", "**T-12 Change in value by account**", ""]
+    L += ["## 9. Accounts: change in value", "", "**T-13 Change in value by account**", ""]
     rows: list[str] = []
     for a in accts:
         part = _change_table(a["change_in_value"], account=a["account"])
         rows += part if not rows else part[2:]
     L += [*rows, ""]
-    L += ["## 10. Accounts: risk", "", "**T-13 Risk figures by account** (absolute only)", ""]
+    L += ["## 10. Accounts: risk", "", "**T-14 Risk figures by account** (absolute only)", ""]
     risk_rows = []
     for a in accts:
         annual = [r for r in a["risk"].get("rows") or [] if r.get("is_annual_period_end")]
         r = annual[-1] if annual else None
+        mine = (r or {}).get("portfolio") or {}
         risk_rows.append(
             [
                 a["account"],
                 (r or {}).get("label") or NULL,
                 BASIS_LABEL.get(a["risk"].get("basis"), NULL),
-                fmt_rate((r or {}).get("portfolio", {}).get("deviation")),
-                fmt_ratio((r or {}).get("portfolio", {}).get("sharpe")),
-                fmt_rate((r or {}).get("portfolio", {}).get("drawdown")),
+                *_side_cells(mine, False),
                 fmt_rate(a["risk"].get("since_inception_drawdown")),
+                "; ".join(_codes(list((mine.get("refusals") or {}).values()))),
             ]
         )
     L += [
@@ -1349,13 +1430,12 @@ def render_markdown(s: dict) -> str:
                 "Account",
                 "Latest year end",
                 "Basis",
-                "Std dev, 3 yr",
-                "Sharpe",
-                "Max drawdown, 3 yr",
+                *[h.replace("Max drawdown", "Max drawdown, 3 yr") for h in SIDE_HEAD],
                 "Max drawdown, since inception",
+                "Note",
             ],
             risk_rows,
-            ["l", "l", "l", "r", "r", "r", "r"],
+            ["l", "l", "l"] + ["r"] * (len(SIDE_HEAD) + 1) + ["l"],
         ),
         "",
     ]
@@ -1378,7 +1458,7 @@ def render_markdown(s: dict) -> str:
             )
     heading = _drawdown_heading(accts[0]["risk"]) if accts else "read at month-end closes"
     L += [
-        f"**T-14 Maximum drawdowns by account: peak, trough and recovery, {heading}**",
+        f"**T-15 Maximum drawdowns by account: peak, trough and recovery, {heading}**",
         "",
         *table(
             ["Account", "Window", "From", "To", "Max drawdown", "Peak", "Trough", "Recovered"],
@@ -1397,7 +1477,7 @@ def render_markdown(s: dict) -> str:
     supp = p.get("supplemental_net_of_all_costs") or {}
     if supp.get("rows"):
         L += [
-            "**T-15 Net of all costs, total portfolio (supplemental)**",
+            "**T-16 Net of all costs, total portfolio (supplemental)**",
             "",
             *table(
                 ["Period", "From", "To", "Return"],
@@ -1429,7 +1509,7 @@ def render_markdown(s: dict) -> str:
                     ]
                 )
         L += [
-            "**T-16 After-tax returns (supplemental)**",
+            "**T-17 After-tax returns (supplemental)**",
             "",
             *table(
                 [
@@ -1452,7 +1532,7 @@ def render_markdown(s: dict) -> str:
     L += [
         "## 12. Data quality, refusals and checks",
         "",
-        "**T-17 Valuation and data disclosures, since inception**",
+        "**T-18 Valuation and data disclosures, since inception**",
         "",
     ]
     dq_rows = []
@@ -1486,7 +1566,7 @@ def render_markdown(s: dict) -> str:
         L += [f"Level-5 share, {v.get('label')} ({v.get('on')}): {fmt_rate(v.get('share'))}."]
     L += [
         "",
-        "**T-18 Refusals** (what pert would not measure, and why)",
+        "**T-19 Refusals** (what pert would not measure, and why)",
         "",
         *table(
             ["Level", "Source", "Item", "Code", "Reason"],
@@ -1503,7 +1583,7 @@ def render_markdown(s: dict) -> str:
             ["l", "l", "l", "l", "l"],
         ),
         "",
-        "**T-19 Checks**",
+        "**T-20 Checks**",
         "",
         *table(
             ["Check", "Status", "Detail"],
@@ -1524,7 +1604,7 @@ def render_markdown(s: dict) -> str:
         "",
         "## 14. Command register",
         "",
-        "**T-20 Every pt and pert command behind this report**",
+        "**T-21 Every pt and pert command behind this report**",
         "",
         *table(
             ["Id", "Exit", "Schema", "Command"],

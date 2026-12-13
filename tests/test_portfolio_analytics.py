@@ -166,7 +166,7 @@ def test_accounts_are_absolute_only(run, tmp_path):
     assert roth["account"] == "Roth IRA" and roth["level"] == "account"
     assert all(not (r.get("benchmark") or {}).get("return") for r in roth["periods"])
     assert all("relative" not in r and "benchmark" not in r for r in roth["risk"]["rows"])
-    t9 = md.split("**T-10")[1].split("**T-11")[0]
+    t9 = md.split("**T-11")[1].split("**T-12")[0]
     assert "Benchmark" not in t9 and "Active" not in t9
 
 
@@ -268,14 +268,25 @@ def test_benchmark_figures_over_cash_days_are_marked(run, tmp_path):
     assert (
         row["benchmark_default"]["months"] == raw["relative"]["tracking_error_refusal"]["context"]["months"]
     )
+    t6 = md.split("**T-6")[1].split("**T-7")[0]
+    assert "| 2025 | 2025-12-31 | 36 | Portfolio | 2.36% | 1.24% | 2.54 | 4.66 | -2.97% | 3.75 |  |" in t6
     assert (
-        "| 2025 | 2025-12-31 | 36 | 2.36% | 2.28% † | 2.54 | -0.14 † | -2.97% | 0.00% † | — | — | — | — |"
-        in md
+        "| 2025 | 2025-12-31 | 36 | Benchmark | 2.28% † | 1.21% † | -0.14 † | -0.27 † | 0.00% † | — | "
+        "benchmark: 25 of 36 months Cash (0%); PT-E-RISK-CALMAR-UNDEFINED |" in t6
     )
-    assert "benchmark: 25 of 36 months Cash (0%); PT-E-RISK-BENCHMARK-DEFAULT |" in md
+    assert pr.CASH_LEGEND in t6
+    # Every figure that compares the portfolio with the benchmark is refused over Cash (0%) months.
+    t7 = md.split("**T-7")[1].split("**T-8")[0]
+    assert (
+        "| 2025 | 2025-12-31 | — | — | — | — | — | — | — | — | — | "
+        "benchmark: 25 of 36 months Cash (0%); PT-E-RISK-BENCHMARK-DEFAULT |" in t7
+    )
+    assert pr.ARITHMETIC_NOTE in t7
     # The refused relative figures are in the refusals, by name (R.5).
     assert any(
-        r["item"] == "2025: tracking error, information ratio, up capture, down capture"
+        r["item"]
+        == "2025: tracking error, information ratio, up capture, down capture, beta, "
+        "Jensen's alpha, Treynor, M²"
         and r["code"] == "PT-E-RISK-BENCHMARK-DEFAULT"
         for r in s["refusals"]
     )
@@ -288,7 +299,7 @@ def test_drawdowns_carry_peak_trough_and_recovery(run, tmp_path):
     assert {k: since["portfolio"][k] for k in ("depth", "peak", "trough", "recovery")} == {
         k: raw[k] for k in ("depth", "peak", "trough", "recovery")
     }
-    t7 = md.split("**T-7")[1].split("## 6.")[0]
+    t7 = md.split("**T-8")[1].split("## 6.")[0]
     assert "read at month-end closes" in t7.split("\n")[0]
     assert (
         "| Since inception | 2021-01-04 | 2025-12-31 | Portfolio | -12.36% | "
@@ -298,12 +309,31 @@ def test_drawdowns_carry_peak_trough_and_recovery(run, tmp_path):
         "| Since inception | 2021-01-04 | 2025-12-31 | Benchmark | 0.00% † | — | — | no fall from a peak |"
         in t7
     )
-    t14 = md.split("**T-14")[1].split("## 11.")[0]
+    t15 = md.split("**T-15")[1].split("## 11.")[0]
     assert (
         "| Roth IRA | 3 yr to 2025-12-31 | 2023-01-01 | 2025-12-31 | -9.69% | "
-        "2024-12-31 | 2025-06-30 | not recovered |" in t14
+        "2024-12-31 | 2025-06-30 | not recovered |" in t15
     )
-    assert "Benchmark" not in t14
+    assert "Benchmark" not in t15
+
+
+def test_accounts_get_sortino_and_calmar_and_no_figure_against_a_benchmark(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    (roth,) = s["accounts"]
+    raw = next(r for r in _raw(run, "account-3__risk.json")["data"]["rows"] if r["label"] == "2025")
+    row = next(r for r in roth["risk"]["rows"] if r["label"] == "2025")
+    for key in ("downside_deviation", "sortino", "calmar", "annualized_return"):
+        assert row["portfolio"][key] == raw["portfolio"][key]
+    # pert refuses an account's beta and alpha by design (rule 5): not reported, not a refusal to explain.
+    assert raw["relative"]["beta_refusal"]["code"] == "PT-E-BENCHMARK-PORTFOLIO-ONLY"
+    assert "relative" not in row
+    assert not any(r["code"] == "PT-E-BENCHMARK-PORTFOLIO-ONLY" for r in s["refusals"])
+    t14 = md.split("**T-14")[1].split("**T-15")[0]
+    assert (
+        "| Roth IRA | 2025 | Gross of fees | 4.83% | 3.20% | 1.40 | 2.09 | -9.69% | 1.24 | -15.07% |  |"
+        in t14
+    )
+    assert "Beta" not in t14 and "Benchmark" not in t14
 
 
 def test_relative_risk_figures_are_perts_when_a_benchmark_stands_beside_every_month(run_bm, tmp_path):
@@ -311,20 +341,34 @@ def test_relative_risk_figures_are_perts_when_a_benchmark_stands_beside_every_mo
     assert code == 0
     raw = {r["label"]: r for r in _raw(run_bm, "portfolio__risk.json")["data"]["rows"]}
     rows = {r["label"]: r for r in s["total_portfolio"]["risk"]["rows"]}
+    relative = (*pr.RELATIVE_FIGURES, "benchmark_m_squared", "up_months", "down_months", "flat_months")
     for label in ("2024", "2025"):
-        for key in ("tracking_error", "information_ratio", "up_capture", "down_capture", "up_months"):
+        for key in relative:
             assert rows[label]["relative"][key] == raw[label]["relative"][key]
+        for who in ("portfolio", "benchmark"):
+            for key in (*pr.SIDE_FIGURES, "annualized_return"):
+                if key != "drawdown":
+                    assert rows[label][who][key] == raw[label][who][key]
         assert rows[label]["benchmark_default"] is None
     assert rows["2025"]["relative"]["tracking_error"] is not None
+    assert rows["2025"]["relative"]["beta"] is not None
+    t6 = md.split("**T-6")[1].split("**T-7")[0]
+    assert "| 2025 | 2025-12-31 | 36 | Portfolio | 2.36% | 1.24% | 2.54 | 4.66 | -2.97% | 3.75 |  |" in t6
+    assert "| 2025 | 2025-12-31 | 36 | Benchmark | 1.75% | 8.1 bps | 1.75 | 39.27 | 0.00% | — |" in t6
+    t7 = md.split("**T-7")[1].split("**T-8")[0]
     assert (
-        "| 2025 | 2025-12-31 | 36 | 2.36% | 1.75% | 2.54 | 1.75 | -2.97% | 0.00% | 3.75% | 0.75 | 1.34 | — | "
-        "PT-E-RISK-NO-DOWN-MONTHS |" in md
+        "| 2025 | 2025-12-31 | 3.75% | 0.75 | 1.34 | — | -0.82 | 8.42% | — | 9.48% | 8.03% | "
+        "PT-E-RISK-NO-DOWN-MONTHS; PT-E-RISK-TREYNOR-UNDEFINED |" in t7
     )
+    assert "| Relative at 2025: tracking error / information ratio / beta / Jensen's alpha | " in md
+    assert "3.75% / 0.75 / -0.82 / 8.42% |" in md
     # A figure pert refuses for its own reason is empty, named in the refusals, and never marked.
-    assert "| 2024 | 2024-12-31 | 36 | 3.98% | 42.8 bps | 0.47 | — |" in md
+    assert "| 2024 | 2024-12-31 | 36 | Benchmark | 42.8 bps | 0.00% | — | — | 0.00% | — |" in t6
     items = {(r["item"], r["code"]) for r in s["refusals"] if r["source"] == "risk"}
     assert ("2024: benchmark Sharpe", "PT-E-RISK-SHARPE-UNDEFINED") in items
+    assert ("2024: beta, Jensen's alpha, Treynor", "PT-E-RISK-BETA-UNDEFINED") in items
     assert ("2025: down capture", "PT-E-RISK-NO-DOWN-MONTHS") in items
+    assert ("2025: Treynor", "PT-E-RISK-TREYNOR-UNDEFINED") in items
     assert pr.CASH_MARK not in md
     # Collected with --no-after-tax: the after-tax section is absent, not empty figures.
     assert s["total_portfolio"]["after_tax"] is None
@@ -349,10 +393,17 @@ def test_a_new_major_schema_is_refused(run, tmp_path):
 
 
 def test_a_newer_minor_schema_builds_with_a_warning(run, tmp_path):
-    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"$schema": "risk-1.2.json"}))
+    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"$schema": "risk-1.3.json"}))
     code, s, _ = _build(run, tmp_path)
     assert code == 0
-    assert any(c["status"] == "warn" and "risk-1.2.json" in c["detail"] for c in s["checks"])
+    assert any(c["status"] == "warn" and "risk-1.3.json" in c["detail"] for c in s["checks"])
+
+
+def test_an_older_minor_schema_is_refused(run, tmp_path):
+    # risk-1.1 has no Sortino, Calmar, beta or alpha: the report would lose columns silently.
+    _rewrite(run, "portfolio__risk.json", lambda d: d.update({"$schema": "risk-1.1.json"}))
+    code, _, _ = _build(run, tmp_path)
+    assert code != 0
 
 
 def test_a_result_without_its_disclaimer_is_refused(run, tmp_path):
@@ -418,7 +469,7 @@ print(path.read_text())
 """
 
 
-def _fake_tools(tmp_path: Path, run: Path, version: str = "0.27.0") -> tuple[str, str]:
+def _fake_tools(tmp_path: Path, run: Path, version: str = "0.29.0") -> tuple[str, str]:
     (run.parent / "mwr-refused.json").write_text((FIX / "mwr-refused.json").read_text(encoding="utf-8"))
     paths = []
     for name in ("pt", "pert"):
@@ -471,8 +522,8 @@ def test_collect_runs_every_command_and_records_it(run, tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
-def test_collect_refuses_portable_older_than_0_27(run, tmp_path):
-    pt, pert = _fake_tools(tmp_path, run, version="0.26.3")
+def test_collect_refuses_portable_older_than_0_29(run, tmp_path):
+    pt, pert = _fake_tools(tmp_path, run, version="0.28.0")
     code = pr.main(
         [
             "collect",

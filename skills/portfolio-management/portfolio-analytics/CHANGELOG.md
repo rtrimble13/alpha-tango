@@ -4,6 +4,27 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+Requires portable 0.29.0. Before 1.0.0 a breaking change is a MINOR bump: this one renumbers tables and refuses older portable.
+
+### Added
+
+- The risk-adjusted figures portable 0.29.0 computes (portable ADR 0065), every one of them pert's:
+  - for the portfolio, its benchmark and each account: downside deviation, the Sortino ratio and the Calmar ratio;
+  - for the portfolio against its benchmark: beta, Jensen's alpha, the Treynor ratio, and M² beside the benchmark's M².
+- T-7, *Relative to the benchmark*: tracking error, information ratio, capture, beta, Jensen's alpha, Treynor and M², with the line that alpha, Treynor and M² are arithmetic annualized figures, not compounded returns.
+- T-1 gives the Sortino ratio beside the Sharpe ratio, and a relative line: tracking error, information ratio, beta and Jensen's alpha.
+- The JSON summary carries each new figure with its own refusal, `annualized_return` (Calmar's numerator), `benchmark_m_squared` and pert's `risk_adjusted` definitions.
+
+### Changed
+
+- **Requires portable 0.29.0 or later.** `build` pins `risk-1.2` and `summary-1.3`, and refuses `risk-1.1` because a report without the new columns would not match the standard. `collect` refuses older `pt` and `pert`.
+- T-6 has a portfolio row, then a benchmark row, for each period: standard deviation, downside deviation, Sharpe, Sortino, maximum drawdown, Calmar. The relative figures moved to T-7.
+- **Table IDs from T-7 on move up by one** (T-1 to T-21). The drawdowns are T-8; the account risk table is T-14, with downside deviation, Sortino and Calmar added; the refusals are T-19.
+- An account's beta, alpha, Treynor and M², which pert refuses by design (`PT-E-BENCHMARK-PORTFOLIO-ONLY`), are left out, not listed as refusals.
+- Both test fixtures regenerated with portable 0.29.0.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

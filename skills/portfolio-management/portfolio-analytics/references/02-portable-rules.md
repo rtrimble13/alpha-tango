@@ -1,6 +1,6 @@
 # Portfolio analytics: Section P (portable)
 
-Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). What portable computes, how to ask for it, what comes back, and the rules it applies. Checked against portable 0.27.0 (`rtrimble13/portable`).
+Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). What portable computes, how to ask for it, what comes back, and the rules it applies. Checked against portable 0.29.0 (`rtrimble13/portable` at `8b6412d`).
 
 ## Contents
 
@@ -29,8 +29,8 @@ Every command takes the global options **before** the subcommand: `--port FILE`,
 | `pt account list` | portfolio | Each account: id, name, type (`taxable`, `tax_deferred`, `tax_exempt`), custodian, status, cash, relief method | — |
 | `pert periods [--account NAME]` | either | The time-weighted return over month, quarter and year to date; 1, 3, 5 and 10 years; since inception; and every fiscal year. At every basis, with the benchmark and active return beside each (portfolio only), the ending value and the accounts holding value | `periods-2.0.json` |
 | `pert mwr [--account NAME] [--from D] --to D` | either | The money-weighted return beside the time-weighted over the same days, with the beginning value, ending value and net paid in | `mwr-1.0.json` |
-| `pert risk [--account NAME]` | either | At each fiscal year end: the three-year standard deviation, Sharpe ratio and maximum drawdown; for the portfolio, the benchmark's and the tracking error, information ratio and capture. Gross of fees by default (`--basis`), drawdown monthly by default (`--drawdown`) | `risk-1.1.json` |
-| `pert summary` | portfolio only | One page: returns, risk, **allocation against policy**, **level-5 valuation share**, the money-weighted return and the supplemental net-of-all-costs returns. `--account` is refused | `summary-1.2.json` |
+| `pert risk [--account NAME]` | either | At each fiscal year end: the three-year standard deviation and downside deviation, the Sharpe, Sortino and Calmar ratios, and maximum drawdown; for the portfolio, the benchmark's, and the tracking error, information ratio, capture, beta, Jensen's alpha, Treynor ratio and M². Gross of fees by default (`--basis`), drawdown monthly by default (`--drawdown`) | `risk-1.2.json` |
+| `pert summary` | portfolio only | One page: returns, risk, **allocation against policy**, **level-5 valuation share**, the money-weighted return and the supplemental net-of-all-costs returns. `--account` is refused | `summary-1.3.json` |
 | `pert after-tax [--account NAME]` | either | The after-tax pre-liquidation return (USIPC) and the mark-to-liquidation return over every period, with taxes realized by kind; supplemental | `after-tax-1.2.json` |
 | `--estimate MAX_SHARE` | any pert command | Values a day that cannot be priced at the last known price, carrying at most MAX_SHARE of the day's value. The result is marked ESTIMATED and is not part of the track record. Missing snapshots are refused even so | — |
 
@@ -98,7 +98,7 @@ Every return is an object, never a bare number:
 | 5 | data unavailable: no snapshot, a stale price beyond tolerance |
 | 6 | reconciliation break |
 
-Refusal codes seen in portable 0.27.0. The list is not exhaustive; report any code as pert gives it, with its message and remedy.
+Refusal codes seen in portable 0.29.0. The list is not exhaustive; report any code as pert gives it, with its message and remedy.
 
 | Code | Meaning |
 |---|---|
@@ -109,6 +109,12 @@ Refusal codes seen in portable 0.27.0. The list is not exhaustive; report any co
 | `PT-E-RISK-TOO-FEW-MONTHS` | Fewer than 36 whole, measured months to that year end: no standard deviation or Sharpe ratio (PORT-GIPS-F02) |
 | `PT-E-RISK-BENCHMARK-DEFAULT` | Some of the 36 months are set beside Cash (0%), not a benchmark: no tracking error, information ratio or capture. Its context counts those months, which the report gives (M.4) |
 | `PT-E-RISK-NO-DOWN-MONTHS` | The benchmark fell in none of the 36 months, so down capture has nothing to measure |
+| `PT-E-RISK-SORTINO-UNDEFINED` | No month of the 36 fell below the risk-free return, so the downside deviation is zero and no Sortino ratio is defined |
+| `PT-E-RISK-CALMAR-UNDEFINED` | The cumulative return never fell from a peak over the row's months, so no Calmar ratio is defined |
+| `PT-E-RISK-BETA-UNDEFINED` | The benchmark's excess return is the same every month, so no beta, Jensen's alpha or Treynor ratio is defined |
+| `PT-E-RISK-TREYNOR-UNDEFINED` | Beta is zero or below, and a Treynor ratio over it would rank backwards |
+| `PT-E-RISK-NO-RISK-FREE` | No risk-free rate is assigned over the months: no Sharpe, Sortino, beta, alpha, Treynor or M², never computed over 0% |
+| `PT-E-BENCHMARK-PORTFOLIO-ONLY` | An account's benchmark figures: refused by design, since a benchmark is the portfolio's. The report leaves them out and does not list them as refusals |
 | `PT-E-RISK-SHARPE-UNDEFINED` | The excess returns are the same every month, as for a T-bill benchmark over a T-bill rate, so no Sharpe ratio is defined |
 | `PT-E-GIPS-ANNUALIZE-SUB-YEAR` | A formatter refused to annualize a period under a year. The script never asks it to |
 
@@ -132,7 +138,7 @@ portable's `docs/gips-standard.md` specifies its methodology requirement by requ
 
 - **Attribution** (Brinson-Fachler) and **position-level contribution**: portable roadmap, v1.0. The report states no cause of over- or under-performance.
 - **Account benchmarks**: benchmarks are the portfolio's (P.3).
-- **Other risk statistics**: beta, Jensen's alpha, the Sortino ratio, downside deviation, the Treynor ratio, M², the Calmar ratio, and volatility over windows other than 36 months. portable's roadmap defers the first six until something needs them. The report leaves them out (M.10).
+- **Volatility over other windows**: 12-month, 60-month or since-inception deviations. portable ADR 0065 deferred them so that the three-year figure (F01) stays the one presented. The report leaves them out (M.10).
 - **A one-page summary for an account**: `pert summary` is the portfolio's.
 - **Multi-currency**: portable reports in one currency.
 - **Composites and report disclosures**: closed as not planned. This skill generates the presentation, from pert's own notes and fields.
