@@ -1,0 +1,144 @@
+# investment-policy
+
+Develops the investment policy statement (IPS) for a portfolio kept in [portable](https://github.com/rtrimble13/portable), to the standard the CFA Program teaches, and keeps it as one structured file that portable and the other portfolio skills can read. Every figure about the portfolio comes from portable.
+
+| | |
+|---|---|
+| **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md), [ADR 0007](../../../docs/adr/0007-investment-policy-skill.md)) |
+| **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
+| **IPS schema** | `ips/1.0` ([assets/ips-1.0.schema.json](assets/ips-1.0.schema.json)) |
+| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.11 or later, and portable 0.34.0 or later |
+| **License** | MIT |
+
+This page is the user guide. The instructions Claude follows are in [SKILL.md](SKILL.md) and its [`references/`](references/) files.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Requirements](#requirements)
+- [Using the skill](#using-the-skill)
+- [What you get](#what-you-get)
+- [How an IPS is made](#how-an-ips-is-made)
+- [When the skill stops](#when-the-skill-stops)
+- [Limitations](#limitations)
+- [Files in this skill](#files-in-this-skill)
+- [Versions](#versions)
+
+## What it does
+
+The skill acts as an adviser who holds the CFA charter. It interviews you, proposes each element with its trade-offs, and records what you decide:
+
+| Task | What you get |
+|---|---|
+| **1. Draft an IPS** | The full IPS: your circumstances and goals; the return objective, with the required return computed from your goals and flows; the risk objective, ability against willingness, and limits each stated in the convention of the portable tool that measures it; the five constraints; investment guidelines; the strategic asset allocation with tactical ranges and rebalancing corridors; the policy benchmark; rebalancing; and monitoring |
+| **2. Review or revise an IPS** | A new version, with every change from the last one listed |
+| 3. Check the book against the IPS | Planned for 0.2.0 |
+
+**The IPS is one file, `ips.toml`.** The Markdown, HTML and PDF are rendered from it, never edited by hand. `ips.json` is the same content for other skills to read.
+
+**The SAA is measured, not asserted.** The skill builds the policy benchmark as a custom `.bmk` at the SAA's weights and has `po frontier`, `risky vol` and `risky var` measure it. The IPS then sets the SAA's expected return and risk beside its return objective and each risk limit (T-12): **Meets** or **Falls short**, **Within** or **Breaches**. A shortfall is put to you as a decision.
+
+**It computes one figure itself:** the required return (D1), in `Decimal`, from your spending or your dated goals and flows, on the basis you state (before or after tax, real or nominal, net or gross of fees).
+
+**It never writes your `.port`.** It writes `apply.sh`, which sets the allocation policy (targets and corridors) and builds, imports and assigns the policy benchmark. You run it, after rehearsing on a copy. It also writes the constraints and limits files `po` and `portfolio-optimization` read.
+
+## Requirements
+
+| Component | Role |
+|---|---|
+| **Python 3.11 or later** | Runs `scripts/ips_tool.py`, which uses only the standard library |
+| **portable 0.34.0 or later** (`pt`, `bmk`, `po`, `risky`) | Reads what the `.port` already knows, builds the policy benchmark and measures the SAA. Without it the skill drafts and renders an IPS with the SAA unmeasured |
+| **Price history for each class's proxy** | Through `PORTABLE_SOURCE`: fafnir through `duk`, or files |
+| **Capital-market assumptions**, if you want an expected return | A CSV you supply, cited by file and hash |
+| **WeasyPrint, Chromium or Chrome** | For the PDF |
+
+## Using the skill
+
+Ask in plain language, for example:
+
+```text
+Help me write an IPS for household.port. We retire in 2034 and spend about $90,000 a year.
+Review our IPS (ips-1.0.0.toml) after the house sale; the reserve can come down.
+Is a 60/35/5 policy enough for a 5% real return after tax? Measure it.
+Set rebalancing bands for our allocation, and the benchmark to go with it.
+```
+
+## What you get
+
+| File | What it is |
+|---|---|
+| `ips.toml` | The record: every element you decided, with its provenance |
+| `ips.json` | The same, canonical, for `portfolio-optimization` and `portfolio-analytics` |
+| `ips.md`, `ips.html`, `ips.pdf` | The document: ten sections and four appendices, tables T-0 to T-20 |
+| `frontier.json`, `vol.json`, `var.json` | portable's answers for the policy benchmark, cited in the IPS |
+| `apply.sh` | The commands that set the policy and benchmark in your `.port`, in three stages; it prints them unless you pass `--yes` |
+| `constraints-book.toml`, `constraints-saa.toml`, `optimization-ips.json` | What `po` and `portfolio-optimization` read |
+
+An excerpt of T-12, from the synthetic household in the tests:
+
+| Check | IPS | SAA | Source | Result |
+|---|---|---|---|---|
+| Expected return against the required return | 6.12% required (geometric) | 6.85% arithmetic; about 5.89% geometric (D3) | evidence/frontier.json | Falls short |
+| Limit 1: volatility (ex ante, po) | at most 12.00% | 13.85% | evidence/frontier.json | Breaches |
+| Limit 3: var (ex ante, risky) | at most 3.00% | 0.43% | evidence/var.json | Within |
+| Limit 4: max drawdown (ex post, pert) | at most 25.00% | ex post: measured on the portfolio's own record |  | Monitored |
+
+## How an IPS is made
+
+| Phase | What happens |
+|---|---|
+| 0. Intake | The `.port`, the date, an existing IPS, the effective date |
+| 1. Discovery | What the `.port` already knows; then your circumstances, goals, flows and taxes |
+| 2. Objectives | The required return (D1), ability and willingness, and the limits |
+| 3. Constraints | Horizon, liquidity, taxes, legal, unique circumstances; guidelines |
+| 4. Allocation | The SAA, owner-stated or chosen by `portfolio-optimization`; ranges, corridors, proxies; the policy benchmark measured |
+| 5. Benchmark and rebalancing | SAMURAI; the rebalancing method; monitoring |
+| 6. Validate, render, derive | Twenty rules checked; the document; `apply.sh` and the constraints files |
+| 7. QA and deliver | A checklist; what is still proposed; what fails in T-12; what to run |
+
+## When the skill stops
+
+| Stop | What to do |
+|---|---|
+| A rule refuses (V1 to V20) | The message names the rule and the element; decide it |
+| No rate funds your goals, or more than one does | Change the goals, the flows or the horizon |
+| A limit with no measurement | Say which measure, horizon, confidence and tool you mean |
+| An evidence file changed after it was cited | Rerun the measurement, or restore the file |
+
+## Limitations
+
+- **Portfolio-level SAA only**; asset location is guidance for `po rebalance`, not a per-account allocation.
+- **Tactical ranges are not in the `.port`**: `pt` holds the target and the corridor; the ranges are `po` constraints, and Task 3 will check them.
+- **Expected returns are yours**, arithmetic, and the comparison with a geometric requirement is an approximation (D3).
+- **The PDF carries its printer's timestamp**; the record is `ips.toml` and its hash.
+- **Not advice:** the IPS records your decisions. It is not investment, tax or legal advice.
+
+## Files in this skill
+
+```text
+investment-policy/
+├── SKILL.md                         Role, tasks, rules, tools, workflow, when to stop
+├── references/
+│   ├── 02-interview.md              Section I: the discovery interview and the ability rubric
+│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V20
+│   ├── 04-portable-mapping.md       Section P: where each element lands in portable, evidence, apply.sh
+│   └── 05-reporting-standard.md     Section R: the document, tables, language, QA
+├── scripts/
+│   └── ips_tool.py                  required-return, validate, render, derive, diff, schema
+├── assets/
+│   ├── ips-template.toml            The blank IPS
+│   ├── ips-1.0.schema.json          Its JSON Schema
+│   └── ips.css                      The print stylesheet
+├── README.md                        This guide (not shipped in release packages)
+└── CHANGELOG.md                     Version history (not shipped in release packages)
+```
+
+The tests run on a synthetic household IPS and real `po` and `risky` output for its policy benchmark: `tests/test_investment_policy.py` and `tests/fixtures/portfolio_management/ips/`, made by `make_ips_fixture.py`.
+
+## Versions
+
+The skill version is in `metadata.version` in SKILL.md. The IPS file's schema is versioned separately, `ips/1.0`; a new major is a change for every skill that reads it. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+*This skill produces analysis for informational purposes. It is not investment, tax or legal advice, or a recommendation to buy or sell any security.*

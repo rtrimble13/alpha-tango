@@ -2,6 +2,18 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-14
+
+### Added
+
+- `investment-policy` 0.1.0 in `portfolio-management` (see [its changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the investment policy statement, developed by interview to the CFA Program's framework and kept as an `ips/1.0` TOML file. It computes the required return, renders the IPS as Markdown, HTML and PDF, measures the SAA through a policy `.bmk` with `po frontier`, `risky vol` and `risky var`, and writes the script the owner runs to set the allocation policy and benchmark in their `.port` (portable 0.34.0 or later).
+- [ADR 0007](docs/adr/0007-investment-policy-skill.md), accepted: the IPS skill lives here, not in portable; no new portable CLI; the TOML file is the record and every figure but the required return is portable's.
+- `tests/test_investment_policy.py`, on a synthetic household IPS and real `po` and `risky` output for its policy benchmark (`tests/fixtures/portfolio_management/ips/`, with the script that regenerates it).
+
+### Changed
+
+- Roadmap: the `portfolio-management` proposal adds the IPS skill's tasks and dependencies.
+
 ## 2026-12-13
 
 ### Added
