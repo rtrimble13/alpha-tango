@@ -4,6 +4,17 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+Reads an IPS written by `investment-policy` 0.2.0 or later. portable requirements unchanged (0.28.0 or later).
+
+### Added
+
+- A plan may name the IPS as `ips_file`: the `optimization-ips.json` (`optimization-ips/1.x`, from an `ips/1.x` IPS) that `investment-policy`'s `ips_tool.py derive` writes (S.11). `check` fills the plan's `ips` from the IPS's elements and its `limits` from the IPS's, keeps a tighter plan limit and refuses a looser one, fills the owner's tax per dollar moved and long-term window into each tax-aware run, the IPS's holds into each `propose` and `rebalance`, and its vehicles into `rebalance --to policy`, and refuses a run that contradicts one of the owner's parameters or a plan that also states `ips`. `ips_scope` is `book` by default, or `saa` on a `.bmk` of the class proxies, where only the IPS's portfolio-wide risk limits apply.
+- Plan schema `portfolio-optimization-plan/1.1`, which adds `ips_file`; 1.0 plans are still read. `assets/plan-template-ips.json`.
+- `collect` hashes the IPS file with the other inputs, copies it into the run, and keeps the plan as written (`plan-source.json`) beside the plan as read (`plan.json`).
+- Report schema `portfolio-optimization-report/1.1`: `ips_file` records the IPS's version, status, effective date and SHA-256, each limit's source, the required return and what was filled. T-2 gains a "From" column and lists what was filled; T-19 warns when the IPS is a draft or not yet in force.
+
 ## [0.1.0] - 2026-12-13
 
 Requires portable 0.28.0 or later (`po-optimize-1.5`, `po-frontier-1.3`, `po-propose-1.2`, `po-rebalance-1.2`). Checked against portable 0.30.1.

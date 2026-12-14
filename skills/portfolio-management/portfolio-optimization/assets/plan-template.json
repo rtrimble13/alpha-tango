@@ -1,5 +1,5 @@
 {
-  "plan": "portfolio-optimization-plan/1.0",
+  "plan": "portfolio-optimization-plan/1.1",
   "_notes": "A template. Replace every value in capitals, delete runs the task does not need, and run `optimization_run.py check`. Paths are relative to this file. Numbers that are rates or weights are strings, so 0.1 stays exactly 0.1. Keys starting with _ are ignored.",
   "as_of": "2025-12-31",
   "book": {"port": "household.port"},

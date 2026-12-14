@@ -4,7 +4,7 @@ description: Optimizes a portfolio kept in portable (a .port file, or a model .b
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.28.0 or later (po, and pt for a .port, on PATH), a .port valued on the date or a custom .bmk, and a .bmk holding the price history. Without them the skill can only plan the runs and explain what is missing.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: portfolio-management
   summary: "Chooses and runs portable's optimizer to fit a portfolio's IPS: the target allocation, the frontier, and tax-aware trades to a target or the allocation policy."
 ---
@@ -27,9 +27,9 @@ Asked for a performance report, hand over to `portfolio-analytics`. Asked to opt
 |---|---|---|---|
 | P | portable's `po`: the commands and their flags, the two books, the JSON contract, pinned schemas and refusal codes, determinism, what `po` does not do, and the known solver defect | [references/02-portable-po-rules.md](references/02-portable-po-rules.md) | Before Phase 1 |
 | S | Method selection: from each IPS element to `po`'s parameters, which objective fits which situation, estimation choices, the constraints file, tax-aware implementation, reading an answer, and the permitted derivations D1 to D4 | [references/03-method-selection.md](references/03-method-selection.md) | Before Phase 2 |
-| R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-optimization-report/1.0`, the QA checklist, statements and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 4, and in Phases 5 to 7 |
+| R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-optimization-report/1.1`, the QA checklist, statements and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 4, and in Phases 5 to 7 |
 
-`scripts/optimization_run.py` reads a **plan**, a JSON file in which each `po` run is written down with its purpose, its rationale and the IPS elements that chose it (`assets/plan-template.json` is the template). `check` refuses a plan that breaks the rules below; `collect` runs every step as of one date and saves each answer; `build` checks the answers and writes the report's tables and JSON summary. Run it; never redo its work in prose or in a new script.
+`scripts/optimization_run.py` reads a **plan**, a JSON file in which each `po` run is written down with its purpose, its rationale and the IPS elements that chose it (`assets/plan-template.json` is the template, and `assets/plan-template-ips.json` the one for an IPS written by `investment-policy`). `check` refuses a plan that breaks the rules below; `collect` runs every step as of one date and saves each answer; `build` checks the answers and writes the report's tables and JSON summary. Run it; never redo its work in prose or in a new script.
 
 ```bash
 python scripts/optimization_run.py check --plan plan.json
@@ -78,7 +78,7 @@ Keep the **Source Ledger**: the plan, the script's command register (T-20) and a
 |---|---|
 | Book (`.port`, or a model `.bmk`) | **Ask** |
 | Date | **Ask**, offering the `.port`'s last valuation. Never later |
-| The IPS | **Ask** for it. Without a written one, interview the owner for each element in S.1 and record the answers as the plan's `ips`, with the source "the owner, in conversation, on [date]" |
+| The IPS | **Ask** for it. If `investment-policy` wrote it, use its `optimization-ips.json` as the plan's `ips_file` (S.11). Otherwise, from a document or by interview for each element in S.1, record it as the plan's `ips`, with the source "the owner, in conversation, on [date]" |
 | History `.bmk` | **Ask**: the file that holds the book's securities' prices. `po` needs one for a `.port` |
 | Task | Task 1 then Task 2 when the owner asks to "optimize"; Task 2 alone for "rebalance" or "trades" |
 | Accounts | Every open account trades |
@@ -95,7 +95,7 @@ Do not move on until each parameter `po` will not default (rule 3) is either sta
 ### Phase 2: Plan
 
 1. Read Section S in full.
-2. Choose the runs from the IPS (S.2, S.3), each with its purpose, rationale and `ips_refs`. Write the constraints file from the IPS's limits (S.6), and the plan's `limits` from the ones `po` cannot impose (S.7). Use `assets/plan-template.json`.
+2. Choose the runs from the IPS (S.2, S.3), each with its purpose, rationale and `ips_refs`. Write the constraints file from the IPS's limits (S.6), and the plan's `limits` from the ones `po` cannot impose (S.7). Use `assets/plan-template.json`. With an `ips_file`, use `assets/plan-template-ips.json` and the `constraints-book.toml` derived beside it, and state only the limits the IPS does not (S.11).
 3. Where a choice changes the answer and the IPS does not settle it (the risk aversion, the tax per dollar moved), put it to the owner, or plan a small ladder of runs and say so (S.4, S.8).
 4. Run `check`. Fix every refusal.
 

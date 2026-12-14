@@ -3,14 +3,14 @@
 
 Part of the portfolio-optimization skill. Three subcommands:
 
-  check    read a plan (portfolio-optimization-plan/1.0) and refuse what the skill does not
+  check    read a plan (portfolio-optimization-plan/1.1, or 1.0) and refuse what the skill does not
            allow: an unknown flag, a write the plan does not name, a run without its rationale
   collect  run every plan step through `po` as of one date (with `pt`'s reads of a .port
            first), and save every JSON answer with a manifest: the exact command lines, the
            SHA-256 of every input before and after, and the machine the solves ran on
   build    check those answers against the pinned schemas and the plan's IPS limits, test
            every tax-aware proposal against not trading, and write the report's JSON summary
-           (portfolio-optimization-report/1.0) and its Markdown tables
+           (portfolio-optimization-report/1.1) and its Markdown tables
 
 Every weight, return, risk figure, trade and tax is po's or pt's. This script computes only
 the derivations D1 to D4 listed in references/03-method-selection.md (Section S.9): sums and
@@ -39,8 +39,22 @@ from pathlib import Path
 from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-PLAN_SCHEMA = "portfolio-optimization-plan/1.0"
-REPORT_SCHEMA = "portfolio-optimization-report/1.0"
+PLAN_SCHEMA = "portfolio-optimization-plan/1.1"
+# 1.1 adds `ips_file`; a 1.0 plan is still read, and may not name one.
+PLAN_SCHEMAS = ("portfolio-optimization-plan/1.0", PLAN_SCHEMA)
+REPORT_SCHEMA = "portfolio-optimization-report/1.1"
+# The file investment-policy's `ips_tool.py derive` writes for a plan's `ips_file` (from its
+# 0.2.0): the IPS's elements, its limits in this skill's keys, the owner's parameters and holds.
+IPS_FILE_FORMAT = ("optimization-ips", 1)
+IPS_SCHEMA_MAJOR = "ips/1."
+# A limit whose bound is a floor; every other limit is a ceiling. A plan may tighten an IPS's limit,
+# never loosen it.
+FLOOR_LIMITS = {"min_expected_return", "min_cash"}
+# The owner's parameters an IPS may state, and the po flags they are.
+IPS_PARAMETERS = ("risk-aversion", "tax-per-dollar-moved", "long-term-window", "min-trade")
+# What an IPS's limits apply to: the book of securities (a .port, or a model .bmk of them), or the
+# class proxies on which the SAA itself is chosen, where only the portfolio-wide risk limits apply.
+IPS_SCOPES = ("book", "saa")
 # po-optimize-1.5 and po-frontier-1.3 (log utility, robust and resampled mean-variance) arrived in
 # portable 0.28.0; po-propose-1.2 and po-rebalance-1.2 (integer limits) in 0.24.0.
 MIN_PORTABLE = (0, 28, 0)
@@ -208,15 +222,25 @@ def read_plan(path: Path) -> dict:
     except (OSError, ValueError) as exc:
         raise PlanError(f"cannot read the plan {path}: {exc}") from exc
     problems: list[str] = []
-    if plan.get("plan") != PLAN_SCHEMA:
+    if plan.get("plan") not in PLAN_SCHEMAS:
         problems.append(f'"plan" must be "{PLAN_SCHEMA}"')
+    if "ips_scope" in plan and plan["ips_scope"] not in IPS_SCOPES:
+        problems.append(f'"ips_scope" must be one of {", ".join(IPS_SCOPES)}')
+    elif plan.get("ips_scope") and "ips_file" not in plan:
+        problems.append('"ips_scope" applies to an "ips_file"; there is none')
+    if "ips_record" in plan:
+        problems.append('"ips_record" is written by the script from ips_file; a plan never states it')
+    if "ips_file" in plan:
+        if plan.get("plan") != PLAN_SCHEMA:
+            problems.append(f'"ips_file" needs "plan": "{PLAN_SCHEMA}"')
+        problems += _apply_ips_file(plan, path.resolve().parent)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(plan.get("as_of", ""))):
         problems.append('"as_of" must be a date, YYYY-MM-DD: there is no default')
     book = plan.get("book") or {}
     if set(book) not in ({"port"}, {"bmk"}):
         problems.append('"book" must name exactly one of "port" or "bmk"')
     ips = plan.get("ips") or {}
-    if not ips.get("source"):
+    if not ips.get("source") and "ips_file" not in plan:
         problems.append('"ips.source" must say where the IPS came from (a document, or the owner)')
     unknown_ips = set(ips) - {"source", *IPS_KEYS}
     if unknown_ips:
@@ -243,6 +267,127 @@ def read_plan(path: Path) -> dict:
     if problems:
         raise PlanError("the plan is refused:\n  - " + "\n  - ".join(problems))
     return plan
+
+
+def _read_ips_file(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PlanError(f"cannot read the ips_file {path}: {exc}") from exc
+    m = re.fullmatch(r"([a-z-]+)/(\d+)\.(\d+)", str(doc.get("format", "")))
+    if not m or m.group(1) != IPS_FILE_FORMAT[0] or int(m.group(2)) != IPS_FILE_FORMAT[1]:
+        raise PlanError(
+            f"the ips_file {path.name} is not {IPS_FILE_FORMAT[0]}/{IPS_FILE_FORMAT[1]}.x "
+            f"(found {doc.get('format')!r}): regenerate it with investment-policy 0.2.0 or later "
+            "(ips_tool.py derive)"
+        )
+    ips = doc.get("ips") or {}
+    if not str(ips.get("schema", "")).startswith(IPS_SCHEMA_MAJOR):
+        raise PlanError(f"the ips_file was derived from {ips.get('schema')!r}; this skill reads ips/1.x")
+    return doc
+
+
+def _apply_ips_file(plan: dict, plan_dir: Path) -> list[str]:
+    """Fill the plan from the owner's IPS, and refuse what contradicts it. The IPS's elements become
+    the plan's `ips` block; its limits become the plan's, which the plan may tighten but never
+    loosen; its parameters and holds go into each run that takes them. Everything filled is listed
+    in `ips_record`, so the report says where each value came from."""
+    if plan.get("ips"):
+        return ['give the IPS as "ips_file" or as "ips", not both: the file is the IPS']
+    path = resolve(plan_dir, str(plan["ips_file"]))
+    try:
+        doc = _read_ips_file(path)
+    except PlanError as exc:
+        return [str(exc)]
+    out: list[str] = []
+    meta = doc["ips"]
+    scope = plan.get("ips_scope", "book")
+    if scope == "saa" and "bmk" not in (plan.get("book") or {}):
+        out.append('"ips_scope": "saa" chooses the SAA on a .bmk of the class proxies; the book is a .port')
+    if scope == "saa" and "saa_limits" not in doc:
+        out.append(
+            f"the ips_file {path.name} has no saa_limits: derive it again with investment-policy 0.2.0"
+        )
+    plan["ips"] = {
+        "source": (
+            f"IPS {meta.get('version')} ({meta.get('status')}), effective {meta.get('effective_from')}: "
+            f"{meta.get('file')}, SHA-256 {meta.get('sha256')}, through {path.name}"
+        ),
+        **{k: v for k, v in (doc.get("elements") or {}).items() if k in IPS_KEYS and v},
+    }
+    ips_limits = (doc.get("saa_limits") if scope == "saa" else doc.get("limits")) or {}
+    ips_sources = doc.get("limit_sources") or {}
+    stated = plan.get("limits") or {}
+    merged: dict[str, str] = {}
+    sources: dict[str, str] = {}
+    for key, value in ips_limits.items():
+        merged[key], sources[key] = str(value), f"IPS {ips_sources.get(key, key)}"
+    for key, value in stated.items():
+        if key not in LIMIT_KEYS or isinstance(value, float):
+            merged[key], sources[key] = value, "plan"  # refused below, by the usual rules
+            continue
+        if key not in ips_limits:
+            merged[key], sources[key] = value, "plan"
+            continue
+        try:
+            mine, theirs = Decimal(str(value)), Decimal(str(ips_limits[key]))
+        except ArithmeticError:
+            merged[key] = value
+            continue
+        looser = mine < theirs if key in FLOOR_LIMITS else mine > theirs
+        if looser:
+            out.append(
+                f"limit {key} {value} is looser than the IPS's {ips_limits[key]} "
+                f"({ips_sources.get(key, key)}): a plan may tighten the IPS, never loosen it"
+            )
+        elif mine != theirs:
+            merged[key] = value
+            sources[key] = f"plan, tighter than the IPS's {ips_limits[key]} ({ips_sources.get(key, key)})"
+    plan["limits"] = merged
+    params = {k: str(v) for k, v in (doc.get("parameters") or {}).items() if k in IPS_PARAMETERS}
+    holds = [str(h) for h in doc.get("hold") or []]
+    vehicles = doc.get("vehicles") or {}
+    filled: list[dict] = []
+    for run in plan.get("runs") or []:
+        if not isinstance(run, dict) or run.get("command") not in FLAGS:
+            continue
+        rid, command = run.get("id"), run["command"]
+        args = run.setdefault("args", {})
+        for flag, value in params.items():
+            if flag in args and flag in FLAGS[command]:
+                try:
+                    same = Decimal(str(args[flag])) == Decimal(value)
+                except ArithmeticError:
+                    same = False
+                if not same:
+                    out.append(f"run {rid}: --{flag} {args[flag]} contradicts the IPS's {value}")
+        tax_aware = command == "rebalance" or (command == "propose" and args.get("tax-aware") is True)
+        if tax_aware and "port" in (plan.get("book") or {}):
+            for flag in ("tax-per-dollar-moved", "long-term-window"):
+                if flag in params and flag not in args:
+                    args[flag] = params[flag]
+                    filled.append({"run": rid, "flag": flag, "value": params[flag]})
+        if command in ("propose", "rebalance") and holds:
+            current = args.get("hold")
+            current = list(current) if isinstance(current, list) else []
+            missing = [h for h in holds if h not in current]
+            if missing:
+                args["hold"] = current + missing
+                filled += [{"run": rid, "flag": "hold", "value": h} for h in missing]
+        if command == "rebalance" and args.get("to") == "policy" and vehicles and "vehicle" not in args:
+            args["vehicle"] = [f"{cls}={sym}" for cls, sym in sorted(vehicles.items())]
+            filled += [{"run": rid, "flag": "vehicle", "value": v} for v in args["vehicle"]]
+    plan["ips_record"] = {
+        "path": str(plan["ips_file"]),
+        "scope": scope,
+        "sha256": sha256(path),
+        "ips": meta,
+        "required_return": doc.get("required_return"),
+        "limit_sources": sources,
+        "parameters": params,
+        "filled": filled,
+    }
+    return out
 
 
 def _check_run(n: int, run: Any, seen: dict[str, dict], ips: dict, limits: dict, book: dict) -> list[str]:
@@ -445,6 +590,8 @@ def collect(args: argparse.Namespace) -> int:
 
     targets = {r["id"]: out / "targets" / f"{r['id']}.bmk" for r in plan["runs"] if r.get("write_target")}
     inputs: dict[str, Path] = {"book": book_path}
+    if plan.get("ips_file"):
+        inputs["ips_file"] = resolve(plan_dir, str(plan["ips_file"]))
     argvs: dict[str, list[str]] = {}
     for run in plan["runs"]:
         argv, files = run_argv(run, plan_dir, targets)
@@ -461,10 +608,13 @@ def collect(args: argparse.Namespace) -> int:
     # the run, so the report can be read beside exactly what po was given.
     copies = out / "inputs"
     for key, path in inputs.items():
-        if path.suffix.lower() in (".toml", ".csv"):
+        if path.suffix.lower() in (".toml", ".csv") or key == "ips_file":
             copies.mkdir(exist_ok=True)
             shutil.copyfile(path, copies / f"{key.replace(':', '__')}{path.suffix}")
-    shutil.copyfile(plan_path, out / "plan.json")
+    # The plan as the owner wrote it, and as the script read it, with the IPS filled in: build
+    # reads the second, so the report is rebuilt from exactly what was run.
+    shutil.copyfile(plan_path, out / "plan-source.json")
+    (out / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
 
     commands: list[dict] = []
     common = [f"--{book_kind}", str(book_path), "--as-of", plan["as_of"], "--format", "json"]
@@ -1026,6 +1176,24 @@ def build_summary(manifest: dict, plan: dict, docs: dict[str, dict], checks: Che
             else:
                 view["result"] = proposal_view(rid, command, doc, plan, checks)
         runs.append(view)
+    record = plan.get("ips_record")
+    if record:
+        meta = record.get("ips") or {}
+        if meta.get("status") == "final":
+            checks.add("IPS approved", "pass", f"IPS {meta.get('version')}, final")
+        else:
+            checks.add(
+                "IPS approved",
+                "warn",
+                f"IPS {meta.get('version')} is {meta.get('status')}: its limits are proposals until "
+                "the owner approves it",
+            )
+        if meta.get("effective_from") and meta["effective_from"] > plan["as_of"]:
+            checks.add(
+                "IPS in force",
+                "warn",
+                f"the IPS takes effect {meta['effective_from']}, after the plan's date {plan['as_of']}",
+            )
     preflight = {k: docs.get(k) for k in ("info", "accounts", "holdings", "drift")}
     info = ((preflight.get("info") or {}).get("data")) or {}
     drift = (preflight.get("drift") or {}).get("data")
@@ -1064,6 +1232,7 @@ def build_summary(manifest: dict, plan: dict, docs: dict[str, dict], checks: Che
         "environment": manifest.get("environment"),
         "ips": plan.get("ips") or {},
         "limits": plan.get("limits") or {},
+        "ips_file": plan.get("ips_record"),
         "drift": (
             {
                 "rows": drift.get("rows"),
@@ -1466,14 +1635,43 @@ def render_markdown(s: dict) -> str:
         ["l", "l"],
     )
     out += ["", "**T-2 Measurable limits**", ""]
-    out += table(
-        ["Limit", "Measured as", "Bound"],
-        [
-            [k, LIMIT_KEYS[k], fmt_money(v) if k == "max_tax" else fmt_rate(v)]
-            for k, v in (s.get("limits") or {}).items()
-        ],
-        ["l", "l", "r"],
-    )
+    record = s.get("ips_file")
+    if record:
+        sources = record.get("limit_sources") or {}
+        out += table(
+            ["Limit", "Measured as", "Bound", "From"],
+            [
+                [k, LIMIT_KEYS[k], fmt_money(v) if k == "max_tax" else fmt_rate(v), sources.get(k, "plan")]
+                for k, v in (s.get("limits") or {}).items()
+            ],
+            ["l", "l", "r", "l"],
+        )
+        if record.get("scope") == "saa":
+            out += [
+                "",
+                "Scope: the SAA, chosen on the class proxies. Only the IPS's portfolio-wide risk limits "
+                "apply; its single-security cap, turnover and cash range are the book's.",
+            ]
+        req = record.get("required_return") or {}
+        if req.get("value"):
+            out += [
+                "",
+                f"The IPS's required return, {fmt_rate(req['value'])} a year, is geometric; po's expected "
+                "return is arithmetic, so it is not set as a limit here. investment-policy compares the two "
+                "(its D3).",
+            ]
+        if record.get("filled"):
+            out += ["", "Taken from the IPS into the runs:", ""]
+            out += [f"- `{f['run']}`: `--{f['flag']} {f['value']}`" for f in record["filled"]]
+    else:
+        out += table(
+            ["Limit", "Measured as", "Bound"],
+            [
+                [k, LIMIT_KEYS[k], fmt_money(v) if k == "max_tax" else fmt_rate(v)]
+                for k, v in (s.get("limits") or {}).items()
+            ],
+            ["l", "l", "r"],
+        )
     if s.get("drift"):
         out += [
             "",

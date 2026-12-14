@@ -6,7 +6,7 @@ Turns a portfolio's investment policy statement into the right runs of [portable
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md), [ADR 0006](../../../docs/adr/0006-portfolio-optimization-skill.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-optimization-report/1.0` (R.4); plans are `portfolio-optimization-plan/1.0` |
+| **Report schema** | `portfolio-optimization-report/1.1` (R.4); plans are `portfolio-optimization-plan/1.1` (1.0 still read) |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.28.0 or later |
 | **License** | MIT |
 
@@ -44,7 +44,7 @@ The skill acts as a portfolio manager who holds the CFA charter. It reads your I
 | **portable 0.28.0 or later** (`po`, and `pt` for a `.port`) | Every figure. Install it with portable's `scripts/bootstrap.sh` |
 | **A `.port` valued on the date**, or a custom `.bmk` model | The book. A `.bmk` answers Task 1 only |
 | **A `.bmk` holding your securities' price history** | `po` estimates returns and risk from its monthly total returns, 60 months by default |
-| **Your IPS** | A document, or your answers to the skill's questions |
+| **Your IPS** | The `optimization-ips.json` the `investment-policy` skill derives from your `ips.toml`, a document, or your answers to the skill's questions |
 | **Python 3.10 or later** | Runs `scripts/optimization_run.py`, which uses only the standard library |
 
 Optional: a capital-market-assumptions CSV, a Black-Litterman views file, an allocation policy in the `.port` (`pt allocation target set`) for rebalancing to policy, and a benchmark `.bmk` for a tracking-error limit.
@@ -61,6 +61,8 @@ I'm adding $20,000 to the Roth: invest it without selling anything.
 Make each account match model.bmk, harvesting losses where it's worth it.
 ```
 
+If your IPS was written with the `investment-policy` skill, the plan reads it directly (its `ips_file`): the IPS's elements, its limits, your tax trade-off, the positions you hold as they are and your approved vehicles come from it, and a plan that loosens a limit or contradicts a parameter is refused (S.11).
+
 It asks for anything `po` will not default: the expected-return source, your risk aversion (or a limit that chooses it from the frontier), the tax you will pay per dollar moved, the riskless rate on cash, and scenarios for a tail measure. It never guesses one.
 
 ## What you get
@@ -68,7 +70,7 @@ It asks for anything `po` will not default: the expected-return source, your ris
 | File | What it is |
 |---|---|
 | `report.md` | The report: the IPS, the method and why, one section per run (weights, ex ante figures, estimates, constraints, IPS fit; the frontier; trades, tax and the check against not trading), then diagnostics, refusals, checks, the command register and the statements, with the analyst's commentary |
-| `report.json` | The JSON summary, `portfolio-optimization-report/1.0`: every figure as `po`'s exact decimal string, every check and every command |
+| `report.json` | The JSON summary, `portfolio-optimization-report/1.1`: every figure as `po`'s exact decimal string, every check and every command |
 | `plan.json` and the collect folder | The plan, `manifest.json` and every `po` and `pt` answer, so the report can be rebuilt and checked |
 
 An excerpt of T-10, from the test household:
@@ -130,7 +132,8 @@ portfolio-optimization/
 ├── scripts/
 │   └── optimization_run.py            check, collect and build
 ├── assets/
-│   └── plan-template.json             A plan to start from
+│   ├── plan-template.json             A plan to start from
+│   └── plan-template-ips.json         A plan that reads an IPS written by investment-policy
 ├── README.md                          This guide (not shipped in release packages)
 └── CHANGELOG.md                       Version history (not shipped in release packages)
 ```
