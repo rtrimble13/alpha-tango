@@ -1,0 +1,151 @@
+# An investment policy statement, schema ips/1.0 (references/03-ips-method.md, Section M).
+# Replace every REPLACE and every 0 marked "# set". Numbers are strings so that 0.05 stays exactly
+# 0.05; dates are unquoted TOML dates. Delete optional tables you do not use. Then run:
+#   python scripts/ips_tool.py required-return ips.toml   (copy its rounded figure to `required`)
+#   python scripts/ips_tool.py validate ips.toml --json-out ips.json
+schema = "ips/1.0"
+
+[document]
+title = "Investment Policy Statement"
+investor = "REPLACE: the household or investor"
+version = "1.0.0"
+status = "draft"                          # final only once every element is the owner's (V13)
+effective_from = 2027-01-01               # set
+prepared_on = 2026-12-14                  # set
+review_frequency = "annual"               # quarterly | semiannual | annual
+next_review = 2027-12-31                  # set
+review_triggers = ["REPLACE: an event that reopens the IPS"]
+scope = "REPLACE: the accounts and the .port this IPS governs"
+
+[investor]
+summary = "REPLACE: circumstances in a sentence or two"
+stage = "accumulation"                    # accumulation | transition | distribution
+
+[[goals]]
+name = "REPLACE: a goal"
+amount = "0"                              # set: dollars a year, or once
+frequency = "annual"                      # once | annual
+start = 2040-01-01                        # set
+end = 2070-01-01                          # annual goals only
+basis = "real"                            # real (today's dollars) | nominal
+priority = "need"                         # need | want | wish
+
+[return_objective]
+required = "0"                            # from `ips_tool.py required-return` (V9)
+basis = { real = false, after_tax = false, net_of_fees = true }
+narrative = "REPLACE: what the required return funds"
+
+[return_objective.derivation]
+method = "spending_rate"                  # spending_rate | goals
+portfolio_value = "0"                     # set
+annual_spending = "0"                     # spending_rate only
+inflation = "0"                           # when the required return is nominal
+tax_rate = "0"                            # when it is before tax
+# costs = "0"                             # when it is gross of fees
+# as_of = 2026-12-31                      # goals only
+
+[risk]
+ability = "average"                       # below_average | average | above_average
+ability_evidence = ["REPLACE: horizon, wealth against needs, income, liquidity"]
+willingness = "average"
+willingness_evidence = ["REPLACE: stated loss tolerance and past behaviour"]
+overall = "average"                       # the lower of the two (V7)
+narrative = "REPLACE: the risk objective in words"
+
+[[risk.limits]]
+measure = "volatility"                    # see M.5 for every measure and its convention
+value = "0"                               # set
+view = "ex_ante"
+tool = "po"
+annualized = true
+action = "REPLACE: what happens when it is breached"
+
+[constraints.time_horizon]
+narrative = "REPLACE"
+
+[constraints.liquidity]
+narrative = "REPLACE"
+
+[constraints.taxes]
+narrative = "REPLACE"
+
+[constraints.legal]
+narrative = "REPLACE"
+
+[constraints.unique]
+narrative = "REPLACE"
+
+[guidelines]
+narrative = "REPLACE"
+permitted = ["us_equity", "cash"]
+prohibited = ["Margin", "Short sales"]
+
+[[saa]]
+class = "us_equity"                       # a pt allocation class name
+description = "REPLACE"
+target = "0"                              # set; targets sum to exactly 1 (V2)
+range = ["0", "0"]                        # set: the tactical range
+corridor = "0"                            # set: the rebalancing band, absolute
+proxy = "REPLACE"                         # a total-return security for the policy benchmark
+
+[[saa]]
+class = "cash"
+description = "Cash and T-bills"
+target = "0"
+range = ["0", "0"]
+corridor = "0"
+proxy = "REPLACE"
+
+[allocation]
+method = "owner_stated"
+rationale = "REPLACE: how the SAA was chosen"
+
+[benchmark]
+name = "REPLACE: the policy benchmark's name, as bmk records it"
+description = "The SAA's proxies at its weights"
+file = "policy.bmk"
+base_date = 2020-12-31                    # set: far enough back for po's estimation window
+rebalance = "monthly"                     # monthly | quarterly | semiannual | annual | never
+total_return = true
+samurai = { specified_in_advance = true, appropriate = true, measurable = true, unambiguous = true, reflective_of_current_opinions = true, accountable = true, investable = true }
+
+[rebalancing]
+method = "calendar_and_corridor"          # calendar | corridor | calendar_and_corridor
+review = "quarterly"
+rebalance_to = "halfway"                  # target | edge | halfway
+cash_flows_first = true
+tax_aware = true
+narrative = "REPLACE"
+
+[monitoring]
+performance = "REPLACE"
+risk = "REPLACE"
+reporting_frequency = "quarterly"
+
+[provenance.return_objective]
+decided_by = "proposed"                   # owner | proposed
+on = 2026-12-14
+
+[provenance.risk]
+decided_by = "proposed"
+on = 2026-12-14
+
+[provenance.constraints]
+decided_by = "proposed"
+on = 2026-12-14
+
+[provenance.guidelines]
+decided_by = "proposed"
+on = 2026-12-14
+
+[provenance.saa]
+decided_by = "proposed"
+on = 2026-12-14
+
+[provenance.benchmark]
+decided_by = "proposed"
+on = 2026-12-14
+
+[provenance.rebalancing]
+decided_by = "proposed"
+on = 2026-12-14

@@ -1,0 +1,137 @@
+{
+  "$schema": "risky-var-1.0.json",
+  "as_of": "2025-12-31",
+  "command": "var",
+  "data": {
+    "best": "-0.00504936671872619386783678262469160",
+    "book": {
+      "as_of": "2025-12-31",
+      "name": "Sample household policy benchmark: 60/35/5, total return",
+      "source": "bmk",
+      "total_market_value": null,
+      "weights": [
+        {
+          "asset": "EQTF",
+          "riskless": false,
+          "weight": "0.60"
+        },
+        {
+          "asset": "BNDF",
+          "riskless": false,
+          "weight": "0.35"
+        },
+        {
+          "asset": "BILF",
+          "riskless": false,
+          "weight": "0.05"
+        }
+      ]
+    },
+    "columns": [
+      {
+        "header": "Confidence",
+        "key": "confidence",
+        "kind": "rate"
+      },
+      {
+        "header": "Tail",
+        "key": "tail",
+        "kind": "ratio"
+      },
+      {
+        "header": "VaR",
+        "key": "var",
+        "kind": "rate"
+      },
+      {
+        "header": "CVaR",
+        "key": "cvar",
+        "kind": "rate"
+      },
+      {
+        "header": "Measure",
+        "key": "label",
+        "kind": "text"
+      }
+    ],
+    "confidence_default": false,
+    "footnotes": [
+      "Theoretical, ex ante: the book as it stands on its date, measured over its securities' own history, not over any period it was held (PORT-GIPS-I11). Supplemental information, never linked to a track record (PORT-GIPS-J04), and not the ex-post three-year standard deviation `pert risk` reports (PORT-GIPS-F01).",
+      "Historical simulation: the book's weights on 2025-12-31 revalued under each of 500 daily total returns, 2024-02-01 to 2025-12-31, in Sample household policy benchmark: 60/35/5, total return: daily total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close (the default window).",
+      "Horizon: one session. Nothing is scaled by the square root of time, which would assume independent, identically distributed returns.",
+      "VaR is the loss that ceil(a T) of the periods do not exceed; CVaR is the mean of the worst (1 - a) T, the last by its fraction: the definitions `po` reports CVaR by. A positive figure is a loss.",
+      "Each tail holds at least 5 losses, or the confidence is refused.",
+      "Over the window the book's largest loss in one session was 44.9 bps, and its largest gain 50.5 bps."
+    ],
+    "frequency": "daily",
+    "hashes": {
+      "book": "c20e45c82a0c33cd6c7c946e11d7c0f847eb1c88a83678ffb9b3908e81650ec5",
+      "history": "4b5ff8c7be7c75240fdac43dceb0d2d80f1782bb05042f9113344ee246174722",
+      "parameters": "68dd9054aa74a2e4609180524362b7a129e1abfeb1994203fa2c7af7f4dd02fd"
+    },
+    "horizon": "one session",
+    "measures": [
+      {
+        "confidence": "0.95",
+        "cvar": "0.004142171389421931716078670558439584",
+        "cvar_amount": null,
+        "label": "One-session 95% historical VaR, 500 sessions to 2025-12-31",
+        "tail_size": "25.00",
+        "var": "0.003734769366493744198996856977767235",
+        "var_amount": null
+      },
+      {
+        "confidence": "0.99",
+        "cvar": "0.00444616598255521363281555236750726",
+        "cvar_amount": null,
+        "label": "One-session 99% historical VaR, 500 sessions to 2025-12-31",
+        "tail_size": "5.00",
+        "var": "0.004339462957608052935439257673311630",
+        "var_amount": null
+      }
+    ],
+    "method": "historical simulation",
+    "riskless_rate": null,
+    "rows": [
+      {
+        "confidence": "0.95",
+        "cvar": "0.004142171389421931716078670558439584",
+        "label": "One-session 95% historical VaR, 500 sessions to 2025-12-31",
+        "tail": "25.00",
+        "var": "0.003734769366493744198996856977767235"
+      },
+      {
+        "confidence": "0.99",
+        "cvar": "0.00444616598255521363281555236750726",
+        "label": "One-session 99% historical VaR, 500 sessions to 2025-12-31",
+        "tail": "5.00",
+        "var": "0.004339462957608052935439257673311630"
+      }
+    ],
+    "sample": {
+      "minimum_tail": 5,
+      "observations": 500
+    },
+    "scaled_by_time": false,
+    "theoretical": {
+      "is_supplemental": true,
+      "statement": "Theoretical, ex ante: the book as it stands on its date, measured over its securities' own history, not over any period it was held (PORT-GIPS-I11). Supplemental information, never linked to a track record (PORT-GIPS-J04), and not the ex-post three-year standard deviation `pert risk` reports (PORT-GIPS-F01)."
+    },
+    "title": "Historical VaR and CVaR: Sample household policy benchmark: 60/35/5, total return, 2025-12-31 (theoretical, daily)",
+    "window": {
+      "first": "2024-02-01",
+      "is_default": true,
+      "last": "2025-12-31",
+      "periods": 500,
+      "previous": "2024-01-31",
+      "source": "Sample household policy benchmark: 60/35/5, total return: daily total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close"
+    },
+    "worst": "0.004493238922798602529859548056049035"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-14T21:55:08Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household policy benchmark: 60/35/5, total return",
+  "schema_version": "1.0",
+  "warnings": []
+}

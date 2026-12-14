@@ -1,0 +1,252 @@
+{
+  "$schema": "risky-vol-1.0.json",
+  "as_of": "2025-12-31",
+  "command": "vol",
+  "data": {
+    "annualized_by": "sqrt(12)",
+    "assets": [
+      {
+        "asset": "EQTF",
+        "contribution": "0.1379026604741175156120515051564830",
+        "riskless": false,
+        "share": "0.9956080935222080919117080415182533",
+        "volatility": "0.2325244124649669065183829358661469",
+        "weight": "0.60"
+      },
+      {
+        "asset": "BNDF",
+        "contribution": "0.0005041555561297626429959898338338018",
+        "riskless": false,
+        "share": "0.003639823556349656016253535284914480",
+        "volatility": "0.06027215219858014757911860497986774",
+        "weight": "0.35"
+      },
+      {
+        "asset": "BILF",
+        "contribution": "0.0001041717483403722728086863693713038",
+        "riskless": false,
+        "share": "0.0007520829214422520720384231968322603",
+        "volatility": "0.02574581193130384670607899491346633",
+        "weight": "0.05"
+      }
+    ],
+    "book": {
+      "as_of": "2025-12-31",
+      "name": "Sample household policy benchmark: 60/35/5, total return",
+      "source": "bmk",
+      "total_market_value": null
+    },
+    "columns": [
+      {
+        "header": "Asset",
+        "key": "asset",
+        "kind": "text"
+      },
+      {
+        "header": "Weight",
+        "key": "weight",
+        "kind": "rate"
+      },
+      {
+        "header": "Volatility",
+        "key": "volatility",
+        "kind": "rate"
+      },
+      {
+        "header": "Contribution",
+        "key": "contribution",
+        "kind": "rate"
+      },
+      {
+        "header": "Share of risk",
+        "key": "share",
+        "kind": "rate"
+      }
+    ],
+    "correlation": {
+      "assets": [
+        "EQTF",
+        "BNDF",
+        "BILF"
+      ],
+      "matrix": [
+        [
+          "1",
+          "-0.1276297770369703831334602289868400",
+          "0.06861877232851940475160039529300408"
+        ],
+        [
+          "-0.1276297770369703831334602289868400",
+          "1",
+          "0.01650351805735360194636699739678895"
+        ],
+        [
+          "0.06861877232851940475160039529300408",
+          "0.01650351805735360194636699739678895",
+          "1"
+        ]
+      ]
+    },
+    "covariance": {
+      "annualized_by": "x12",
+      "coverage": [
+        {
+          "asset": "EQTF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        },
+        {
+          "asset": "BNDF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        },
+        {
+          "asset": "BILF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        }
+      ],
+      "input_hash": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+      "is_default": true,
+      "method": "ledoit_wolf",
+      "months": [
+        "2021-01-31",
+        "2021-02-28",
+        "2021-03-31",
+        "2021-04-30",
+        "2021-05-31",
+        "2021-06-30",
+        "2021-07-31",
+        "2021-08-31",
+        "2021-09-30",
+        "2021-10-31",
+        "2021-11-30",
+        "2021-12-31",
+        "2022-01-31",
+        "2022-02-28",
+        "2022-03-31",
+        "2022-04-30",
+        "2022-05-31",
+        "2022-06-30",
+        "2022-07-31",
+        "2022-08-31",
+        "2022-09-30",
+        "2022-10-31",
+        "2022-11-30",
+        "2022-12-31",
+        "2023-01-31",
+        "2023-02-28",
+        "2023-03-31",
+        "2023-04-30",
+        "2023-05-31",
+        "2023-06-30",
+        "2023-07-31",
+        "2023-08-31",
+        "2023-09-30",
+        "2023-10-31",
+        "2023-11-30",
+        "2023-12-31",
+        "2024-01-31",
+        "2024-02-29",
+        "2024-03-31",
+        "2024-04-30",
+        "2024-05-31",
+        "2024-06-30",
+        "2024-07-31",
+        "2024-08-31",
+        "2024-09-30",
+        "2024-10-31",
+        "2024-11-30",
+        "2024-12-31",
+        "2025-01-31",
+        "2025-02-28",
+        "2025-03-31",
+        "2025-04-30",
+        "2025-05-31",
+        "2025-06-30",
+        "2025-07-31",
+        "2025-08-31",
+        "2025-09-30",
+        "2025-10-31",
+        "2025-11-30",
+        "2025-12-31"
+      ],
+      "observations": 60,
+      "parameters": {
+        "annualization": "12",
+        "arithmetic": "decimal",
+        "fewer_observations_than_assets": "false",
+        "frequency": "monthly",
+        "ragged": "none",
+        "shrinkage": "0.03387484828069419799443968977257398"
+      },
+      "short": [],
+      "source": "Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close"
+    },
+    "footnotes": [
+      "Theoretical, ex ante: the book as it stands on its date, measured over its securities' own history, not over any period it was held (PORT-GIPS-I11). Supplemental information, never linked to a track record (PORT-GIPS-J04), and not the ex-post three-year standard deviation `pert risk` reports (PORT-GIPS-F01).",
+      "Volatility: sqrt(w' Sigma w), annualized x sqrt(12) from monthly returns; 4.00% over one month. Each asset's contribution is w_i (Sigma w)_i / sigma, and the contributions sum to the book's volatility.",
+      "Covariance: ledoit_wolf (the default), shrinkage 0.03387484828069419799443968977257398, from 60 monthly total returns, 2021-01-31 to 2025-12-31, in Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close; computed in Decimal, the same as `po` estimates it.",
+      "Sample: 60 months, at least the 24 any volatility is estimated from."
+    ],
+    "frequency": "monthly",
+    "hashes": {
+      "book": "c20e45c82a0c33cd6c7c946e11d7c0f847eb1c88a83678ffb9b3908e81650ec5",
+      "history": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+      "parameters": "e1ae282c5742f76b54cfa1bdc3ec6473dbdf8ad5225d19e914954b01bb04964a"
+    },
+    "rows": [
+      {
+        "asset": "EQTF",
+        "contribution": "0.1379026604741175156120515051564830",
+        "share": "0.9956080935222080919117080415182533",
+        "volatility": "0.2325244124649669065183829358661469",
+        "weight": "0.60"
+      },
+      {
+        "asset": "BNDF",
+        "contribution": "0.0005041555561297626429959898338338018",
+        "share": "0.003639823556349656016253535284914480",
+        "volatility": "0.06027215219858014757911860497986774",
+        "weight": "0.35"
+      },
+      {
+        "asset": "BILF",
+        "contribution": "0.0001041717483403722728086863693713038",
+        "share": "0.0007520829214422520720384231968322603",
+        "volatility": "0.02574581193130384670607899491346633",
+        "weight": "0.05"
+      },
+      {
+        "asset": "book",
+        "contribution": "0.1385109877785876505278561813596882",
+        "share": "1",
+        "volatility": "0.1385109877785876505278561813596882",
+        "weight": "1.00"
+      }
+    ],
+    "sample": {
+      "minimum": 24,
+      "observations": 60
+    },
+    "theoretical": {
+      "is_supplemental": true,
+      "statement": "Theoretical, ex ante: the book as it stands on its date, measured over its securities' own history, not over any period it was held (PORT-GIPS-I11). Supplemental information, never linked to a track record (PORT-GIPS-J04), and not the ex-post three-year standard deviation `pert risk` reports (PORT-GIPS-F01)."
+    },
+    "title": "Ex-ante volatility: Sample household policy benchmark: 60/35/5, total return, 2025-12-31 (theoretical, annualized)",
+    "volatility": {
+      "annualized": "0.1385109877785876505278561813596882",
+      "monthly": "0.03998467803984427221138390244361396",
+      "variance_annualized": "0.01918529373540005748744759090284993"
+    }
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-14T21:55:07Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household policy benchmark: 60/35/5, total return",
+  "schema_version": "1.0",
+  "warnings": []
+}

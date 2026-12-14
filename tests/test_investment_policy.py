@@ -1,0 +1,346 @@
+"""Tests for skills/portfolio-management/investment-policy/scripts/ips_tool.py.
+
+The fixture (tests/fixtures/portfolio_management/ips/) is a synthetic IPS whose SAA evidence is real
+portable 0.34.0 output: `po frontier`, `risky vol` and `risky var` on a policy .bmk that `bmk` built
+from fictional funds (make_ips_fixture.py). Each cross-field rule is checked by breaking it once.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import shutil
+import subprocess
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+import tomllib
+
+REPO = Path(__file__).resolve().parent.parent
+SKILL = REPO / "skills" / "portfolio-management" / "investment-policy"
+SCRIPT = SKILL / "scripts" / "ips_tool.py"
+FIX = REPO / "tests" / "fixtures" / "portfolio_management" / "ips"
+SAMPLE = FIX / "ips-sample.toml"
+
+_spec = importlib.util.spec_from_file_location("ips_tool", SCRIPT)
+ips = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ips)
+
+
+@pytest.fixture
+def doc() -> dict:
+    return ips.load(SAMPLE)[0]
+
+
+def problems(doc: dict) -> list[str]:
+    return ips.validate(doc, FIX)
+
+
+def has(found: list[str], rule: str) -> bool:
+    return any(p.startswith(rule + " ") for p in found)
+
+
+# ── the fixture and the schema ──────────────────────────────────────────────────────────────
+
+
+def test_the_sample_is_valid(doc):
+    assert problems(doc) == []
+
+
+def test_the_published_schema_is_the_scripts_own():
+    published = json.loads((SKILL / "assets" / "ips-1.0.schema.json").read_text(encoding="utf-8"))
+    assert published == ips.json_schema()
+
+
+def test_the_template_parses_and_is_structurally_complete():
+    template = tomllib.loads((SKILL / "assets" / "ips-template.toml").read_text(encoding="utf-8"))
+    found: list[str] = []
+    ips.check_table(ips.SPEC, template, "", found)
+    assert found == []
+
+
+def test_validate_writes_canonical_json_with_the_files_hash(tmp_path):
+    out = tmp_path / "ips.json"
+    assert ips.main(["validate", str(SAMPLE), "--json-out", str(out)]) == 0
+    body = json.loads(out.read_text(encoding="utf-8"))
+    assert body["schema"] == "ips/1.0"
+    assert body["source"]["sha256"] == ips.sha256_of(SAMPLE)
+    # Every number stays a string, so 0.05 is never read as a float.
+    assert body["saa"][0]["target"] == "0.60"
+    first = out.read_bytes()
+    ips.main(["validate", str(SAMPLE), "--json-out", str(out)])
+    assert out.read_bytes() == first
+
+
+def test_an_unknown_key_is_refused_not_ignored(doc):
+    doc["risk"]["limits"][0]["vaule"] = "0.10"
+    assert any("vaule: not a key" in p for p in problems(doc))
+
+
+def test_an_invalid_file_exits_4(tmp_path, capsys):
+    bad = tmp_path / "ips.toml"
+    bad.write_text(SAMPLE.read_text(encoding="utf-8").replace('target = "0.60"', 'target = "0.61"'))
+    shutil.copytree(FIX / "evidence", tmp_path / "evidence")
+    shutil.copy(FIX / "cma.csv", tmp_path / "cma.csv")
+    assert ips.main(["validate", str(bad)]) == ips.EXIT_VALIDATION
+    assert "V2" in capsys.readouterr().err
+
+
+# ── the cross-field rules ───────────────────────────────────────────────────────────────────
+
+
+def test_v1_cash_must_have_a_row(doc):
+    doc["saa"] = [r for r in doc["saa"] if r["class"] != "cash"]
+    doc["saa"][0]["target"] = "0.65"
+    doc["saa"][0]["range"] = ["0.50", "0.75"]
+    assert has(problems(doc), "V1")
+
+
+def test_v2_targets_sum_to_exactly_one(doc):
+    doc["saa"][0]["target"] = "0.6000001"
+    assert has(problems(doc), "V2")
+
+
+def test_v3_a_target_outside_its_range(doc):
+    doc["saa"][1]["range"] = ["0.36", "0.45"]
+    assert has(problems(doc), "V3")
+
+
+def test_v4_a_corridor_that_leaves_the_range(doc):
+    doc["saa"][0]["corridor"] = "0.11"
+    assert has(problems(doc), "V4")
+
+
+def test_v5_every_class_is_permitted(doc):
+    doc["guidelines"]["permitted"] = ["us_equity", "cash"]
+    assert has(problems(doc), "V5")
+
+
+def test_v6_an_excluded_proxy(doc):
+    doc["constraints"]["unique"]["exclusions"] = ["EQTF"]
+    assert has(problems(doc), "V6")
+
+
+def test_v7_the_lower_of_ability_and_willingness_governs(doc):
+    doc["risk"]["overall"] = "above_average"
+    assert has(problems(doc), "V7")
+    doc["risk"]["overall"] = "average"
+    del doc["risk"]["gap_note"]
+    assert any("gap_note" in p for p in problems(doc))
+
+
+@pytest.mark.parametrize(
+    "change, expect",
+    [
+        (lambda lim: lim.pop("confidence"), "confidence: required"),
+        (lambda lim: lim.update(horizon="1D"), "horizon: must be '1M'"),
+        (lambda lim: lim.update(tool="pert"), "not a measurement portable makes"),
+        (lambda lim: (lim.pop("value"), lim.update(amount="5000")), "only risky's VaR and CVaR"),
+        (lambda lim: lim.update(periods=500), "takes no periods"),
+    ],
+)
+def test_v8_a_limit_states_its_measurement(doc, change, expect):
+    change(doc["risk"]["limits"][1])  # cvar, ex ante, by po: monthly at a stated confidence
+    found = problems(doc)
+    assert any(p.startswith("V8") and expect in p for p in found), found
+
+
+def test_v9_a_stale_required_return_is_refused(doc):
+    doc["return_objective"]["required"] = "0.0600"
+    assert has(problems(doc), "V9")
+
+
+def test_v10_a_yearly_goal_needs_an_end(doc):
+    del doc["goals"][0]["end"]
+    assert has(problems(doc), "V10")
+
+
+def test_v11_a_price_only_benchmark_is_refused(doc):
+    doc["benchmark"]["total_return"] = False
+    assert has(problems(doc), "V11")
+
+
+def test_v13_a_final_ips_holds_only_the_owners_decisions(doc):
+    doc["document"]["status"] = "final"
+    found = problems(doc)
+    assert any("approved_on" in p for p in found)
+    assert any("provenance.benchmark: still proposed" in p for p in found)
+
+
+def test_v14_no_compliance_claim(doc):
+    doc["monitoring"]["performance"] = "Returns calculated GIPS-compliant, quarterly"  # gips-lint: allow
+    assert has(problems(doc), "V14")
+
+
+def test_v15_evidence_changed_since_it_was_recorded(doc):
+    doc["allocation"]["evidence"][0]["sha256"] = "0" * 64
+    assert has(problems(doc), "V15")
+
+
+def test_v16_an_optimized_saa_cites_its_run(doc):
+    doc["allocation"]["method"] = "mean_variance"
+    doc["allocation"]["evidence"] = [e for e in doc["allocation"]["evidence"] if e["kind"] != "po_frontier"]
+    assert has(problems(doc), "V16")
+
+
+def test_v18_held_and_excluded(doc):
+    doc["constraints"]["unique"]["exclusions"] = ["LGCY"]
+    assert has(problems(doc), "V18")
+
+
+# ── D1, the required return ─────────────────────────────────────────────────────────────────
+
+
+def test_d1_spending_rate_by_hand(doc):
+    # 3% of value, grossed up for a 15% tax and kept whole for 2.5% inflation:
+    # (1 + 0.03 / 0.85)(1.025) - 1 = 26/425.
+    got = Decimal(ips.required_return(doc)["required"])
+    assert abs(Fraction(got) - Fraction(26, 425)) < Fraction(1, 10**30)
+
+
+def _goals_doc(
+    doc: dict, goals: list[dict], *, real: bool, inflation: str | None, value: str = "100"
+) -> dict:
+    d = copy.deepcopy(doc)
+    d["goals"] = goals
+    d["return_objective"]["basis"] = {"real": real, "after_tax": True, "net_of_fees": True}
+    der = {"method": "goals", "portfolio_value": value, "as_of": ips.dt.date(2025, 1, 1)}
+    if inflation is not None:
+        der["inflation"] = inflation
+    d["return_objective"]["derivation"] = der
+    return d
+
+
+def _goal(amount: str, on: ips.dt.date, basis: str) -> dict:
+    return {
+        "name": "g",
+        "amount": amount,
+        "frequency": "once",
+        "start": on,
+        "basis": basis,
+        "priority": "need",
+    }
+
+
+def test_d1_goals_by_hand(doc):
+    # 100 today funds 121 in 730 days, two years under Actual/365, at exactly 10%.
+    d = _goals_doc(doc, [_goal("121", ips.dt.date(2027, 1, 1), "nominal")], real=False, inflation="0")
+    assert abs(Decimal(ips.required_return(d)["required"]) - Decimal("0.1")) < Decimal("1E-10")
+    # A real goal of 100 in a year at 10% inflation is 110 nominal: again 10%.
+    d = _goals_doc(doc, [_goal("100", ips.dt.date(2026, 1, 1), "real")], real=False, inflation="0.1")
+    assert abs(Decimal(ips.required_return(d)["required"]) - Decimal("0.1")) < Decimal("1E-10")
+
+
+def test_d1_refuses_goals_no_rate_can_fund(doc):
+    d = _goals_doc(doc, [_goal("1", ips.dt.date(2026, 1, 1), "nominal")], real=False, inflation="0")
+    with pytest.raises(ips.IpsError, match="no rate"):
+        ips.required_return(d)
+
+
+def test_d1_refuses_a_nominal_goal_against_a_real_requirement(doc):
+    d = _goals_doc(doc, [_goal("121", ips.dt.date(2027, 1, 1), "nominal")], real=True, inflation=None)
+    with pytest.raises(ips.IpsError, match="today's dollars"):
+        ips.required_return(d)
+
+
+def test_d1_never_defaults_a_missing_input(doc):
+    del doc["return_objective"]["derivation"]["inflation"]
+    with pytest.raises(ips.IpsError, match="inflation is required"):
+        ips.required_return(doc)
+
+
+# ── render ──────────────────────────────────────────────────────────────────────────────────
+
+
+def test_render_is_deterministic_and_complete(tmp_path):
+    for out in (tmp_path / "a", tmp_path / "b"):
+        assert ips.main(["render", str(SAMPLE), "--out", str(out), "--previous", str(SAMPLE)]) == 0
+    for name in ("ips.md", "ips.html"):
+        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
+    md = (tmp_path / "a" / "ips.md").read_text(encoding="utf-8")
+    # Every table but T-7 (no dated flows in the sample) and T-19 (no change from itself).
+    for tid in [f"T-{i}" for i in range(0, 21) if i not in (7, 19)]:
+        assert f"**{tid}. " in md, tid
+    assert ips.DISCLAIMER in md
+    low = md.lower()
+    assert not any(phrase in low for phrase in ips.PROHIBITED)
+    assert "No element changed." in md
+
+
+def test_the_saa_is_checked_against_the_objectives_from_portables_figures(doc):
+    ev = ips.read_evidence(doc, FIX)
+    rows = {r["check"]: r for r in ips.saa_checks(doc, ev)}
+    frontier = json.loads((FIX / "evidence" / "frontier.json").read_text(encoding="utf-8"))["data"]
+    vol = Decimal(frontier["current"]["volatility"])
+    # 13.85% ex ante against a 12% ceiling.
+    assert rows["Limit 1: volatility (ex ante, po)"]["verdict"] == "Breaches"
+    assert rows["Limit 1: volatility (ex ante, po)"]["saa"] == ips.pct(vol)
+    # The arithmetic 6.85% clears 6.12%, but its geometric equivalent (D3) does not.
+    ret = rows["Expected return against the required return"]
+    assert "6.85% arithmetic" in ret["saa"] and ret["verdict"] == "Falls short"
+    assert rows["Limit 3: var (ex ante, risky)"]["verdict"] == "Within"
+    assert rows["Limit 4: max drawdown (ex post, pert)"]["verdict"] == "Monitored"
+
+
+def test_evidence_from_another_book_is_refused(doc):
+    doc["benchmark"]["name"] = "Some other index"
+    with pytest.raises(ips.IpsError, match="not the policy benchmark"):
+        ips.read_evidence(doc, FIX)
+
+
+def test_returns_on_different_bases_are_not_compared(doc):
+    doc["implementation"]["expected_returns"]["basis"]["net_of_fees"] = False
+    rows = ips.saa_checks(doc, ips.read_evidence(doc, FIX))
+    assert rows[0]["verdict"].startswith("Not compared")
+
+
+def test_pdf_when_an_engine_is_present(tmp_path):
+    if not ips.find_pdf_engine()[0]:
+        pytest.skip("no PDF engine on this machine")
+    assert ips.main(["render", str(SAMPLE), "--out", str(tmp_path), "--pdf"]) == 0
+    assert (tmp_path / "ips.pdf").read_bytes()[:5] == b"%PDF-"
+
+
+# ── derive and diff ─────────────────────────────────────────────────────────────────────────
+
+
+def test_derive_writes_pos_constraints_and_the_owners_commands(tmp_path):
+    assert ips.main(["derive", str(SAMPLE), "--out", str(tmp_path), "--through", "2025-12-31"]) == 0
+    book = tomllib.loads(
+        (tmp_path / "constraints-book.toml").read_text(encoding="utf-8"), parse_float=Decimal
+    )
+    groups = {g["asset_class"]: (g["min"], g["max"]) for g in book["group"]}
+    assert groups["us_equity"] == (Decimal("0.50"), Decimal("0.70"))
+    assert book["box"]["max"] == Decimal("0.10")
+    assert book["box"]["max_by_asset"] == {"TBCO": 0}
+    assert book["cvar"]["max"] == Decimal("0.06")
+    saa = tomllib.loads((tmp_path / "constraints-saa.toml").read_text(encoding="utf-8"), parse_float=Decimal)
+    assert saa["box"]["min_by_asset"]["BNDF"] == Decimal("0.25")
+    limits = json.loads((tmp_path / "optimization-ips.json").read_text(encoding="utf-8"))
+    # A geometric requirement is never handed over as a limit on po's arithmetic figure.
+    assert "min_expected_return" not in limits["limits"]
+    assert limits["limits"]["max_volatility"] == "0.12"
+    script = (tmp_path / "apply.sh").read_text(encoding="utf-8")
+    assert "pt allocation target set us_equity=0.60:0.05 us_bonds=0.35:0.05 cash=0.05:0.03" in script
+    assert "bmk reconstitute EQTF=0.60 BNDF=0.35 BILF=0.05" in script
+    assert "allocation class add cash" not in script
+    if shutil.which("bash"):
+        assert subprocess.run(["bash", "-n", str(tmp_path / "apply.sh")], check=False).returncode == 0
+        printed = subprocess.run(
+            ["bash", str(tmp_path / "apply.sh"), "policy"], capture_output=True, text=True, check=True
+        )
+        assert printed.stdout.startswith("pt allocation class add us_equity")
+
+
+def test_diff_names_each_change(doc):
+    new = copy.deepcopy(doc)
+    new["saa"][0]["target"], new["saa"][1]["target"] = "0.55", "0.40"
+    new["risk"]["limits"].append(copy.deepcopy(new["risk"]["limits"][0]))
+    del new["constraints"]["unique"]["exclusions"]
+    changes = {(c["path"], c["change"]) for c in ips.diff(doc, new)}
+    assert ("saa[us_equity].target", "changed") in changes
+    assert ("constraints.unique.exclusions", "removed") in changes
+    assert any(path.startswith("risk.limits[4]") and kind == "added" for path, kind in changes)
