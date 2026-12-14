@@ -215,7 +215,7 @@ def test_the_commentary_placeholder_is_left_for_the_analyst(run, tmp_path):
 
 def test_the_summary_names_its_generator_and_schema(run, tmp_path):
     _, s, _ = _build(run, tmp_path)
-    assert s["schema"] == "portfolio-performance-report/1.1"
+    assert s["schema"] == "portfolio-performance-report/1.2"
     assert s["generator"]["skill"] == "portfolio-analytics"
     assert s["generator"]["version"] == pr.skill_version() != "unknown"
 
@@ -657,3 +657,158 @@ def test_collect_refuses_an_unknown_account(run, tmp_path):
         ]
     )
     assert code == 2
+
+
+# --------------------------------------------------------------------------- #
+# build --ips: the portfolio against its investment policy statement (§12)
+# --------------------------------------------------------------------------- #
+
+IPS_TOOL = REPO / "skills" / "portfolio-management" / "investment-policy" / "scripts" / "ips_tool.py"
+
+
+def _sample_ips(tmp_path: Path) -> dict:
+    """investment-policy's sample IPS, as its validate writes ips.json."""
+    import subprocess
+
+    out = tmp_path / "ips.json"
+    subprocess.run(
+        [
+            sys.executable,
+            str(IPS_TOOL),
+            "validate",
+            str(FIX / "ips" / "ips-sample.toml"),
+            "--json-out",
+            str(out),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def _ips_for_sample_port(tmp_path: Path) -> Path:
+    """The sample IPS fitted to the sample .port's classes and benchmark, with a few results to see."""
+    ips = _sample_ips(tmp_path)
+    ips["saa"] = [
+        {
+            **ips["saa"][0],
+            "class": "us_equity",
+            "target": "0.55",
+            "range": ["0.45", "0.65"],
+            "corridor": "0.05",
+        },
+        {
+            **ips["saa"][1],
+            "class": "us_treasury",
+            "target": "0.15",
+            "range": ["0.10", "0.25"],
+            "corridor": "0.05",
+        },
+        {**ips["saa"][2], "class": "cash", "target": "0.30", "range": ["0.20", "0.33"], "corridor": "0.03"},
+    ]
+    ips["benchmark"]["name"] = "Example cap-weighted five, quarterly"
+    ips["risk"]["limits"] += [
+        {"measure": "volatility", "view": "ex_post", "tool": "pert", "annualized": True, "months": 36,
+         "value": "0.02", "action": "Review"},
+        {"measure": "tracking_error", "view": "ex_post", "tool": "pert", "annualized": True, "months": 36,
+         "value": "0.05", "action": "Review"},
+    ]  # fmt: skip
+    path = tmp_path / "fitted-ips.json"
+    path.write_text(json.dumps(ips), encoding="utf-8")
+    return path
+
+
+def _build_ips(run: Path, tmp_path: Path, ips: Path) -> tuple[int, dict, str]:
+    out_json, out_md = tmp_path / "report.json", tmp_path / "report.md"
+    code = pr.main(
+        ["build", "--in", str(run), "--json", str(out_json), "--markdown", str(out_md), "--ips", str(ips)]
+    )
+    return code, json.loads(out_json.read_text(encoding="utf-8")), out_md.read_text(encoding="utf-8")
+
+
+def test_without_an_ips_section_12_says_so_and_the_summary_holds_null(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    assert s["ips"] is None
+    assert "## 12. Against the investment policy statement\n\nNot presented: no IPS was given" in md
+    assert "## 16. Disclaimer" in md
+
+
+def test_the_benchmark_and_allocation_are_set_against_the_ips(run_bm, tmp_path):
+    code, s, md = _build_ips(run_bm, tmp_path, _ips_for_sample_port(tmp_path))
+    assert code == 0
+    v = s["ips"]
+    assert v["schema"] == "ips/1.0" and v["version"] == "1.0.0" and len(v["sha256"]) == 64
+    assert v["benchmark"] == {
+        "ips": "Example cap-weighted five, quarterly",
+        "assigned": "Example cap-weighted five, quarterly",
+        "result": "Same",
+    }
+    rows = {r["class"]: r for r in v["allocation"]["rows"]}
+    # pert's weights and the .port's stored policy, beside the IPS's: compared, never recomputed.
+    assert rows["us_equity"]["weight"] == "0.5524895273043306783875117544130037"
+    assert rows["us_equity"]["weight_in_range"] == "Inside" and rows["us_equity"]["target"] == "The SAA"
+    assert rows["cash"]["weight_in_range"] == "Outside"  # 38.67% against a range to 33%
+    assert rows["cash"]["target"] == "Outside the range"  # the .port stores 35% against an IPS of 30%
+    assert rows["cash"]["band_is_corridor"] is True
+    assert rows["us_treasury"]["target"] == "A tilt inside the range"  # 10% stored, 15% SAA
+    t23 = md[md.index("**T-23") : md.index("**T-24")]
+    assert "| us_treasury | 15.00% | 10.00% to 25.00% |" in t23
+
+
+def test_ex_post_limits_use_perts_figures_and_ex_ante_ones_are_left_to_po_and_risky(run_bm, tmp_path):
+    _, s, md = _build_ips(run_bm, tmp_path, _ips_for_sample_port(tmp_path))
+    rows = {(r["measure"], r["view"]): r for r in s["ips"]["limits"]["rows"]}
+    vol = rows[("volatility", "ex_post")]
+    assert vol["value"] == "0.02364217614539573308205497883498307" and vol["result"] == "Breaches"
+    te = rows[("tracking_error", "ex_post")]
+    assert te["value"] == "0.03749299287977592284233348280382805" and te["result"] == "Within"
+    dd = rows[("max_drawdown", "ex_post")]
+    assert dd["value"] == "-0.1235638707839162210800664742262923" and dd["result"] == "Within"
+    assert rows[("volatility", "ex_ante")]["result"] == "Not measured here"
+    assert "ex ante: measured on the book by po" in rows[("volatility", "ex_ante")]["reason"]
+    assert "**T-24" in md
+
+
+def test_returns_earned_are_set_beside_the_required_return_only_when_annualized(run_bm, tmp_path):
+    _, s, md = _build_ips(run_bm, tmp_path, _ips_for_sample_port(tmp_path))
+    ret = s["ips"]["return"]
+    assert ret["required"] == "0.0612" and ret["comparable"] is True
+    assert [r["period"] for r in ret["rows"]] == ["3 years", "Since inception"]
+    assert [r["relation"] for r in ret["rows"]] == ["Above", "Above"]
+    assert "not a test of the IPS" in md
+    # A real required return is not set beside pert's nominal one.
+    ips = json.loads(_ips_for_sample_port(tmp_path).read_text(encoding="utf-8"))
+    ips["return_objective"]["basis"]["real"] = True
+    real = tmp_path / "real.json"
+    real.write_text(json.dumps(ips), encoding="utf-8")
+    (tmp_path / "r").mkdir()
+    _, s, md = _build_ips(run_bm, tmp_path / "r", real)
+    assert s["ips"]["return"]["comparable"] is False
+    assert "Not compared: the IPS's required return is real" in md
+
+
+def test_the_unfitted_sample_ips_shows_what_does_not_match(run_bm, tmp_path):
+    path = tmp_path / "ips.json"
+    path.write_text(json.dumps(_sample_ips(tmp_path)), encoding="utf-8")
+    _, s, _ = _build_ips(run_bm, tmp_path, path)
+    v = s["ips"]
+    assert v["benchmark"]["result"] == "Differs"
+    rows = {r["class"]: r for r in v["allocation"]["rows"]}
+    assert rows["us_bonds"]["weight_in_range"] == "Not measured"
+    assert rows["us_bonds"]["target"] == "Not in the .port's policy"
+    assert v["allocation"]["classes_not_in_ips"] == ["us_treasury"]
+    warn = {c["check"]: c for c in s["checks"]}
+    assert warn["IPS approved"]["status"] == "warn"
+
+
+def test_an_ips_of_another_major_or_not_an_ips_is_refused(run_bm, tmp_path, capsys):
+    ips = _sample_ips(tmp_path)
+    for doc, words in (
+        ({**ips, "schema": "ips/2.0"}, "not ips/1.x"),
+        ({"schema": "ips/1.0"}, "not a whole IPS"),
+    ):
+        path = tmp_path / "bad.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        out = tmp_path / "x.json"
+        assert pr.main(["build", "--in", str(run_bm), "--json", str(out), "--ips", str(path)]) == 2
+        assert words in capsys.readouterr().err

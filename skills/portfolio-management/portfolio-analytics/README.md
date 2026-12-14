@@ -6,7 +6,7 @@ A standardized performance report for a portfolio kept in [portable](https://git
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-performance-report/1.1` (R.4) |
+| **Report schema** | `portfolio-performance-report/1.2` (R.4) |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later |
 | **License** | MIT |
 
@@ -35,9 +35,11 @@ The skill acts as a portfolio analyst who holds the CFA charter. Its first task,
 
 After-tax returns, before and after liquidation, are reported for both levels as supplemental information.
 
+**Against your IPS.** If you keep your investment policy statement with the `investment-policy` skill, the report sets the total portfolio against it (§12): the benchmark it names against the one assigned, each class's weight and stored target against the SAA's tactical range and corridor, the ex-post risk limits against pert's figures, and the returns earned beside the required return. Each is a comparison, and the required return is never linked to a past return (M.11).
+
 Charts sit beside the tables: growth of 100, trailing and fiscal-year returns against the benchmark, monthly returns, drawdown and allocation for the portfolio, and growth and drawdown for each account. portable's `pert chart` draws every one as an SVG file; the skill checks each against its table and embeds it unchanged, and never draws one itself (R.8).
 
-**portable computes every number.** Its `pert` command measures performance with methodology modelled on the 2020 GIPS standards. The skill chooses the figures, lays them out the same way every time, checks them, and writes commentary that cites them. It computes nothing itself beyond four small derivations, such as the investment result: ending value less beginning value less net contributions (M.6).
+**portable computes every number.** Its `pert` command measures performance with methodology modelled on the 2020 GIPS standards. The skill chooses the figures, lays them out the same way every time, checks them, and writes commentary that cites them. It computes nothing itself beyond five small derivations, such as the investment result: ending value less beginning value less net contributions (M.6).
 
 Planned next: holdings and concentration (Task 2), and attribution once portable's `pert` has it (Task 3).
 
@@ -60,6 +62,7 @@ Prepare the performance report for ~/finance/household.port as of 2025-12-31.
 Quick performance check on household.port as of the last valuation.
 How did the Roth IRA do this year? Use household.port.
 Performance report for household.port as of 2025-09-30, risk figures net of fees.
+Performance report for household.port against our IPS (ips.json).
 ```
 
 It asks for the `.port` file and the report date if you don't give them, and offers the last valuation date. The defaults:
@@ -76,8 +79,8 @@ It asks for the `.port` file and the report date if you don't give them, and off
 
 | File | What it is |
 |---|---|
-| `report.md` | The report: 15 sections in a fixed order, with tables T-1 to T-21, figures F-1 to F-n and the analyst's commentary |
-| `report.json` | The JSON summary, `portfolio-performance-report/1.1`: every figure as pert's exact decimal string, every refusal, every check and every command |
+| `report.md` | The report: 16 sections in a fixed order, with tables T-1 to T-25, figures F-1 to F-n and the analyst's commentary |
+| `report.json` | The JSON summary, `portfolio-performance-report/1.2`: every figure as pert's exact decimal string, every refusal, every check and every command |
 | The collect folder | `manifest.json`, each `pt` and `pert` answer and the `charts/` folder `report.md` links to, so the report can be rebuilt and checked |
 
 An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
@@ -137,7 +140,7 @@ portfolio-analytics/
 ├── SKILL.md                           Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-portable-rules.md           Section P: portable's commands, JSON contract, refusal codes, standard
-│   ├── 03-report-method.md            Section M: which figure each table shows, and the derivations D1 to D4
+│   ├── 03-report-method.md            Section M: which figure each table shows, and the derivations D1 to D5
 │   └── 04-reporting-standard.md       Section R: template, tables, commentary, JSON summary, QA, disclaimer
 ├── scripts/
 │   └── performance_report.py          collect and build

@@ -4,15 +4,18 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ## 2026-12-14
 
+### Changed
+
+- `portfolio-optimization` 0.2.0 (see [its changelog](skills/portfolio-management/portfolio-optimization/CHANGELOG.md)): a plan may name the IPS kept with `investment-policy` as its `ips_file`. The IPS's elements, limits, parameters, holds and vehicles fill the plan; a plan that loosens a limit or contradicts a parameter is refused. Plan schema 1.1, report schema 1.1.
+- `portfolio-analytics` 0.4.0 (see [its changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): `build --ips` adds §12, the total portfolio against its IPS: the benchmark, allocation against the SAA's ranges and corridors, the ex-post risk limits and the returns earned beside the required return, each a comparison and none linked. Report schema 1.2; sections from 12 on are renumbered.
+- `investment-policy` 0.2.0 (see [its changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the file `derive` writes for `portfolio-optimization` is `optimization-ips/1.0`, with the IPS's elements and status. Task 3 moves to 0.3.0.
+- Roadmap: the `portfolio-management` proposal adds the IPS skill's tasks and dependencies, and its consumers are built.
+
 ### Added
 
 - `investment-policy` 0.1.0 in `portfolio-management` (see [its changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the investment policy statement, developed by interview to the CFA Program's framework and kept as an `ips/1.0` TOML file. It computes the required return, renders the IPS as Markdown, HTML and PDF, measures the SAA through a policy `.bmk` with `po frontier`, `risky vol` and `risky var`, and writes the script the owner runs to set the allocation policy and benchmark in their `.port` (portable 0.34.0 or later).
 - [ADR 0007](docs/adr/0007-investment-policy-skill.md), accepted: the IPS skill lives here, not in portable; no new portable CLI; the TOML file is the record and every figure but the required return is portable's.
 - `tests/test_investment_policy.py`, on a synthetic household IPS and real `po` and `risky` output for its policy benchmark (`tests/fixtures/portfolio_management/ips/`, with the script that regenerates it).
-
-### Changed
-
-- Roadmap: the `portfolio-management` proposal adds the IPS skill's tasks and dependencies.
 
 ## 2026-12-13
 

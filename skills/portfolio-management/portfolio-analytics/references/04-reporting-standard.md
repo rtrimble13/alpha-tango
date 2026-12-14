@@ -1,6 +1,6 @@
 # Portfolio analytics: Section R (reporting standard)
 
-Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbers (R.1 to R.8), table IDs (T-1 to T-21) and figure IDs (F-1 to F-n) are stable, so reports, reviews and changelogs can cite them.
+Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbers (R.1 to R.8), table IDs (T-1 to T-25) and figure IDs (F-1 to F-n) are stable, so reports, reviews and changelogs can cite them.
 
 ## Contents
 
@@ -16,7 +16,7 @@ Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbe
 Principles:
 
 - **Conclusion first**, then the evidence, then the method.
-- **Every figure is pert's**, or one of D1 to D4, and is traceable to a command in T-21.
+- **Every figure is pert's**, or one of D1 to D5, and is traceable to a command in T-21.
 - **The same sections and tables appear in every report**, so two reports, or two dates, can be compared side by side.
 - **The package reproduces the report:** the Markdown, the JSON summary and the collect folder.
 
@@ -40,13 +40,14 @@ Principles:
 ## 9. Accounts: change in value                           T-13
 ## 10. Accounts: risk                                     T-14, T-15, then each account's drawdown
 ## 11. Supplemental information                           T-16, T-17
-## 12. Data quality, refusals and checks                  T-18, T-19, T-20
-## 13. Methodology and disclosures   pert's notes, benchmark and risk-free disclosures, track records
-## 14. Command register                                   T-21
-## 15. Disclaimer                                         R.6
+## 12. Against the investment policy statement            T-22, T-23, T-24, T-25 (M.11)
+## 13. Data quality, refusals and checks                  T-18, T-19, T-20
+## 14. Methodology and disclosures   pert's notes, benchmark and risk-free disclosures, track records
+## 15. Command register                                   T-21
+## 16. Disclaimer                                         R.6
 ```
 
-A "quick" report keeps §1, §2, §7, §8 and §12, and says it is quick in its first line. The figures (R.8) sit beside the tables they draw, so a quick report keeps those in its sections.
+A "quick" report keeps §1, §2, §7, §8 and §13, and says it is quick in its first line. The figures (R.8) sit beside the tables they draw, so a quick report keeps those in its sections.
 
 ### R.2 Tables
 
@@ -73,6 +74,10 @@ A "quick" report keeps §1, §2, §7, §8 and §12, and says it is quick in its 
 | T-19 | Refusals: level, source, item, code, reason | every command |
 | T-20 | Checks: schemas, dates, disclaimers, valuation date, the accounts' sum (D3), each chart's file and figures against its table (R.8) | `build` |
 | T-21 | Command register: every command, its exit code and schema | `collect` |
+| T-22 | The IPS's benchmark against the one assigned (§12; only with `build --ips`) | The IPS, `pert periods` |
+| T-23 | Each SAA class: target, tactical range, corridor; the `.port`'s stored target and band; the weight, inside or outside the range | The IPS, `pert summary` |
+| T-24 | Each IPS risk limit: ex post against pert's three-year volatility, tracking error and the since-inception drawdown; ex ante named and left to `po` and `risky` | The IPS, `pert risk` |
+| T-25 | Each annualized time-weighted return beside the IPS's required return, above or below, when both are nominal and before tax | The IPS, `pert periods` |
 
 An empty cell is `—`, and its row says why: in the table's note column, or in T-19.
 
@@ -99,7 +104,7 @@ Rules:
 
 ### R.4 The JSON summary
 
-`build --json` writes `portfolio-performance-report/1.1`:
+`build --json` writes `portfolio-performance-report/1.2`:
 
 | Key | Holds |
 |---|---|
@@ -109,20 +114,22 @@ Rules:
 | `gross_equals_net_of_external_costs_only` | D4 |
 | `total_portfolio` | `periods`, `fiscal_years` (each with every basis, the headline return, benchmark and active; `benchmark.default` is `whole` or `part` where Cash (0%) stood beside the period), `change_in_value`, `risk` (each row's figures with a refusal per figure, `annualized_return` beside Calmar, the relative figures with `benchmark_m_squared` and the benchmark's up, down and flat months, pert's `risk_adjusted` definitions, `benchmark_default`, and `since_inception` drawdowns with peak, trough and recovery), `allocation`, `valuation`, `supplemental_net_of_all_costs`, `after_tax`, `disclosures`, `notes`, `benchmark_disclosures`, `track_records`, `refusals`, `charts` (R.8) |
 | `accounts` | Per account: id, name, type, custodian, status, ending value, share of total (D2), and the same keys as the portfolio, without relative figures |
+| `ips` | Null without `build --ips`; else the IPS file's name and SHA-256, the IPS file's own, its schema, version, status, effective date and next review, and `benchmark`, `allocation`, `limits` and `return`: T-22 to T-25 |
 | `refusals`, `checks`, `commands` | T-19, T-20, T-21 |
 | `disclaimer` | pert's, verbatim |
 
 Every value is pert's exact string, or a D1 or D2 result, or a field the script states. Rates are decimals (`"0.0185"`), never percentages.
 
-`charts` (new in 1.1) is null when no chart was collected, or `{refusal, charts}`: each chart's `kind`, `title`, `path` (relative to the collect folder; null when it is not embedded), pert's `sha256` and its `refusal`. Nothing in 1.0 changed.
+`ips` is new in 1.2, and §12 with it; sections 12 to 15 of 1.1 are now 13 to 16. `charts` (new in 1.1) is null when no chart was collected, or `{refusal, charts}`: each chart's `kind`, `title`, `path` (relative to the collect folder; null when it is not embedded), pert's `sha256` and its `refusal`. Nothing in 1.0 changed.
 
 ### R.5 QA checklist
 
 Complete before delivering:
 
 - [ ] Every command ran as of the report date, and the report date is not later than the last valuation (T-20).
-- [ ] `build` passed its checks. Each warning is explained in §12.
-- [ ] No figure in the report or the commentary is absent from pert's answers, other than D1 to D4.
+- [ ] `build` passed its checks. Each warning is explained in §13.
+- [ ] With an IPS, §12 compares and never links: no difference is computed, and the required return is never presented as a return the portfolio should have earned.
+- [ ] No figure in the report or the commentary is absent from pert's answers, other than D1 to D5.
 - [ ] Every return carries its basis and period. None under a year is annualized, and "ann." appears only for periods longer than a year.
 - [ ] The money-weighted return appears only beside the time-weighted return over the same days.
 - [ ] No account is set beside a benchmark. No account return is combined into the portfolio's.
@@ -138,7 +145,7 @@ Complete before delivering:
 
 ### R.6 Disclaimer
 
-§15 reproduces, verbatim and in this order:
+§16 reproduces, verbatim and in this order:
 
 1. pert's disclaimer, from the envelope's `disclaimer` field (portable `docs/gips-standard.md` §9.3);
 2. pert's tax disclaimer, from `pert after-tax`, where after-tax returns are reported;

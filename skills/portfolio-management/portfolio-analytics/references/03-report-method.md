@@ -9,11 +9,12 @@ Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Which of pert
 - [M.3 Fee bases](#m3-fee-bases)
 - [M.4 Relative performance, the total portfolio's](#m4-relative-performance-the-total-portfolios)
 - [M.5 Change in value](#m5-change-in-value)
-- [M.6 The permitted derivations, D1 to D4](#m6-the-permitted-derivations-d1-to-d4)
+- [M.6 The permitted derivations, D1 to D5](#m6-the-permitted-derivations-d1-to-d5)
 - [M.7 Accounts](#m7-accounts)
 - [M.8 Risk](#m8-risk)
 - [M.9 Supplemental information](#m9-supplemental-information)
 - [M.10 What the report does not contain](#m10-what-the-report-does-not-contain)
+- [M.11 Against the IPS](#m11-against-the-ips)
 
 ### M.1 The report date and the periods
 
@@ -59,7 +60,7 @@ pert measures every return at four bases (portable's PORT-GIPS-D01):
 
 ### M.4 Relative performance, the total portfolio's
 
-- **The benchmark** is the portfolio's, as pert sets it beside each period, labelled with its name. It may be a chain of segments: "Cash (0%) then Example index" when one was assigned partway through. pert's benchmark disclosures describe each segment and each change (PORT-GIPS-G02, G04). The report carries them in §13.
+- **The benchmark** is the portfolio's, as pert sets it beside each period, labelled with its name. It may be a chain of segments: "Cash (0%) then Example index" when one was assigned partway through. pert's benchmark disclosures describe each segment and each change (PORT-GIPS-G02, G04). The report carries them in §14.
 - **Active return** is pert's: the portfolio's return less the benchmark's, arithmetic, at the same basis. Annualized, it is the difference of the two annualized returns. The report never computes it.
 - **Relative risk** (T-7: tracking error, information ratio, up and down capture, beta, Jensen's alpha, the Treynor ratio and M²) is pert's (portable ADR 0054, 0065). It is given only when a benchmark, not Cash (0%), stands beside every one of the 36 months; otherwise the cell is empty with `PT-E-RISK-BENCHMARK-DEFAULT`. pert refuses a figure for its own reasons too: no down capture when the benchmark fell in none of the months (`PT-E-RISK-NO-DOWN-MONTHS`), no beta when the benchmark's excess return never varies (`PT-E-RISK-BETA-UNDEFINED`), no Treynor ratio at a beta of zero or below (`PT-E-RISK-TREYNOR-UNDEFINED`). The JSON summary keeps the benchmark's up, down and flat months beside the capture ratios.
 - **Figures over Cash (0%) are marked.** A benchmark figure, and the active return beside it, is marked `†` where pert set some or all of its days beside Cash (0%), with a legend under the table (R.2). The mark is read from pert, never inferred from dates:
@@ -80,7 +81,7 @@ pert measures every return at four bases (portable's PORT-GIPS-D01):
 
 **Why the two returns differ.** The money-weighted return weights each day by the money invested then, so it reflects when deposits and withdrawals were made: it is the owner's own result. The time-weighted return removes that timing and measures the investments. Neither replaces the other.
 
-### M.6 The permitted derivations, D1 to D4
+### M.6 The permitted derivations, D1 to D5
 
 The script's only arithmetic on pert's figures. Each is exact (`Decimal`, 34 digits, half-even, as portable computes), and no other derivation is allowed.
 
@@ -90,6 +91,7 @@ The script's only arithmetic on pert's figures. Each is exact (`Decimal`, 34 dig
 | D2 | An account's share of the total = the account's ending value ÷ the portfolio's, on the report date | T-10 |
 | D3 | The accounts' ending values summed against the portfolio's. A **check** (T-20), never a reported figure; only when every account is in the report | T-20 |
 | D4 | Gross of fees compared with net of external costs only, to share one column when they are equal in every row. A presentation choice, not a figure | T-4 |
+| D5 | A figure of pert's, or the `.port`'s stored target and band, compared with the IPS's bound, range, target, corridor, benchmark name or required return: Within or Breaches, Inside or Outside, Same or Differs, Above or Below. A comparison, never a difference or a new figure | T-22 to T-25 |
 
 Formatting is not a derivation. Returns render as pert renders them: a percentage to two places, or basis points to one place under 1%. Money renders to two places, ratios to two places. Rounding is half-even, at presentation only.
 
@@ -103,7 +105,7 @@ Formatting is not a derivation. Returns render as pert renders them: a percentag
 
 ### M.8 Risk
 
-pert's definitions, repeated in its notes, which the report carries in §13:
+pert's definitions, repeated in its notes, which the report carries in §14:
 
 - **Standard deviation:** the sample deviation of 36 consecutive calendar-month time-weighted returns, annualized by √12. A month counts only if it is whole and measured. The first month of a record is partial and never counts.
 - **Sharpe ratio:** √12 × the mean monthly return in excess of the named risk-free rate, over the sample deviation of those excess returns, from the same 36 months. The risk-free rate is named, with its source (PORT-GIPS-F05).
@@ -133,3 +135,14 @@ pert's definitions, repeated in its notes, which the report carries in §13:
 - **No risk statistic pert does not compute:** no volatility over a window other than pert's 36 months (12 or 60 months, or since inception), which portable ADR 0065 deferred, and no other ratio (Omega, Sterling, Ulcer index). The skill never computes one itself (rule 1).
 - **No holdings tables.** Holdings and concentration are Task 2, planned.
 - **No forecast, target or recommendation.**
+
+### M.11 Against the IPS
+
+With `build --ips`, §12 sets the total portfolio against the IPS the owner keeps with `investment-policy` (its `ips.json`, any `ips/1.x`; another major is refused). Accounts are not set against it: the IPS is portfolio-level.
+
+- **T-22, the benchmark.** The IPS's benchmark name against the one pert set beside the latest days. Cash (0%) is "Differs: no benchmark is assigned".
+- **T-23, allocation.** For each SAA class: the IPS's target, tactical range and corridor; the `.port`'s stored target and band and the class's weight, from `pert summary`. The weight is inside or outside the range; the stored target is the SAA, a tilt inside the range, or outside it; the stored band is the corridor or not. A class the IPS names that the `.port` does not hold is "Not measured"; a class held that the IPS does not name is listed.
+- **T-24, risk limits.** Ex-post limits measured by `pert`: the three-year volatility and tracking error from the latest 36-month row ending on the report date, and the since-inception maximum drawdown by its depth, when the IPS's frequency matches pert's. Within or Breaches, with pert's refusal as the note where it measured nothing. Ex-ante limits are named and left to `po` and `risky`.
+- **T-25, returns earned.** Each annualized time-weighted return, net of fees (gross where the IPS's requirement is gross), set beside the IPS's required return, Above or Below. Only when the requirement is nominal and before tax, as pert's returns are; otherwise "Not compared". No period under a year appears. The requirement looks forward and the return looks back: the two are never linked, and the report says the comparison is not a test of the IPS.
+
+A draft IPS, or one not yet in force on the report date, is warned in T-20.
