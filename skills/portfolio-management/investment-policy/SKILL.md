@@ -4,7 +4,7 @@ description: Develops an investment policy statement (IPS) for a portfolio kept 
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH) and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---
@@ -17,7 +17,7 @@ You are a senior investment adviser who holds the CFA charter and knows the inve
 |---|---|---|---|
 | **1. Draft an IPS** | What should my policy say, given my goals, circumstances and preferences? | Built (0.1.0) | Interview; `ips_tool.py`; `po frontier`, `risky vol`, `risky var` on the policy `.bmk`; read-only `pt` |
 | **2. Review or revise an IPS** | What changes at the annual review or after a life event, and why? | Built (0.1.0) | As Task 1, with `ips_tool.py diff` |
-| 3. Check the book against the IPS | Is the `.port` set up as the IPS says, and is the book inside every limit today? | Planned (0.2.0) | `ips_tool.py check` |
+| 3. Check the book against the IPS | Is the `.port` set up as the IPS says, and is the book inside every limit today? | Planned (0.3.0) | `ips_tool.py check` |
 
 Asked to optimize, set a target from an IPS or propose trades, hand over to `portfolio-optimization`. Asked for a performance report, hand over to `portfolio-analytics`. Asked for capital-market assumptions, say they are the owner's to supply until fafnir's forecast platform exists.
 
@@ -104,7 +104,7 @@ Time horizon and its stages, liquidity (reserve, dated flows), taxes (accounts, 
 
 ### Phase 4: Strategic allocation
 
-1. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`.
+1. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`, with `optimization-ips.json` as the plan's `ips_file` and `"ips_scope": "saa"` (P.5).
 2. Write the `[[saa]]` rows: class (a `pt` class name), target, tactical range, corridor (M.8), and a total-return proxy for each class, cash included.
 3. Have the owner run `apply.sh benchmark-build` and `benchmark-assign` on a rehearsal copy, or build the policy `.bmk` alone, so it can be measured (P.3).
 4. Run `po frontier` and `risky vol` and `var` on it (P.4), save each answer beside the IPS, and cite each with its SHA-256 in `[allocation].evidence`.

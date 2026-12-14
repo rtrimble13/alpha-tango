@@ -32,7 +32,7 @@ The skill acts as an adviser who holds the CFA charter. It interviews you, propo
 |---|---|
 | **1. Draft an IPS** | The full IPS: your circumstances and goals; the return objective, with the required return computed from your goals and flows; the risk objective, ability against willingness, and limits each stated in the convention of the portable tool that measures it; the five constraints; investment guidelines; the strategic asset allocation with tactical ranges and rebalancing corridors; the policy benchmark; rebalancing; and monitoring |
 | **2. Review or revise an IPS** | A new version, with every change from the last one listed |
-| 3. Check the book against the IPS | Planned for 0.2.0 |
+| 3. Check the book against the IPS | Planned for 0.3.0 |
 
 **The IPS is one file, `ips.toml`.** The Markdown, HTML and PDF are rendered from it, never edited by hand. `ips.json` is the same content for other skills to read.
 

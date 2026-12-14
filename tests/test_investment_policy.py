@@ -323,6 +323,16 @@ def test_derive_writes_pos_constraints_and_the_owners_commands(tmp_path):
     # A geometric requirement is never handed over as a limit on po's arithmetic figure.
     assert "min_expected_return" not in limits["limits"]
     assert limits["limits"]["max_volatility"] == "0.12"
+    # What portfolio-optimization 0.2.0 reads as its plan's ips_file.
+    assert limits["format"] == "optimization-ips/1.0"
+    assert limits["ips"]["status"] == "draft" and limits["ips"]["effective_from"] == "2026-01-01"
+    assert set(limits["elements"]) == {
+        "return_objective", "risk_tolerance", "time_horizon", "liquidity", "taxes",
+        "legal_regulatory", "unique_circumstances",
+    }  # fmt: skip
+    assert limits["elements"]["risk_tolerance"].startswith("Ability above average, willingness average")
+    assert limits["exclusions"] == ["TBCO"] and limits["hold"] == ["LGCY"]
+    assert limits["expected_returns"]["basis"]["compounding"] == "arithmetic"
     script = (tmp_path / "apply.sh").read_text(encoding="utf-8")
     assert "pt allocation target set us_equity=0.60:0.05 us_bonds=0.35:0.05 cash=0.05:0.03" in script
     assert "bmk reconstitute EQTF=0.60 BNDF=0.35 BILF=0.05" in script

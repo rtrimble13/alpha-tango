@@ -18,7 +18,7 @@ Neither repository has an IPS format. What exists:
 
 ## Decision
 
-1. **A skill, `investment-policy`, in the `portfolio-management` domain.** Its tasks are drafting an IPS (Task 1), revising one at a review or after a life event (Task 2), both in 0.1.0, and checking the `.port` and the book against an IPS (Task 3), planned for 0.2.0. It is an analyst skill: a CFA charterholder who drafts and reasons, while the owner decides. Each element the skill proposes is marked as proposed until the owner accepts it.
+1. **A skill, `investment-policy`, in the `portfolio-management` domain.** Its tasks are drafting an IPS (Task 1), revising one at a review or after a life event (Task 2), both in 0.1.0, and checking the `.port` and the book against an IPS (Task 3), planned for a later minor version. It is an analyst skill: a CFA charterholder who drafts and reasons, while the owner decides. Each element the skill proposes is marked as proposed until the owner accepts it.
 
 2. **The IPS is one TOML file, `ips.toml`, schema `ips/1.0`, and it is the source of truth.** The Markdown, HTML and PDF documents are renderings of it. A JSON Schema in the skill's `assets/` describes it, and `ips_tool.py validate` writes `ips.json`, a canonical copy with every number as a string and the TOML file's SHA-256, for other skills to read and pin. TOML because the owner edits it by hand, comments carry the reasons, numbers parse as `Decimal`, and `po`'s constraints file is TOML already.
 
@@ -41,7 +41,7 @@ Neither repository has an IPS format. What exists:
 ## Consequences
 
 - An IPS is reproducible from one file, and every downstream run can say which IPS version it read.
-- The `.port` and the IPS can disagree if the owner does not run the commands `derive` writes. Task 3 (0.2.0) reports such a disagreement; until then the skill reminds the owner at delivery.
+- The `.port` and the IPS can disagree if the owner does not run the commands `derive` writes. Task 3 reports such a disagreement; until then the skill reminds the owner at delivery.
 - The skill depends on portable 0.34.0 or later for the SAA's figures (`po frontier`, `risky vol`, `risky var` on a custom `.bmk`), and on Python 3.11 or later, for `tomllib`. Without portable it can draft, validate and render an IPS, and says which figures are missing.
 - Capital-market assumptions come from a cited, dated file the owner supplies, until fafnir's forecast platform and the `capital-market-assumptions` skill exist (ADR 0004).
 - The schema is owned by a skill. A change to it is a version of this skill, and a new major is a change for every consumer.
