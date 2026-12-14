@@ -1,0 +1,134 @@
+# Investment policy: Section M (IPS method)
+
+Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each element of the IPS is set, the one figure the script computes, the conventions every limit is held to, and the rules `ips_tool.py validate` enforces. Section I gathers the facts; this section is the judgement.
+
+## Contents
+
+- [M.1 The IPS's parts](#m1-the-ipss-parts)
+- [M.2 The return objective](#m2-the-return-objective)
+- [M.3 D1: the required return](#m3-d1-the-required-return)
+- [M.4 The risk objective](#m4-the-risk-objective)
+- [M.5 Risk limits and their conventions](#m5-risk-limits-and-their-conventions)
+- [M.6 Constraints and guidelines](#m6-constraints-and-guidelines)
+- [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
+- [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
+- [M.9 The rules V1 to V20](#m9-the-rules-v1-to-v20)
+- [M.10 The derivations D1 to D3](#m10-the-derivations-d1-to-d3)
+
+### M.1 The IPS's parts
+
+The CFA Program's IPS, as `ips/1.0` holds it: scope and governance (`[document]`), the investor (`[investor]`, `[[goals]]`), the objectives (`[return_objective]`, `[risk]`), the constraints (`[constraints]`), the guidelines (`[guidelines]`), the strategic allocation (`[[saa]]`, `[allocation]`), the benchmark (`[benchmark]`), rebalancing (`[rebalancing]`), monitoring (`[monitoring]`), and the owner's preferences for the optimizer (`[implementation]`, optional). `[provenance]` records who decided each section, and when.
+
+### M.2 The return objective
+
+- **Required return**: what the needs require. Computed by D1 (M.3), never estimated. **Desired return**: what the owner would like; stated, not computed. The IPS states both and any gap.
+- **Basis**, stated three ways and never left implicit: real or nominal; before or after tax; net or gross of fees. The required return is geometric (a compound growth rate).
+- portable's returns are nominal and, by default, net of fees for performance. A required return meant to be set beside them is nominal and net of fees.
+- A required return above what the SAA can be expected to earn (M.7) is a finding for the owner: the goals, the savings, the horizon or the risk change. Never lower the requirement to fit.
+
+### M.3 D1: the required return
+
+`ips_tool.py required-return` computes it in `Decimal` at 34 digits. The basis decides which steps apply; each input a step needs is required (no default of zero):
+
+| Step | Applies when | Formula |
+|---|---|---|
+| Base rate, spending method | `method = "spending_rate"` | s = S / V: annual spending over portfolio value |
+| Base rate, goals method | `method = "goals"` | the one rate r at which V + Σ PV(inflows) = Σ PV(goals), dated from `as_of` by Actual/365; real goals inflated to nominal at `inflation` when the requirement is nominal |
+| Before tax | `after_tax = false` | r / (1 − t), at `tax_rate` |
+| Nominal | `real = false`, spending method | (1 + r)(1 + inflation) − 1 |
+| Gross of fees | `net_of_fees = false` | (1 + r)(1 + costs) − 1 |
+
+The goals method solves by bisection on [−50%, 100%] to 1e-12 and refuses when no rate in that range funds the goals, or when the surplus changes sign more than once on a 301-point grid (more than one rate). Its result is rounded half-even to four places and copied into `required`; `validate` recomputes it (V9). The spending method is the curriculum's level-draw approximation; use the goals method for dated needs.
+
+### M.4 The risk objective
+
+- **Ability** (capacity) from the rubric in I.5; **willingness** from the answers in I.6.
+- **The lower governs.** Where willingness exceeds ability, the IPS follows ability, and the owner is told why. Where ability exceeds willingness, the IPS follows willingness, and the gap is recorded for review: education may narrow it, but the IPS never assumes it will (V7).
+- Overall tolerance is one of below average, average, above average, and is then **quantified** as limits (M.5). A word alone sets no limit.
+
+### M.5 Risk limits and their conventions
+
+Every limit is one of these, stated with the fields shown, in the tool's own convention. Anything else is refused (V8), because a limit compared with a figure measured differently is a silently wrong comparison.
+
+| Measure | View | Tool | Must state | Convention |
+|---|---|---|---|---|
+| `volatility` | ex ante | `po` | `annualized = true` | Annualized, from `po`'s covariance (Ledoit-Wolf over 60 months unless stated) |
+| `volatility` | ex ante | `risky` | `annualized = true` | Annualized, `risky vol` |
+| `volatility` | ex post | `pert` | `annualized = true`, `months = 36` | The three-year standard deviation of 36 monthly returns (PORT-GIPS-F01) |
+| `cvar` | ex ante | `po` | `horizon = "1M"`, `confidence` | Monthly, at one confidence, over the run's scenarios; never annualized |
+| `cvar`, `var` | ex ante | `risky` | `horizon` (`1D` or `1M`), `confidence`, `periods` | Historical, one period of the frequency over a window of `periods`; never scaled by time |
+| `max_drawdown` | ex post | `pert` | `frequency` | Peak to trough from `pert risk` |
+| `tracking_error` | ex ante | `po` | `annualized = true` | Against the policy benchmark, `po`'s `[tracking_error]` |
+| `tracking_error` | ex post | `pert` | `annualized = true`, `months = 36` | `pert risk`'s 36 months against the assigned benchmark |
+
+Each limit states exactly one of `value` (a fraction) or `amount` (dollars, only for `risky`'s VaR and CVaR on a `.port`), and an `action` on breach. Ex-ante limits are tested on the SAA (T-12) and later on the book (Task 3); ex-post limits are monitored on the portfolio's own record.
+
+Choosing values: start from the willingness answers (a stated worst-year loss is close to a high-confidence one-year loss), translate to the measure, and show the owner what the SAA's own figure is before they settle it.
+
+### M.6 Constraints and guidelines
+
+- **Time horizon**: one stage or several, each dated; a multi-stage horizon may justify a glide path, which is a future IPS version, never a silent drift.
+- **Liquidity**: a reserve in dollars and known dated flows. A reserve held as cash inside the portfolio belongs in the cash class's target.
+- **Taxes**: account types and location preferences (bonds and high-turnover holdings in tax-deferred accounts first, the highest expected return in tax-exempt ones). These guide `po rebalance --location-years`; the IPS stays portfolio-level (no per-account SAA).
+- **Unique circumstances**: exclusions become `max_by_asset = 0` for `po`; positions held as they are become `--hold`.
+- **Guidelines**: permitted classes (every SAA class, V5), prohibited practices, the largest single security, sector caps, approved vehicles per class.
+
+### M.7 The strategic asset allocation
+
+Approaches, as the curriculum names them, and when each fits:
+
+| Approach | Fits | How here |
+|---|---|---|
+| Owner-stated | An owner with a considered mix; a revision that keeps the mix | `method = "owner_stated"`; tested by T-12 |
+| Mean-variance and its variants (Black-Litterman, robust, resampled) | Credible CMAs, or views on a market prior | Hand over to `portfolio-optimization` Task 1 at class level with `constraints-saa.toml`; cite its `po` run (V16) |
+| Risk-based (minimum variance, risk parity, HRP) | No credible expected returns | As above |
+| Goals-based | Distinct goals with different horizons and priorities | Sub-portfolios per goal combined into one SAA, stated by the owner; `method = "goals_based"` |
+| Liability-relative | A defined liability stream | `method = "liability_relative"`; the liability's proxy is part of the rationale |
+
+Expected returns given to `po` are **arithmetic** annual means (mean-variance needs them; `compounding = "arithmetic"` in `[implementation]`). The required return is geometric. T-12 compares them through D3; the IPS states that it is an approximation.
+
+When T-12 shows the SAA **falls short** of the required return or **breaches** a limit, put the trade-off to the owner: more risk (within ability), a lower requirement (goals, savings, horizon), or accept the shortfall knowingly. Record the decision in the rationale.
+
+### M.8 Tactical ranges, corridors, benchmark and rebalancing
+
+- **Tactical range** per class: the band within which the owner may tilt. A tilt is an effective-dated `pt allocation target set` inside it (P.2), never a change to the SAA. Narrow ranges suit an owner who does not intend to time markets.
+- **Corridor** per class: the rebalancing band, absolute percentage points, written to `pt` as the class's band. It must sit inside the range (V4). Wider for a class with higher transaction costs, for one that is highly correlated with the rest, and in taxable accounts; narrower for a more volatile class and for an owner with lower risk tolerance. Relative or "5/25" corridors are converted to absolute here and the conversion stated.
+- **Rebalancing method**: calendar, corridor, or a calendar review with corridor triggers (the usual proposal: quarterly review). Rebalance back to target, to the corridor's edge, or halfway: to the edge costs least, to target removes the drift; halfway is a common middle. Use contributions and withdrawals first, and rebalance tax-aware.
+- **Policy benchmark**: the SAA's proxies at its weights, total return (V11), rebalanced as stated. Check the SAMURAI criteria: specified in advance, appropriate, measurable, unambiguous, reflective of current investment opinions, accountable, investable. A criterion not met is disclosed.
+
+### M.9 The rules V1 to V20
+
+`validate` refuses a file that breaks any of these, naming the rule and the element. The structure is checked first: every required key, every value's type, and **no unknown key** (a misspelt key would drop a limit without a word).
+
+| Rule | What it requires |
+|---|---|
+| V1 | SAA classes are unique, and `cash` has a row |
+| V2 | SAA targets sum to exactly 1 |
+| V3 | Each target sits inside its tactical range |
+| V4 | Each target ± corridor sits inside the range |
+| V5 | Every SAA class is permitted; every vehicle names an SAA class |
+| V6 | No proxy is an excluded security |
+| V7 | `overall` is the lower of ability and willingness; a gap has a `gap_note` |
+| V8 | Every limit is a measurement in M.5's table, with its fields, and one of value or amount |
+| V9 | `required` equals D1's figure, rounded to four places |
+| V10 | A yearly goal or flow has an end after its start; a one-time one has none |
+| V11 | The benchmark is total return |
+| V12 | The next review is after the effective date |
+| V13 | Every section has its provenance; a final IPS is approved and holds only the owner's decisions |
+| V14 | No compliance claim anywhere |
+| V15 | Each evidence and CMA file is present and has the SHA-256 recorded |
+| V16 | An optimized SAA cites the `po` run that chose it |
+| V17 | A single-security cap is above zero |
+| V18 | No position is both held and excluded |
+| V19 | Known withdrawals and contributions fall on or after the effective date |
+| V20 | Supplied expected returns name their file |
+
+### M.10 The derivations D1 to D3
+
+The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
+
+| ID | Derivation | Used in |
+|---|---|---|
+| D1 | The required return (M.3) | T-2, T-3, V9 |
+| D2 | Each limit compared with the SAA's figure from the cited run, when the run measures it in the limit's convention; otherwise "not measured" | T-12 |
+| D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |

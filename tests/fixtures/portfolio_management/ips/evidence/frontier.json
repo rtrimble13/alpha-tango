@@ -1,0 +1,656 @@
+{
+  "$schema": "po-frontier-1.3.json",
+  "as_of": "2025-12-31",
+  "command": "frontier",
+  "data": {
+    "black_litterman": null,
+    "book": {
+      "added": [],
+      "as_of": "2025-12-31",
+      "name": "Sample household policy benchmark: 60/35/5, total return",
+      "source": "bmk",
+      "total_market_value": null
+    },
+    "columns": [
+      {
+        "header": "Point",
+        "key": "point",
+        "kind": "integer"
+      },
+      {
+        "header": "Expected return",
+        "key": "expected_return",
+        "kind": "rate"
+      },
+      {
+        "header": "Volatility",
+        "key": "volatility",
+        "kind": "rate"
+      },
+      {
+        "header": "CVaR (monthly)",
+        "key": "cvar",
+        "kind": "rate"
+      },
+      {
+        "header": "VaR (monthly)",
+        "key": "var",
+        "kind": "rate"
+      },
+      {
+        "header": "EQTF",
+        "key": "weight:EQTF",
+        "kind": "rate"
+      },
+      {
+        "header": "BNDF",
+        "key": "weight:BNDF",
+        "kind": "rate"
+      },
+      {
+        "header": "BILF",
+        "key": "weight:BILF",
+        "kind": "rate"
+      }
+    ],
+    "conditioning": {
+      "condition_number": "82.1",
+      "degenerate": false,
+      "rank": 3,
+      "risky_assets": 3
+    },
+    "constraints": [
+      {
+        "default": true,
+        "kind": "budget",
+        "name": "budget",
+        "parameters": {
+          "total": "1"
+        }
+      },
+      {
+        "default": true,
+        "kind": "box",
+        "name": "box",
+        "parameters": {
+          "default_lower": "0",
+          "default_upper": "none"
+        }
+      }
+    ],
+    "covariance": {
+      "annualized_by": "x12",
+      "coverage": [
+        {
+          "asset": "EQTF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        },
+        {
+          "asset": "BNDF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        },
+        {
+          "asset": "BILF",
+          "first_month": "2021-01-31",
+          "observations": 60,
+          "riskless": false
+        }
+      ],
+      "input_hash": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+      "is_default": true,
+      "method": "ledoit_wolf",
+      "months": [
+        "2021-01-31",
+        "2021-02-28",
+        "2021-03-31",
+        "2021-04-30",
+        "2021-05-31",
+        "2021-06-30",
+        "2021-07-31",
+        "2021-08-31",
+        "2021-09-30",
+        "2021-10-31",
+        "2021-11-30",
+        "2021-12-31",
+        "2022-01-31",
+        "2022-02-28",
+        "2022-03-31",
+        "2022-04-30",
+        "2022-05-31",
+        "2022-06-30",
+        "2022-07-31",
+        "2022-08-31",
+        "2022-09-30",
+        "2022-10-31",
+        "2022-11-30",
+        "2022-12-31",
+        "2023-01-31",
+        "2023-02-28",
+        "2023-03-31",
+        "2023-04-30",
+        "2023-05-31",
+        "2023-06-30",
+        "2023-07-31",
+        "2023-08-31",
+        "2023-09-30",
+        "2023-10-31",
+        "2023-11-30",
+        "2023-12-31",
+        "2024-01-31",
+        "2024-02-29",
+        "2024-03-31",
+        "2024-04-30",
+        "2024-05-31",
+        "2024-06-30",
+        "2024-07-31",
+        "2024-08-31",
+        "2024-09-30",
+        "2024-10-31",
+        "2024-11-30",
+        "2024-12-31",
+        "2025-01-31",
+        "2025-02-28",
+        "2025-03-31",
+        "2025-04-30",
+        "2025-05-31",
+        "2025-06-30",
+        "2025-07-31",
+        "2025-08-31",
+        "2025-09-30",
+        "2025-10-31",
+        "2025-11-30",
+        "2025-12-31"
+      ],
+      "observations": 60,
+      "parameters": {
+        "annualization": "12",
+        "arithmetic": "decimal",
+        "fewer_observations_than_assets": "false",
+        "frequency": "monthly",
+        "ragged": "none",
+        "shrinkage": "0.03387484828069419799443968977257398"
+      },
+      "short": [],
+      "source": "Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close"
+    },
+    "current": {
+      "expected_return": "0.06850",
+      "expected_return_source": "po frontier: the current allocation's expected return, ex ante",
+      "volatility": "0.1385109877785876505278561813596882"
+    },
+    "expected_returns": {
+      "input_hash": "6510b48caa18912cbb2b770a6ef9915be224bbfb646107602c970f3d7ea25bc4",
+      "method": "supplied",
+      "months": [],
+      "observations": 0,
+      "parameters": {},
+      "source": "file cma.csv, sha256 e912ca3263eb79a2b2a932d6f8413fce7cabaa4e4c6e6a051f73218a7891f6ba",
+      "values": [
+        {
+          "asset": "EQTF",
+          "value": "0.085"
+        },
+        {
+          "asset": "BNDF",
+          "value": "0.045"
+        },
+        {
+          "asset": "BILF",
+          "value": "0.035"
+        }
+      ]
+    },
+    "footnotes": [
+      "Theoretical, not based on assets held over any period: an optimizer's target, estimated ex ante from the stated history and methods (PORT-GIPS-J04, I11). Supplemental information, never linked to a track record.",
+      "Frontier: 5 points evenly spaced in expected return, from the constrained minimum-variance portfolio (3.70%) to the constrained maximum-return one (8.50%). Each is the least variance for at least its expected return, under the same constraints.",
+      "Covariance: ledoit_wolf (the default), shrinkage 0.03387484828069419799443968977257398, from 60 monthly total returns, 2021-01-31 to 2025-12-31, in Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close; annualized x12.",
+      "Expected returns: supplied, from file cma.csv, sha256 e912ca3263eb79a2b2a932d6f8413fce7cabaa4e4c6e6a051f73218a7891f6ba; annualized.",
+      "The book, ex ante: expected return 6.85%, volatility 13.85%.",
+      "Scenarios: block_bootstrap, 2000 monthly scenarios, drawn in runs of 3 consecutive months, seed 7, from 60 months 2021-01-31 to 2025-12-31 in Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close. CVaR and VaR at a confidence of 0.95: the tail is 100.00 scenarios. Monthly losses, positive a loss, never annualized.",
+      "Monthly CVaR / VaR, computed in Decimal from the weights: 6.20% / 5.83% for the book.",
+      "Constraints: budget (default), box (default). Active at one point or more: box, budget.",
+      "Solver: CLARABEL 0.11.1 through cvxpy 1.9.4; every point optimal, in 6 to 11 iterations; largest primal residual 1.1E-10, dual residual 3.7E-11, duality gap 9.2E-9; worst constraint violation 2.7E-10 (tolerance 1.0E-7). The maximum return was found optimal in 6 iterations.",
+      "Covariance of the 3 assets with variance: rank 3, condition number 82."
+    ],
+    "frontier": {
+      "highest_expected_return": "0.0849999994480",
+      "highest_worst_case_expected_return": null,
+      "lowest_expected_return": "0.0369911525780",
+      "lowest_worst_case_expected_return": null,
+      "maximum_return_solve": {
+        "dual_residual": "0.0000000041",
+        "duality_gap": "0.0000000016",
+        "feasibility_tolerance": "0.0000001",
+        "iterations": 6,
+        "max_violation": "0.0000000000000012",
+        "modeller": "cvxpy 1.9.4",
+        "options": {},
+        "primal_residual": "0.0000000011",
+        "solver": "CLARABEL",
+        "solver_version": "0.11.1",
+        "status": "optimal"
+      },
+      "points_requested": 5,
+      "single_point": false,
+      "spacing": "even_in_expected_return"
+    },
+    "hashes": {
+      "book": "c20e45c82a0c33cd6c7c946e11d7c0f847eb1c88a83678ffb9b3908e81650ec5",
+      "constraints": null,
+      "expected_returns": "6510b48caa18912cbb2b770a6ef9915be224bbfb646107602c970f3d7ea25bc4",
+      "history": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+      "parameters": "519707d5f08e6ac9bb6581d634176a228ce08d768299dbdc49c2b8d91035515b",
+      "prior": null,
+      "scenarios": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+      "views": null
+    },
+    "points": [
+      {
+        "active": [
+          "budget"
+        ],
+        "bands": [],
+        "diagnostics": {
+          "dual_residual": "0.000000000000000025",
+          "duality_gap": "0.0000000092",
+          "feasibility_tolerance": "0.0000001",
+          "iterations": 11,
+          "max_violation": "0.00000000000000022",
+          "modeller": "cvxpy 1.9.4",
+          "options": {},
+          "primal_residual": "0.000000000000000064",
+          "solver": "CLARABEL",
+          "solver_version": "0.11.1",
+          "status": "optimal"
+        },
+        "expected_return": "0.0369932695800",
+        "expected_return_source": "po frontier: the frontier point 1 allocation's expected return, ex ante",
+        "floor": "0.0369911525780",
+        "number": 1,
+        "tail": {
+          "cvar": "0.0021868349703809555242065339374",
+          "var": "0.0017532142320587646330580952"
+        },
+        "turnover": {
+          "bought": "0.7872784812",
+          "one_way": "0.7872784812",
+          "rotation": "0.7872784812",
+          "sold": "0.7872784812"
+        },
+        "volatility": "0.02372201350781127771104850541099166",
+        "weights": [
+          {
+            "asset": "EQTF",
+            "weight": "0.0091513598"
+          },
+          {
+            "asset": "BNDF",
+            "weight": "0.1535701590"
+          },
+          {
+            "asset": "BILF",
+            "weight": "0.8372784812"
+          }
+        ],
+        "worst_case_expected_return": null
+      },
+      {
+        "active": [
+          "budget"
+        ],
+        "bands": [],
+        "diagnostics": {
+          "dual_residual": "0.000000000037",
+          "duality_gap": "0.0000000033",
+          "feasibility_tolerance": "0.0000001",
+          "iterations": 6,
+          "max_violation": "0.000000000000019",
+          "modeller": "cvxpy 1.9.4",
+          "options": {},
+          "primal_residual": "0.000000000060",
+          "solver": "CLARABEL",
+          "solver_version": "0.11.1",
+          "status": "optimal"
+        },
+        "expected_return": "0.0489933643310",
+        "expected_return_source": "po frontier: the frontier point 2 allocation's expected return, ex ante",
+        "floor": "0.0489933642955",
+        "number": 2,
+        "tail": {
+          "cvar": "0.0208266466216884070944027286788",
+          "var": "0.01749479047759958788859829088"
+        },
+        "turnover": {
+          "bought": "0.4351835427",
+          "one_way": "0.4351835427",
+          "rotation": "0.4351835427",
+          "sold": "0.4351835427"
+        },
+        "volatility": "0.04918651376210172217363918074291878",
+        "weights": [
+          {
+            "asset": "EQTF",
+            "weight": "0.1648164573"
+          },
+          {
+            "asset": "BNDF",
+            "weight": "0.5752541466"
+          },
+          {
+            "asset": "BILF",
+            "weight": "0.2599293961"
+          }
+        ],
+        "worst_case_expected_return": null
+      },
+      {
+        "active": [
+          "budget",
+          "box"
+        ],
+        "bands": [],
+        "diagnostics": {
+          "dual_residual": "0.000000000000056",
+          "duality_gap": "0.00000000010",
+          "feasibility_tolerance": "0.0000001",
+          "iterations": 7,
+          "max_violation": "0.0000000000000010",
+          "modeller": "cvxpy 1.9.4",
+          "options": {},
+          "primal_residual": "0.00000000000031",
+          "solver": "CLARABEL",
+          "solver_version": "0.11.1",
+          "status": "optimal"
+        },
+        "expected_return": "0.0609955760150",
+        "expected_return_source": "po frontier: the frontier point 3 allocation's expected return, ex ante",
+        "floor": "0.0609955760130",
+        "number": 3,
+        "tail": {
+          "cvar": "0.0442903121066634053931495871293",
+          "var": "0.040245832094419867493584084230"
+        },
+        "turnover": {
+          "bought": "0.2501105995",
+          "one_way": "0.2501105995",
+          "rotation": "0.2501105995",
+          "sold": "0.2501105995"
+        },
+        "volatility": "0.09537191740790779414829879083815535",
+        "weights": [
+          {
+            "asset": "EQTF",
+            "weight": "0.3998894004"
+          },
+          {
+            "asset": "BNDF",
+            "weight": "0.6001105995"
+          },
+          {
+            "asset": "BILF",
+            "weight": "0.0000000001"
+          }
+        ],
+        "worst_case_expected_return": null
+      },
+      {
+        "active": [
+          "budget",
+          "box"
+        ],
+        "bands": [],
+        "diagnostics": {
+          "dual_residual": "0.0000000000070",
+          "duality_gap": "0.0000000021",
+          "feasibility_tolerance": "0.0000001",
+          "iterations": 6,
+          "max_violation": "0.000000000000021",
+          "modeller": "cvxpy 1.9.4",
+          "options": {},
+          "primal_residual": "0.000000000088",
+          "solver": "CLARABEL",
+          "solver_version": "0.11.1",
+          "status": "optimal"
+        },
+        "expected_return": "0.0729977877370",
+        "expected_return_source": "po frontier: the frontier point 4 allocation's expected return, ex ante",
+        "floor": "0.0729977877305",
+        "number": 4,
+        "tail": {
+          "cvar": "0.07163483751112152040533885418414",
+          "var": "0.06709963444554787232536457068"
+        },
+        "turnover": {
+          "bought": "0.0999446936",
+          "one_way": "0.0999446936",
+          "rotation": "0.0999446936",
+          "sold": "0.0999446936"
+        },
+        "volatility": "0.1614455719301529837130633105037318",
+        "weights": [
+          {
+            "asset": "EQTF",
+            "weight": "0.6999446936"
+          },
+          {
+            "asset": "BNDF",
+            "weight": "0.3000553057"
+          },
+          {
+            "asset": "BILF",
+            "weight": "0.0000000007"
+          }
+        ],
+        "worst_case_expected_return": null
+      },
+      {
+        "active": [
+          "budget",
+          "box"
+        ],
+        "bands": [],
+        "diagnostics": {
+          "dual_residual": "0.0000000000071",
+          "duality_gap": "0.0000000055",
+          "feasibility_tolerance": "0.0000001",
+          "iterations": 7,
+          "max_violation": "0.00000000027",
+          "modeller": "cvxpy 1.9.4",
+          "options": {},
+          "primal_residual": "0.00000000011",
+          "solver": "CLARABEL",
+          "solver_version": "0.11.1",
+          "status": "optimal"
+        },
+        "expected_return": "0.0849999994445",
+        "expected_return_source": "po frontier: the frontier point 5 allocation's expected return, ex ante",
+        "floor": "0.0849999994480",
+        "number": 5,
+        "tail": {
+          "cvar": "0.0999985021266887759223252640106",
+          "var": "0.09741794193550274250316610994"
+        },
+        "turnover": {
+          "bought": "0.3999999865",
+          "one_way": "0.39999998665",
+          "rotation": "0.3999999865",
+          "sold": "0.3999999868"
+        },
+        "volatility": "0.2325244092262378912355699412492278",
+        "weights": [
+          {
+            "asset": "EQTF",
+            "weight": "0.9999999865"
+          },
+          {
+            "asset": "BNDF",
+            "weight": "0.0000000130"
+          },
+          {
+            "asset": "BILF",
+            "weight": "0.0000000002"
+          }
+        ],
+        "worst_case_expected_return": null
+      }
+    ],
+    "risk": "variance",
+    "robust": null,
+    "rows": [
+      {
+        "cvar": "0.0021868349703809555242065339374",
+        "expected_return": "0.0369932695800",
+        "point": 1,
+        "var": "0.0017532142320587646330580952",
+        "volatility": "0.02372201350781127771104850541099166",
+        "weight:BILF": "0.8372784812",
+        "weight:BNDF": "0.1535701590",
+        "weight:EQTF": "0.0091513598"
+      },
+      {
+        "cvar": "0.0208266466216884070944027286788",
+        "expected_return": "0.0489933643310",
+        "point": 2,
+        "var": "0.01749479047759958788859829088",
+        "volatility": "0.04918651376210172217363918074291878",
+        "weight:BILF": "0.2599293961",
+        "weight:BNDF": "0.5752541466",
+        "weight:EQTF": "0.1648164573"
+      },
+      {
+        "cvar": "0.0442903121066634053931495871293",
+        "expected_return": "0.0609955760150",
+        "point": 3,
+        "var": "0.040245832094419867493584084230",
+        "volatility": "0.09537191740790779414829879083815535",
+        "weight:BILF": "0.0000000001",
+        "weight:BNDF": "0.6001105995",
+        "weight:EQTF": "0.3998894004"
+      },
+      {
+        "cvar": "0.07163483751112152040533885418414",
+        "expected_return": "0.0729977877370",
+        "point": 4,
+        "var": "0.06709963444554787232536457068",
+        "volatility": "0.1614455719301529837130633105037318",
+        "weight:BILF": "0.0000000007",
+        "weight:BNDF": "0.3000553057",
+        "weight:EQTF": "0.6999446936"
+      },
+      {
+        "cvar": "0.0999985021266887759223252640106",
+        "expected_return": "0.0849999994445",
+        "point": 5,
+        "var": "0.09741794193550274250316610994",
+        "volatility": "0.2325244092262378912355699412492278",
+        "weight:BILF": "0.0000000002",
+        "weight:BNDF": "0.0000000130",
+        "weight:EQTF": "0.9999999865"
+      }
+    ],
+    "tail_risk": {
+      "annualized": false,
+      "confidence": "0.95",
+      "confidence_default": false,
+      "current": {
+        "cvar": "0.06198143650983737449537",
+        "var": "0.058300451382844797620"
+      },
+      "horizon": "monthly",
+      "scenarios": {
+        "count": 2000,
+        "input_hash": "c4281620894b008469700139705367ffa51827e6388a63984fc795b5655e5ab8",
+        "method": "block_bootstrap",
+        "months": [
+          "2021-01-31",
+          "2021-02-28",
+          "2021-03-31",
+          "2021-04-30",
+          "2021-05-31",
+          "2021-06-30",
+          "2021-07-31",
+          "2021-08-31",
+          "2021-09-30",
+          "2021-10-31",
+          "2021-11-30",
+          "2021-12-31",
+          "2022-01-31",
+          "2022-02-28",
+          "2022-03-31",
+          "2022-04-30",
+          "2022-05-31",
+          "2022-06-30",
+          "2022-07-31",
+          "2022-08-31",
+          "2022-09-30",
+          "2022-10-31",
+          "2022-11-30",
+          "2022-12-31",
+          "2023-01-31",
+          "2023-02-28",
+          "2023-03-31",
+          "2023-04-30",
+          "2023-05-31",
+          "2023-06-30",
+          "2023-07-31",
+          "2023-08-31",
+          "2023-09-30",
+          "2023-10-31",
+          "2023-11-30",
+          "2023-12-31",
+          "2024-01-31",
+          "2024-02-29",
+          "2024-03-31",
+          "2024-04-30",
+          "2024-05-31",
+          "2024-06-30",
+          "2024-07-31",
+          "2024-08-31",
+          "2024-09-30",
+          "2024-10-31",
+          "2024-11-30",
+          "2024-12-31",
+          "2025-01-31",
+          "2025-02-28",
+          "2025-03-31",
+          "2025-04-30",
+          "2025-05-31",
+          "2025-06-30",
+          "2025-07-31",
+          "2025-08-31",
+          "2025-09-30",
+          "2025-10-31",
+          "2025-11-30",
+          "2025-12-31"
+        ],
+        "observations": 60,
+        "parameters": {
+          "block_length": "3",
+          "count": "2000",
+          "frequency": "monthly",
+          "generator": "PCG64",
+          "numpy": "2.5.5",
+          "seed": "7"
+        },
+        "source": "Sample household policy benchmark: 60/35/5, total return: monthly total returns from its stored unadjusted closes, splits and dividends, each dividend reinvested at its ex-date close",
+        "tail_size": "100.00"
+      },
+      "target": null
+    },
+    "theoretical": {
+      "is_supplemental": true,
+      "statement": "Theoretical, not based on assets held over any period: an optimizer's target, estimated ex ante from the stated history and methods (PORT-GIPS-J04, I11). Supplemental information, never linked to a track record."
+    },
+    "title": "Efficient frontier for the book's assets: Sample household policy benchmark: 60/35/5, total return, 2025-12-31 (theoretical, ex ante)"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-14T21:55:06Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household policy benchmark: 60/35/5, total return",
+  "schema_version": "1.0",
+  "warnings": []
+}

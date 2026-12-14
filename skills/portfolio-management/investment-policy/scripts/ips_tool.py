@@ -1,0 +1,2054 @@
+#!/usr/bin/env python3
+"""Validate, compute, render and translate an investment policy statement kept as `ips.toml`.
+
+Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.0`; every other
+output is generated from it. Subcommands:
+
+  validate         check the file's structure and the cross-field rules V1 to V20 (Section M.9),
+                   and write `ips.json`, the canonical copy other skills read and pin
+  required-return  compute the required return from the goals and flows (derivation D1)
+  render           write ips.md and ips.html, and ips.pdf where a PDF engine is found
+  derive           write po's constraints files, the optimization skill's limits, and apply.sh,
+                   the pt and bmk commands that put the IPS into a .port (the owner runs them)
+  diff             compare two IPS versions element by element
+  schema           print the JSON Schema of ips/1.0 (assets/ips-1.0.schema.json is this output)
+
+The script computes one figure, the required return (D1). The SAA's expected return and risk are
+read from the po and risky answers the IPS cites, each checked against its SHA-256; the rest is
+checks (D2), one named approximation (D3) and formatting. Standard library only; Python 3.11+.
+
+  python scripts/ips_tool.py validate ips.toml --json-out ips.json
+  python scripts/ips_tool.py required-return ips.toml
+  python scripts/ips_tool.py render ips.toml --out docs/ [--previous old.toml] [--pdf]
+  python scripts/ips_tool.py derive ips.toml --out derived/ --through 2026-11-30
+  python scripts/ips_tool.py diff old.toml new.toml
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
+from pathlib import Path
+from typing import Any
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10
+    sys.exit("ips_tool.py needs Python 3.11 or later (tomllib)")
+
+SCHEMA = "ips/1.0"
+SKILL_DIR = Path(__file__).resolve().parent.parent
+
+EXIT_USAGE = 2
+EXIT_VALIDATION = 4
+EXIT_UNAVAILABLE = 5
+
+# The exact phrases portable's GIPS-language lint prohibits (portable CLAUDE.md invariant 11).
+PROHIBITED = (
+    "gips-compliant",
+    "gips compliant",
+    "gips-consistent",
+    "gips-verified",
+    "in compliance with the gips",
+    "in accordance with the gips",
+    "consistent with the gips",
+)
+
+DISCLAIMER = (
+    "This investment policy statement was drafted with an analyst skill from the owner's own "
+    "statements and decisions, and every decision in it is the owner's. It is not investment, "
+    "tax or legal advice. Figures labelled ex ante are estimates from stated history and "
+    "assumptions: they are theoretical, and not a forecast that will be met. Taxes are "
+    "estimates, and nothing here substitutes for a custodian's tax reporting."
+)
+
+TOLERANCE = Decimal("1E-12")
+RISK_LEVELS = ("below_average", "average", "above_average")
+
+# ── the schema ──────────────────────────────────────────────────────────────────────────────
+
+
+def _f(kind: str, required: bool = True, **kw: Any) -> dict[str, Any]:
+    return {"kind": kind, "required": required, **kw}
+
+
+def req(kind: str, **kw: Any) -> dict[str, Any]:
+    return _f(kind, True, **kw)
+
+
+def opt(kind: str, **kw: Any) -> dict[str, Any]:
+    return _f(kind, False, **kw)
+
+
+BASIS = {"real": req("bool"), "after_tax": req("bool"), "net_of_fees": req("bool")}
+# Expected returns fed to po are arithmetic: mean-variance needs the arithmetic mean (M.6).
+EXPECTED_BASIS = {**BASIS, "compounding": req("enum", values=["arithmetic"])}
+FLOW = {
+    "name": req("str"),
+    "amount": req("amount"),
+    "frequency": req("enum", values=["once", "annual"]),
+    "start": req("date"),
+    "end": opt("date"),
+    "basis": req("enum", values=["real", "nominal"]),
+    "note": opt("str"),
+}
+GOAL = {**FLOW, "priority": req("enum", values=["need", "want", "wish"])}
+DATED = {"amount": req("amount"), "date": req("date"), "account": opt("str"), "note": opt("str")}
+OWNER_VALUE = {"value": req("decimal"), "source": req("str"), "on": req("date")}
+EVIDENCE_KINDS = ["po_frontier", "risky_vol", "risky_var"]
+
+SPEC: dict[str, Any] = {
+    "schema": req("const", value=SCHEMA),
+    "document": req(
+        "table",
+        of={
+            "title": req("str"),
+            "investor": req("str"),
+            "version": req("semver"),
+            "status": req("enum", values=["draft", "final"]),
+            "effective_from": req("date"),
+            "prepared_on": req("date"),
+            "approved_on": opt("date"),
+            "supersedes": opt("table", of={"version": req("semver"), "sha256": req("sha256")}),
+            "review_frequency": req("enum", values=["quarterly", "semiannual", "annual"]),
+            "next_review": req("date"),
+            "review_triggers": req("strlist", min=1),
+            "scope": req("str"),
+        },
+    ),
+    "investor": req(
+        "table",
+        of={
+            "summary": req("str"),
+            "stage": req("enum", values=["accumulation", "transition", "distribution"]),
+            "circumstances": opt("strlist"),
+        },
+    ),
+    "goals": opt("array", of=GOAL),
+    "return_objective": req(
+        "table",
+        of={
+            "required": req("decimal"),
+            "desired": opt("decimal"),
+            "basis": req("table", of=BASIS),
+            "narrative": req("str"),
+            "derivation": req(
+                "table",
+                of={
+                    "method": req("enum", values=["spending_rate", "goals"]),
+                    "portfolio_value": req("amount"),
+                    "annual_spending": opt("amount"),
+                    "as_of": opt("date"),
+                    "inflation": opt("decimal"),
+                    "costs": opt("fraction"),
+                    "tax_rate": opt("fraction"),
+                    "flows": opt("array", of=FLOW),
+                },
+            ),
+        },
+    ),
+    "risk": req(
+        "table",
+        of={
+            "ability": req("enum", values=list(RISK_LEVELS)),
+            "ability_evidence": req("strlist", min=1),
+            "willingness": req("enum", values=list(RISK_LEVELS)),
+            "willingness_evidence": req("strlist", min=1),
+            "overall": req("enum", values=list(RISK_LEVELS)),
+            "gap_note": opt("str"),
+            "narrative": req("str"),
+            "limits": req(
+                "array",
+                min=1,
+                of={
+                    "measure": req(
+                        "enum", values=["volatility", "cvar", "var", "max_drawdown", "tracking_error"]
+                    ),
+                    "value": opt("fraction"),
+                    "amount": opt("amount"),
+                    "view": req("enum", values=["ex_ante", "ex_post"]),
+                    "tool": req("enum", values=["po", "risky", "pert"]),
+                    "annualized": opt("bool"),
+                    "horizon": opt("enum", values=["1D", "1M"]),
+                    "confidence": opt("fraction"),
+                    "periods": opt("int"),
+                    "months": opt("int"),
+                    "frequency": opt("enum", values=["daily", "monthly"]),
+                    "action": req("str"),
+                    "note": opt("str"),
+                },
+            ),
+        },
+    ),
+    "constraints": req(
+        "table",
+        of={
+            "time_horizon": req(
+                "table",
+                of={
+                    "narrative": req("str"),
+                    "stages": opt(
+                        "array",
+                        of={
+                            "name": req("str"),
+                            "from": req("date"),
+                            "to": opt("date"),
+                            "note": opt("str"),
+                        },
+                    ),
+                },
+            ),
+            "liquidity": req(
+                "table",
+                of={
+                    "narrative": req("str"),
+                    "reserve": opt("amount"),
+                    "withdrawals": opt("array", of=DATED),
+                    "contributions": opt("array", of=DATED),
+                },
+            ),
+            "taxes": req(
+                "table",
+                of={
+                    "narrative": req("str"),
+                    "accounts": opt(
+                        "array",
+                        of={
+                            "name": req("str"),
+                            "status": req("enum", values=["taxable", "tax_deferred", "tax_exempt"]),
+                            "location": opt("str"),
+                        },
+                    ),
+                },
+            ),
+            "legal": req("table", of={"narrative": req("str")}),
+            "unique": req(
+                "table",
+                of={
+                    "narrative": req("str"),
+                    "exclusions": opt("strlist"),
+                    "hold": opt("array", of={"symbol": req("str"), "reason": req("str")}),
+                },
+            ),
+        },
+    ),
+    "guidelines": req(
+        "table",
+        of={
+            "narrative": req("str"),
+            "permitted": req("strlist", min=1),
+            "prohibited": req("strlist"),
+            "max_single_security": opt("fraction"),
+            "sector_caps": opt("map", of=req("fraction")),
+            "vehicles": opt("map", of=req("strlist", min=1)),
+        },
+    ),
+    "saa": req(
+        "array",
+        min=1,
+        of={
+            "class": req("classname"),
+            "description": req("str"),
+            "target": req("fraction"),
+            "range": req("range"),
+            "corridor": req("fraction"),
+            "proxy": req("str"),
+            "note": opt("str"),
+        },
+    ),
+    "allocation": req(
+        "table",
+        of={
+            "method": req(
+                "enum",
+                values=[
+                    "owner_stated",
+                    "minimum_variance",
+                    "mean_variance",
+                    "black_litterman",
+                    "robust_mean_variance",
+                    "resampled_mean_variance",
+                    "minimum_cvar",
+                    "risk_parity",
+                    "hrp",
+                    "maximum_diversification",
+                    "log_utility",
+                    "goals_based",
+                    "liability_relative",
+                ],
+            ),
+            "rationale": req("str"),
+            "cma": opt(
+                "table",
+                of={
+                    "file": req("str"),
+                    "source": req("str"),
+                    "as_of": req("date"),
+                    "sha256": req("sha256"),
+                },
+            ),
+            "evidence": opt(
+                "array",
+                of={
+                    "kind": req("enum", values=EVIDENCE_KINDS),
+                    "file": req("str"),
+                    "sha256": req("sha256"),
+                },
+            ),
+        },
+    ),
+    "benchmark": req(
+        "table",
+        of={
+            "name": req("str"),
+            "description": req("str"),
+            "file": req("str"),
+            "base_date": req("date"),
+            "rebalance": req("enum", values=["monthly", "quarterly", "semiannual", "annual", "never"]),
+            "total_return": req("bool"),
+            "narrative": opt("str"),
+            "samurai": req(
+                "table",
+                of={
+                    "specified_in_advance": req("bool"),
+                    "appropriate": req("bool"),
+                    "measurable": req("bool"),
+                    "unambiguous": req("bool"),
+                    "reflective_of_current_opinions": req("bool"),
+                    "accountable": req("bool"),
+                    "investable": req("bool"),
+                },
+            ),
+            "risk_free": opt("table", of={"name": req("str"), "file": req("str")}),
+        },
+    ),
+    "rebalancing": req(
+        "table",
+        of={
+            "method": req("enum", values=["calendar", "corridor", "calendar_and_corridor"]),
+            "review": req("enum", values=["monthly", "quarterly", "semiannual", "annual"]),
+            "rebalance_to": req("enum", values=["target", "edge", "halfway"]),
+            "cash_flows_first": req("bool"),
+            "tax_aware": req("bool"),
+            "max_turnover": opt("fraction"),
+            "narrative": req("str"),
+        },
+    ),
+    "implementation": opt(
+        "table",
+        of={
+            "risk_aversion": opt("table", of=OWNER_VALUE),
+            "tax_per_dollar_moved": opt("table", of=OWNER_VALUE),
+            "expected_returns": opt(
+                "table",
+                of={
+                    "source": req(
+                        "enum", values=["supplied", "historical", "equilibrium", "black_litterman"]
+                    ),
+                    "file": opt("str"),
+                    "cited": req("str"),
+                    "as_of": req("date"),
+                    "basis": req("table", of=EXPECTED_BASIS),
+                },
+            ),
+            "covariance": opt("enum", values=["ledoit_wolf", "sample", "oas", "ewma"]),
+            "months": opt("int"),
+            "long_term_window": opt("int"),
+            "min_trade": opt("amount"),
+        },
+    ),
+    "monitoring": req(
+        "table",
+        of={
+            "performance": req("str"),
+            "risk": req("str"),
+            "reporting_frequency": req("enum", values=["monthly", "quarterly", "semiannual", "annual"]),
+        },
+    ),
+    "portable": opt("table", of={"port": opt("str"), "min_version": opt("semver")}),
+    "provenance": req(
+        "map",
+        of=req(
+            "table",
+            of={
+                "decided_by": req("enum", values=["owner", "proposed"]),
+                "on": req("date"),
+                "note": opt("str"),
+            },
+        ),
+    ),
+}
+
+PROVENANCE_REQUIRED = (
+    "return_objective",
+    "risk",
+    "constraints",
+    "guidelines",
+    "saa",
+    "benchmark",
+    "rebalancing",
+)
+
+# The combinations of measure, view and tool a limit may take, and what each must state. The
+# conventions are each tool's own: po's CVaR is monthly, risky's VaR is one period of its
+# frequency, pert's dispersion is over 36 calendar months (portable ADR 0051, 0061, 0067).
+LIMIT_RULES: dict[tuple[str, str, str], dict[str, Any]] = {
+    ("volatility", "ex_ante", "po"): {"annualized": True},
+    ("volatility", "ex_ante", "risky"): {"annualized": True},
+    ("volatility", "ex_post", "pert"): {"annualized": True, "months": 36},
+    ("cvar", "ex_ante", "po"): {"horizon": "1M", "confidence": None},
+    ("cvar", "ex_ante", "risky"): {"horizon": None, "confidence": None, "periods": None},
+    ("var", "ex_ante", "risky"): {"horizon": None, "confidence": None, "periods": None},
+    ("max_drawdown", "ex_post", "pert"): {"frequency": None},
+    ("tracking_error", "ex_ante", "po"): {"annualized": True},
+    ("tracking_error", "ex_post", "pert"): {"annualized": True, "months": 36},
+}
+AMOUNT_ALLOWED = {("cvar", "ex_ante", "risky"), ("var", "ex_ante", "risky")}
+
+
+class IpsError(Exception):
+    """A refusal, with the exit code it carries."""
+
+    def __init__(self, message: str, code: int = EXIT_VALIDATION):
+        super().__init__(message)
+        self.code = code
+
+
+# ── values ──────────────────────────────────────────────────────────────────────────────────
+
+
+def dec(value: Any) -> Decimal:
+    """A number as Decimal: a TOML float (parsed as Decimal), an integer, or a decimal string."""
+    if isinstance(value, bool):
+        raise ValueError("a boolean is not a number")
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, int):
+        return Decimal(value)
+    if isinstance(value, str):
+        try:
+            d = Decimal(value.strip())
+        except InvalidOperation as exc:
+            raise ValueError(f"{value!r} is not a decimal number") from exc
+        if not d.is_finite():
+            raise ValueError(f"{value!r} is not a finite number")
+        return d
+    raise ValueError(f"{value!r} is not a number")
+
+
+def load(path: Path) -> tuple[dict[str, Any], str]:
+    """The parsed IPS and the SHA-256 of its bytes."""
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise IpsError(f"cannot read {path}: {exc}", 3) from exc
+    try:
+        doc = tomllib.loads(raw.decode("utf-8"), parse_float=Decimal)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        raise IpsError(f"{path} is not valid TOML: {exc}") from exc
+    return doc, hashlib.sha256(raw).hexdigest()
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def q(d: Decimal, places: int = 4) -> Decimal:
+    return d.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_EVEN)
+
+
+def pct(value: Any, places: int = 2) -> str:
+    d = dec(value) * 100
+    return f"{q(d, places)}%"
+
+
+def money(value: Any) -> str:
+    d = q(dec(value), 2)
+    sign = "-" if d < 0 else ""
+    whole, frac = f"{abs(d):.2f}".split(".")
+    groups = []
+    while len(whole) > 3:
+        groups.insert(0, whole[-3:])
+        whole = whole[:-3]
+    groups.insert(0, whole)
+    return f"{sign}${','.join(groups)}.{frac}"
+
+
+def iso(value: Any) -> str:
+    return value.isoformat() if isinstance(value, dt.date) else str(value)
+
+
+# ── structure ───────────────────────────────────────────────────────────────────────────────
+
+SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+SHA = re.compile(r"^[0-9a-f]{64}$")
+CLASSNAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def check_value(field: dict[str, Any], value: Any, where: str, problems: list[str]) -> None:
+    kind = field["kind"]
+
+    def bad(msg: str) -> None:
+        problems.append(f"{where}: {msg}")
+
+    if kind == "const":
+        if value != field["value"]:
+            bad(f"must be {field['value']!r}")
+    elif kind == "str":
+        if not isinstance(value, str) or not value.strip():
+            bad("must be a non-empty string")
+    elif kind == "strlist":
+        if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+            bad("must be a list of non-empty strings")
+        elif len(value) < field.get("min", 0):
+            bad(f"needs at least {field['min']} entr{'y' if field['min'] == 1 else 'ies'}")
+    elif kind == "bool":
+        if not isinstance(value, bool):
+            bad("must be true or false")
+    elif kind == "int":
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            bad("must be a positive whole number")
+    elif kind in ("decimal", "fraction", "amount"):
+        try:
+            d = dec(value)
+        except ValueError as exc:
+            bad(str(exc))
+            return
+        if kind == "fraction" and not (0 <= d <= 1):
+            bad("must be a fraction between 0 and 1 (0.05 is 5%)")
+        if kind == "amount" and d < 0:
+            bad("must not be negative")
+    elif kind == "date":
+        if not isinstance(value, dt.date) or isinstance(value, dt.datetime):
+            bad("must be a TOML date, YYYY-MM-DD, unquoted")
+    elif kind == "semver":
+        if not isinstance(value, str) or not SEMVER.match(value):
+            bad("must be a version such as 1.0.0")
+    elif kind == "sha256":
+        if not isinstance(value, str) or not SHA.match(value):
+            bad("must be a lowercase hex SHA-256")
+    elif kind == "classname":
+        if not isinstance(value, str) or not CLASSNAME.match(value):
+            bad("must be a pt asset-class name: lowercase letters, digits and _")
+    elif kind == "enum":
+        if value not in field["values"]:
+            bad(f"must be one of {', '.join(field['values'])}")
+    elif kind == "range":
+        if not isinstance(value, list) or len(value) != 2:
+            bad("must be [min, max]")
+            return
+        for i, v in enumerate(value):
+            check_value(req("fraction"), v, f"{where}[{i}]", problems)
+    elif kind == "table":
+        check_table(field["of"], value, where, problems)
+    elif kind == "array":
+        if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+            bad("must be an array of tables ([[...]])")
+            return
+        if len(value) < field.get("min", 0):
+            bad(f"needs at least {field['min']} entr{'y' if field['min'] == 1 else 'ies'}")
+        for i, item in enumerate(value):
+            check_table(field["of"], item, f"{where}[{i}]", problems)
+    elif kind == "map":
+        if not isinstance(value, dict):
+            bad("must be a table")
+            return
+        for k, v in value.items():
+            check_value(field["of"], v, f"{where}.{k}", problems)
+    else:  # pragma: no cover - a spec error
+        raise AssertionError(kind)
+
+
+def check_table(spec: dict[str, Any], value: Any, where: str, problems: list[str]) -> None:
+    if not isinstance(value, dict):
+        problems.append(f"{where}: must be a table")
+        return
+    for key in value:
+        if key not in spec:
+            # A misspelt key would otherwise drop a limit without a word.
+            problems.append(f"{where + '.' if where else ''}{key}: not a key of {SCHEMA}")
+    for key, field in spec.items():
+        path = f"{where + '.' if where else ''}{key}"
+        if key not in value:
+            if field["required"]:
+                problems.append(f"{path}: required")
+            continue
+        check_value(field, value[key], path, problems)
+
+
+# ── the cross-field rules ───────────────────────────────────────────────────────────────────
+
+
+def strings(node: Any, where: str = "") -> list[tuple[str, str]]:
+    if isinstance(node, str):
+        return [(where, node)]
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in strings(v, f"{where}.{k}" if where else k)]
+    if isinstance(node, list):
+        return [s for i, v in enumerate(node) for s in strings(v, f"{where}[{i}]")]
+    return []
+
+
+def rules(doc: dict[str, Any], base: Path) -> list[str]:
+    """V1 to V20 (Section M.9). Run only on a structurally valid document."""
+    p: list[str] = []
+    saa = doc["saa"]
+    classes = [row["class"] for row in saa]
+
+    # V1 classes are unique, and cash is one of them.
+    if len(set(classes)) != len(classes):
+        p.append("V1 saa: a class appears more than once")
+    if "cash" not in classes:
+        p.append("V1 saa: the built-in class `cash` needs a row, even at a target of 0")
+    # V2 targets sum to exactly 1, cash included, as pt requires (portable ADR 0048).
+    total = sum((dec(r["target"]) for r in saa), Decimal(0))
+    if total != 1:
+        p.append(f"V2 saa: targets sum to {total}, not exactly 1")
+    for i, row in enumerate(saa):
+        lo, hi = (dec(v) for v in row["range"])
+        t, c = dec(row["target"]), dec(row["corridor"])
+        # V3 the target sits in its tactical range.
+        if not lo <= t <= hi:
+            p.append(f"V3 saa[{i}] {row['class']}: target {t} is outside its range [{lo}, {hi}]")
+        # V4 the corridor sits inside the range, so a rebalance never leaves it.
+        elif t - c < lo or t + c > hi:
+            p.append(
+                f"V4 saa[{i}] {row['class']}: target ± corridor ({t - c} to {t + c}) leaves [{lo}, {hi}]"
+            )
+    # V5 every class is permitted, and every vehicle names a class.
+    g = doc["guidelines"]
+    for cls in classes:
+        if cls not in g["permitted"]:
+            p.append(f"V5 guidelines.permitted: SAA class {cls} is not permitted")
+    for cls in g.get("vehicles", {}):
+        if cls not in classes:
+            p.append(f"V5 guidelines.vehicles.{cls}: not an SAA class")
+    # V6 no excluded security is a proxy.
+    excluded = {s.upper() for s in doc["constraints"]["unique"].get("exclusions", [])}
+    for row in saa:
+        if row["proxy"].upper() in excluded:
+            p.append(f"V6 saa {row['class']}: proxy {row['proxy']} is excluded by constraints.unique")
+
+    # V7 risk: the lower of ability and willingness governs, and a gap is explained.
+    r = doc["risk"]
+    lower = min(r["ability"], r["willingness"], key=RISK_LEVELS.index)
+    if r["overall"] != lower:
+        p.append(f"V7 risk.overall: is {r['overall']}, but the lower of ability and willingness is {lower}")
+    if r["ability"] != r["willingness"] and not r.get("gap_note"):
+        p.append("V7 risk.gap_note: ability and willingness differ; say why and what was agreed")
+    # V8 each limit states its measurement in its tool's convention.
+    for i, lim in enumerate(r["limits"]):
+        p.extend(limit_problems(i, lim))
+
+    # V9 the required return is the one D1 computes.
+    ro = doc["return_objective"]
+    try:
+        computed = required_return(doc)["required"]
+        if q(dec(computed)) != dec(ro["required"]):
+            p.append(
+                f"V9 return_objective.required: is {ro['required']}, but D1 computes {q(dec(computed))};"
+                " run `ips_tool.py required-return` and copy its figure"
+            )
+    except IpsError as exc:
+        p.append(f"V9 return_objective.derivation: {exc}")
+    # V10 a goal paid yearly has an end after its start.
+    for i, goal in enumerate(doc.get("goals", [])):
+        p.extend(flow_problems(f"goals[{i}]", goal))
+    for i, flow in enumerate(ro["derivation"].get("flows", [])):
+        p.extend(flow_problems(f"return_objective.derivation.flows[{i}]", flow))
+
+    # V11 the benchmark is a total-return series (PORT-GIPS-G01).
+    b = doc["benchmark"]
+    if b["total_return"] is not True:
+        p.append("V11 benchmark.total_return: a price-only benchmark is refused; it must be total return")
+    # V12 the document's dates are in order.
+    d = doc["document"]
+    if d["next_review"] <= d["effective_from"]:
+        p.append("V12 document.next_review: must be after effective_from")
+    # V13 a final IPS is approved, and every element was decided by the owner.
+    prov = doc["provenance"]
+    needed = list(PROVENANCE_REQUIRED) + (["implementation"] if "implementation" in doc else [])
+    for section in needed:
+        if section not in prov:
+            p.append(f"V13 provenance.{section}: required; who decided it, and when")
+    for section in prov:
+        if section not in SPEC or section in ("schema", "provenance"):
+            p.append(f"V13 provenance.{section}: not a section of the IPS")
+    if d["status"] == "final":
+        if "approved_on" not in d:
+            p.append("V13 document.approved_on: a final IPS records the owner's approval date")
+        for section, entry in prov.items():
+            if entry["decided_by"] != "owner":
+                p.append(
+                    f"V13 provenance.{section}: still proposed; a final IPS holds only the owner's decisions"
+                )
+    # V14 no compliance claim, in any string.
+    for where, text in strings(doc):
+        low = text.lower()
+        for phrase in PROHIBITED:
+            if phrase in low:
+                p.append(f"V14 {where}: contains a prohibited compliance claim ({phrase!r})")
+    # V15 the evidence and the CMA file are the bytes the IPS recorded.
+    alloc = doc["allocation"]
+    files = [(f"allocation.evidence[{i}]", e) for i, e in enumerate(alloc.get("evidence", []))]
+    if "cma" in alloc:
+        files.append(("allocation.cma", alloc["cma"]))
+    for where, entry in files:
+        path = (base / entry["file"]).resolve()
+        if not path.is_file():
+            p.append(f"V15 {where}.file: {entry['file']} not found beside the IPS")
+        elif sha256_of(path) != entry["sha256"]:
+            p.append(f"V15 {where}.sha256: {entry['file']} has changed since it was recorded")
+    # V16 an owner-stated SAA needs no optimizer evidence; an optimized one cites its run.
+    if alloc["method"] not in ("owner_stated", "goals_based", "liability_relative") and not any(
+        e["kind"] == "po_frontier" for e in alloc.get("evidence", [])
+    ):
+        p.append(f"V16 allocation.evidence: method {alloc['method']} needs the po run that chose it")
+    # V17 sector caps and the single-security cap are fractions below 1 to mean anything.
+    if "max_single_security" in g and dec(g["max_single_security"]) == 0:
+        p.append("V17 guidelines.max_single_security: 0 would forbid every holding")
+    # V18 a held legacy position is not also excluded.
+    for i, h in enumerate(doc["constraints"]["unique"].get("hold", [])):
+        if h["symbol"].upper() in excluded:
+            p.append(f"V18 constraints.unique.hold[{i}]: {h['symbol']} is both held and excluded")
+    # V19 a dated withdrawal or contribution falls on or after the effective date.
+    liq = doc["constraints"]["liquidity"]
+    for key in ("withdrawals", "contributions"):
+        for i, item in enumerate(liq.get(key, [])):
+            if item["date"] < d["effective_from"]:
+                p.append(f"V19 constraints.liquidity.{key}[{i}]: dated before the IPS takes effect")
+    # V20 an implementation preference names its source.
+    exp = doc.get("implementation", {}).get("expected_returns")
+    if exp and exp["source"] == "supplied" and "file" not in exp:
+        p.append("V20 implementation.expected_returns.file: supplied expected returns name their file")
+    return p
+
+
+def limit_problems(i: int, lim: dict[str, Any]) -> list[str]:
+    where = f"risk.limits[{i}]"
+    key = (lim["measure"], lim["view"], lim["tool"])
+    rule = LIMIT_RULES.get(key)
+    if rule is None:
+        allowed = "; ".join(f"{m} {v} by {t}" for m, v, t in LIMIT_RULES)
+        return [
+            f"V8 {where}: {key[0]} {key[1]} measured by {key[2]} is not a measurement portable makes "
+            f"({allowed})"
+        ]
+    out = []
+    has_value, has_amount = "value" in lim, "amount" in lim
+    if has_value == has_amount:
+        out.append(f"V8 {where}: state exactly one of value (a fraction) or amount (dollars)")
+    if has_amount and key not in AMOUNT_ALLOWED:
+        out.append(f"V8 {where}: only risky's VaR and CVaR are reported in dollars")
+    for field, want in rule.items():
+        if field not in lim:
+            out.append(f"V8 {where}.{field}: required for {key[0]} by {key[2]} ({convention(key)})")
+        elif want is not None and lim[field] != want:
+            out.append(f"V8 {where}.{field}: must be {want!r} for {key[0]} by {key[2]} ({convention(key)})")
+    for field in ("annualized", "horizon", "confidence", "periods", "months", "frequency"):
+        if field in lim and field not in rule:
+            out.append(f"V8 {where}.{field}: {key[0]} by {key[2]} takes no {field}")
+    return out
+
+
+def convention(key: tuple[str, str, str]) -> str:
+    return {
+        ("volatility", "ex_ante", "po"): "annualized, from po's covariance",
+        ("volatility", "ex_ante", "risky"): "annualized, risky vol",
+        ("volatility", "ex_post", "pert"): "the three-year standard deviation, 36 monthly returns",
+        ("cvar", "ex_ante", "po"): "monthly, at a stated confidence, never annualized",
+        ("cvar", "ex_ante", "risky"): "one period of a stated frequency, over a stated window",
+        ("var", "ex_ante", "risky"): "one period of a stated frequency, over a stated window",
+        ("max_drawdown", "ex_post", "pert"): "peak to trough, from pert risk",
+        ("tracking_error", "ex_ante", "po"): "annualized, against the policy benchmark",
+        ("tracking_error", "ex_post", "pert"): "annualized, over pert risk's 36 months",
+    }[key]
+
+
+def flow_problems(where: str, flow: dict[str, Any]) -> list[str]:
+    if flow["frequency"] == "annual":
+        if "end" not in flow:
+            return [f"V10 {where}.end: a yearly flow needs an end date"]
+        if flow["end"] < flow["start"]:
+            return [f"V10 {where}.end: before its start"]
+    elif "end" in flow:
+        return [f"V10 {where}.end: a one-time flow has no end"]
+    return []
+
+
+def validate(doc: dict[str, Any], base: Path) -> list[str]:
+    problems: list[str] = []
+    check_table(SPEC, doc, "", problems)
+    if problems:
+        return problems
+    return rules(doc, base)
+
+
+# ── D1: the required return ─────────────────────────────────────────────────────────────────
+
+
+def _years(start: dt.date, end: dt.date) -> Decimal:
+    # Actual/365, stated in M.3.
+    return Decimal((end - start).days) / Decimal(365)
+
+
+def _schedule(flow: dict[str, Any]) -> list[dt.date]:
+    if flow["frequency"] == "once":
+        return [flow["start"]]
+    dates, year = [], flow["start"].year
+    while True:
+        try:
+            day = flow["start"].replace(year=year)
+        except ValueError:  # 29 February in a common year
+            day = dt.date(year, 2, 28)
+        if day > flow["end"]:
+            return dates
+        dates.append(day)
+        year += 1
+
+
+def required_return(doc: dict[str, Any]) -> dict[str, Any]:
+    """D1, in Decimal at 34 digits. Returns the figure and every step that made it."""
+    ro = doc["return_objective"]
+    basis, der = ro["basis"], ro["derivation"]
+    method = der["method"]
+    v = dec(der["portfolio_value"])
+    if v <= 0:
+        raise IpsError("portfolio_value must be positive")
+
+    def need(key: str, why: str) -> Decimal:
+        if key not in der:
+            raise IpsError(f"{key} is required: {why}; state it, even as 0")
+        return dec(der[key])
+
+    infl = None if basis["real"] else need("inflation", "the required return is nominal")
+    tax = None if basis["after_tax"] else need("tax_rate", "the required return is before tax")
+    costs = None if basis["net_of_fees"] else need("costs", "the required return is gross of fees")
+    if tax is not None and tax >= 1:
+        raise IpsError("tax_rate must be below 1")
+    steps: list[dict[str, str]] = []
+    with localcontext() as ctx:
+        ctx.prec = 34
+        ctx.rounding = ROUND_HALF_EVEN
+        if method == "spending_rate":
+            spend = need("annual_spending", "the spending-rate method divides it by the value")
+            base = spend / v
+            steps.append({"step": "spending rate S / V", "value": str(base)})
+            infl_in_base = False
+        else:
+            base = _goal_rate(doc, v, infl, steps)
+            infl_in_base = True
+        r = base
+        if tax is not None and tax != 0:
+            r = r / (1 - tax)
+            steps.append({"step": "before tax: r / (1 - t)", "value": str(r)})
+        if infl is not None and not infl_in_base:
+            r = (1 + r) * (1 + infl) - 1
+            steps.append({"step": "nominal: (1 + r)(1 + inflation) - 1", "value": str(r)})
+        if costs is not None and costs != 0:
+            r = (1 + r) * (1 + costs) - 1
+            steps.append({"step": "gross of fees: (1 + r)(1 + costs) - 1", "value": str(r)})
+    return {
+        "method": method,
+        "basis": {**basis, "compounding": "geometric"},
+        "steps": steps,
+        "required": str(r),
+        "rounded": str(q(r)),
+    }
+
+
+def _goal_rate(doc: dict[str, Any], v: Decimal, infl: Decimal | None, steps: list[dict[str, str]]) -> Decimal:
+    der = doc["return_objective"]["derivation"]
+    if "as_of" not in der:
+        raise IpsError("as_of is required by the goals method: the date the value is measured")
+    t0 = der["as_of"]
+    goals = doc.get("goals", [])
+    if not goals:
+        raise IpsError("the goals method needs at least one goal")
+    flows: list[tuple[Decimal, Decimal]] = []  # (years from t0, signed nominal-or-real amount)
+    real = doc["return_objective"]["basis"]["real"]
+    for sign, items, label in ((-1, goals, "goal"), (1, der.get("flows", []), "flow")):
+        for item in items:
+            for day in _schedule(item):
+                if day <= t0:
+                    raise IpsError(f"{label} {item['name']!r} pays on {day}, not after as_of {t0}")
+                t = _years(t0, day)
+                amount = dec(item["amount"])
+                if item["basis"] == "real" and not real:
+                    amount = amount * (1 + infl) ** t  # type: ignore[operator]
+                elif item["basis"] == "nominal" and real:
+                    raise IpsError(
+                        f"{label} {item['name']!r} is nominal but the required return is real; "
+                        "state it in today's dollars"
+                    )
+                flows.append((t, sign * amount))
+
+    def surplus(r: Decimal) -> Decimal:
+        return v + sum((a / (1 + r) ** t for t, a in flows), Decimal(0))
+
+    lo, hi = Decimal("-0.5"), Decimal("1.0")
+    grid = [lo + (hi - lo) * Decimal(k) / 300 for k in range(301)]
+    signs = [surplus(r) > 0 for r in grid]
+    changes = sum(1 for a, b in zip(signs, signs[1:], strict=False) if a != b)
+    if changes == 0:
+        raise IpsError("no rate between -50% and 100% funds the goals from the value and flows")
+    if changes > 1:
+        raise IpsError(
+            "more than one rate funds the goals: the flows change sign more than once; restate them"
+        )
+    a, b = lo, hi
+    fa = surplus(a)
+    while b - a > TOLERANCE:
+        m = (a + b) / 2
+        fm = surplus(m)
+        if (fm > 0) == (fa > 0):
+            a, fa = m, fm
+        else:
+            b = m
+    r = (a + b) / 2
+    steps.append(
+        {
+            "step": f"the one rate at which the value and {len(flows)} dated flows fund every goal "
+            f"({'real' if real else 'nominal'}, Actual/365, bisection to 1e-12)",
+            "value": str(r),
+        }
+    )
+    return r
+
+
+# ── evidence: the SAA's figures from po and risky ──────────────────────────────────────────
+
+PINNED = {"po_frontier": ("po-frontier", 1), "risky_vol": ("risky-vol", 1), "risky_var": ("risky-var", 1)}
+
+
+def read_evidence(doc: dict[str, Any], base: Path) -> dict[str, Any]:
+    """The po and risky answers the IPS cites, each on the policy benchmark, schema pinned."""
+    out: dict[str, Any] = {}
+    for e in doc["allocation"].get("evidence", []):
+        path = base / e["file"]
+        answer = json.loads(path.read_text(encoding="utf-8"))
+        name, major = PINNED[e["kind"]]
+        stated = str(answer.get("$schema", ""))
+        m = re.match(rf"^{re.escape(name)}-(\d+)\.(\d+)\.json$", stated)
+        if not m or int(m.group(1)) != major:
+            raise IpsError(
+                f"{e['file']}: is {stated or 'unversioned'}, and this skill reads {name}-{major}.x"
+            )
+        data = answer["data"]
+        book = data["book"]
+        if book["source"] != "bmk" or book["name"] != doc["benchmark"]["name"]:
+            raise IpsError(
+                f"{e['file']}: was run on {book['name']!r} ({book['source']}), not the policy benchmark "
+                f"{doc['benchmark']['name']!r}"
+            )
+        entry = {"file": e["file"], "as_of": answer.get("as_of"), "portable": answer.get("portable_version")}
+        if e["kind"] == "po_frontier":
+            tail = data.get("tail_risk")
+            entry.update(
+                expected_return=data["current"]["expected_return"],
+                volatility=data["current"]["volatility"],
+                source=data["expected_returns"].get("method"),
+                tail=None
+                if tail is None
+                else {
+                    "confidence": tail["confidence"],
+                    "cvar": tail["current"]["cvar"],
+                    "var": tail["current"]["var"],
+                },
+            )
+        elif e["kind"] == "risky_vol":
+            entry.update(volatility=data["volatility"]["annualized"], months=data["sample"]["observations"])
+        else:
+            entry.update(
+                horizon=data["horizon"],
+                periods=data["window"]["periods"],
+                measures=[
+                    {"confidence": m_["confidence"], "var": m_["var"], "cvar": m_["cvar"]}
+                    for m_ in data["measures"]
+                ],
+            )
+        out[e["kind"]] = entry
+    return out
+
+
+def saa_checks(doc: dict[str, Any], ev: dict[str, Any]) -> list[dict[str, str]]:
+    """D2, the IPS's limits against the SAA's own ex-ante figures, and D3 for the return."""
+    rows: list[dict[str, str]] = []
+    ro = doc["return_objective"]
+    fr = ev.get("po_frontier")
+    exp = doc.get("implementation", {}).get("expected_returns")
+    if fr:
+        arith, vol = dec(fr["expected_return"]), dec(fr["volatility"])
+        with localcontext() as ctx:
+            ctx.prec = 34
+            geo = arith - vol * vol / 2
+        if not exp:
+            verdict = "Not compared: the IPS does not state the expected returns' basis"
+        elif {k: exp["basis"][k] for k in BASIS} != ro["basis"]:
+            verdict = "Not compared: the expected returns and the required return are on different bases"
+        else:
+            verdict = "Meets" if geo >= dec(ro["required"]) else "Falls short"
+        rows.append(
+            {
+                "check": "Expected return against the required return",
+                "ips": f"{pct(ro['required'])} required (geometric)",
+                "saa": f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3)",
+                "source": fr["file"],
+                "verdict": verdict,
+            }
+        )
+    for i, lim in enumerate(doc["risk"]["limits"]):
+        key = (lim["measure"], lim["view"], lim["tool"])
+        figure, source = None, None
+        if key == ("volatility", "ex_ante", "po") and fr:
+            figure, source = dec(fr["volatility"]), fr["file"]
+        elif key == ("cvar", "ex_ante", "po") and fr and fr["tail"] and "value" in lim:
+            # po's CVaR is monthly at the run's one confidence (portable ADR 0061, #90 part 2).
+            if dec(fr["tail"]["confidence"]) == dec(lim["confidence"]):
+                figure, source = dec(fr["tail"]["cvar"]), fr["file"]
+        elif key == ("volatility", "ex_ante", "risky") and "risky_vol" in ev:
+            figure, source = dec(ev["risky_vol"]["volatility"]), ev["risky_vol"]["file"]
+        elif key in (("var", "ex_ante", "risky"), ("cvar", "ex_ante", "risky")) and "risky_var" in ev:
+            rv = ev["risky_var"]
+            horizon = {"1D": "one session", "1M": "one month"}[lim["horizon"]]
+            if rv["horizon"] == horizon and rv["periods"] == lim["periods"] and "value" in lim:
+                for m in rv["measures"]:
+                    if dec(m["confidence"]) == dec(lim["confidence"]):
+                        figure, source = dec(m[lim["measure"]]), rv["file"]
+        label = f"{lim['measure'].replace('_', ' ')} ({lim['view'].replace('_', ' ')}, {lim['tool']})"
+        limit_text = pct(lim["value"]) if "value" in lim else money(lim["amount"])
+        if figure is None:
+            ex_post = lim["view"] == "ex_post"
+            rows.append(
+                {
+                    "check": f"Limit {i + 1}: {label}",
+                    "ips": f"at most {limit_text}",
+                    "saa": "ex post: measured on the portfolio's own record" if ex_post else "not measured",
+                    "source": "",
+                    "verdict": "Monitored" if ex_post else "Not measured: no cited run in this convention",
+                }
+            )
+        else:
+            rows.append(
+                {
+                    "check": f"Limit {i + 1}: {label}",
+                    "ips": f"at most {limit_text}",
+                    "saa": pct(figure),
+                    "source": source or "",
+                    "verdict": "Within" if figure <= dec(lim["value"]) else "Breaches",
+                }
+            )
+    return rows
+
+
+# ── canonical JSON ──────────────────────────────────────────────────────────────────────────
+
+
+def to_json(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {k: to_json(v) for k, v in sorted(node.items())}
+    if isinstance(node, list):
+        return [to_json(v) for v in node]
+    if isinstance(node, Decimal):
+        return str(node)
+    if isinstance(node, dt.date):
+        return node.isoformat()
+    return node
+
+
+def canonical(doc: dict[str, Any], sha: str, name: str) -> str:
+    body = to_json(doc)
+    body["source"] = {"file": name, "sha256": sha}
+    return json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+# ── the document model ──────────────────────────────────────────────────────────────────────
+
+LABEL = {
+    "below_average": "Below average",
+    "average": "Average",
+    "above_average": "Above average",
+    "calendar": "Calendar",
+    "corridor": "Corridor (percentage-of-portfolio bands)",
+    "calendar_and_corridor": "Calendar review with corridor triggers",
+    "target": "back to target",
+    "edge": "back to the edge of the corridor",
+    "halfway": "halfway back to target",
+    "taxable": "Taxable",
+    "tax_deferred": "Tax-deferred",
+    "tax_exempt": "Tax-exempt",
+}
+
+
+def lab(value: Any) -> str:
+    return LABEL.get(str(value), str(value).replace("_", " "))
+
+
+def yesno(value: bool) -> str:
+    return "Yes" if value else "No"
+
+
+def basis_text(b: dict[str, Any]) -> str:
+    return ", ".join(
+        [
+            "real" if b["real"] else "nominal",
+            "after tax" if b["after_tax"] else "before tax",
+            "net of fees" if b["net_of_fees"] else "gross of fees",
+        ]
+    )
+
+
+def build_model(
+    doc: dict[str, Any], sha: str, base: Path, previous: dict[str, Any] | None
+) -> list[tuple[Any, ...]]:
+    """The IPS as blocks: ("title", text), ("h", id, text), ("p", text), ("list", items),
+    ("table", id, caption, headers, rows). Markdown and HTML are both written from this."""
+    d, inv, ro, risk = doc["document"], doc["investor"], doc["return_objective"], doc["risk"]
+    con, g, b, rb = doc["constraints"], doc["guidelines"], doc["benchmark"], doc["rebalancing"]
+    m: list[tuple[Any, ...]] = [("title", f"{d['title']}: {d['investor']}")]
+    status = "Final" if d["status"] == "final" else "Draft: not yet approved by the owner"
+    m.append(
+        (
+            "table",
+            "T-0",
+            "Document",
+            ["Item", "Value"],
+            [
+                ["Version", d["version"]],
+                ["Status", status],
+                ["Effective from", iso(d["effective_from"])],
+                ["Prepared on", iso(d["prepared_on"])],
+                ["Approved on", iso(d["approved_on"]) if "approved_on" in d else "Not yet approved"],
+                [
+                    "Supersedes",
+                    f"{d['supersedes']['version']} (SHA-256 {d['supersedes']['sha256'][:12]})"
+                    if "supersedes" in d
+                    else "None",
+                ],
+                ["Review", f"{lab(d['review_frequency']).capitalize()}; next by {iso(d['next_review'])}"],
+                ["Source file SHA-256", sha],
+            ],
+        )
+    )
+
+    m += [("h", "1", "1. Purpose and scope"), ("p", d["scope"])]
+    m += [("p", "The IPS is reviewed when any of these occurs:"), ("list", d["review_triggers"])]
+
+    m += [("h", "2", "2. Investor circumstances and goals"), ("p", inv["summary"])]
+    m.append(("p", f"Life stage: {lab(inv['stage'])}."))
+    if inv.get("circumstances"):
+        m.append(("list", inv["circumstances"]))
+    if doc.get("goals"):
+        rows = []
+        for goal in doc["goals"]:
+            when = (
+                iso(goal["start"])
+                if goal["frequency"] == "once"
+                else f"Yearly, {iso(goal['start'])} to {iso(goal['end'])}"
+            )
+            rows.append([goal["name"], money(goal["amount"]), when, goal["basis"], goal["priority"]])
+        m.append(("table", "T-1", "Goals", ["Goal", "Amount", "When", "Dollars", "Priority"], rows))
+
+    m.append(("h", "3", "3. Return objective"))
+    m.append(("p", ro["narrative"]))
+    rr = required_return(doc)
+    rows = [["Required return", pct(ro["required"]), f"Geometric; {basis_text(ro['basis'])}"]]
+    if "desired" in ro:
+        rows.append(["Desired return", pct(ro["desired"]), f"Geometric; {basis_text(ro['basis'])}"])
+    m.append(("table", "T-2", "Return objective", ["Objective", "Rate", "Basis"], rows))
+    der = ro["derivation"]
+    inputs = [["Method", lab(rr["method"])], ["Portfolio value", money(der["portfolio_value"])]]
+    for key, fmt in (
+        ("annual_spending", money),
+        ("as_of", iso),
+        ("inflation", pct),
+        ("tax_rate", pct),
+        ("costs", pct),
+    ):
+        if key in der:
+            inputs.append([key.replace("_", " ").capitalize(), fmt(der[key])])
+    inputs += [[s["step"], pct(s["value"], 4)] for s in rr["steps"]]
+    m.append(("table", "T-3", "Required return: inputs and steps (D1)", ["Input or step", "Value"], inputs))
+
+    m.append(("h", "4", "4. Risk objective"))
+    m.append(("p", risk["narrative"]))
+    m.append(
+        (
+            "table",
+            "T-4",
+            "Risk tolerance",
+            ["Dimension", "Assessment", "Evidence"],
+            [
+                ["Ability to bear risk", lab(risk["ability"]), "; ".join(risk["ability_evidence"])],
+                [
+                    "Willingness to bear risk",
+                    lab(risk["willingness"]),
+                    "; ".join(risk["willingness_evidence"]),
+                ],
+                ["Overall tolerance", lab(risk["overall"]), "The lower of ability and willingness governs"],
+            ],
+        )
+    )
+    if risk.get("gap_note"):
+        m.append(("p", f"Ability and willingness differ. {risk['gap_note']}"))
+    rows = []
+    for i, lim in enumerate(risk["limits"]):
+        key = (lim["measure"], lim["view"], lim["tool"])
+        detail = [convention(key)]
+        if "confidence" in lim:
+            detail.append(f"{pct(lim['confidence'], 1)} confidence")
+        if "horizon" in lim:
+            detail.append({"1D": "one session", "1M": "one month"}[lim["horizon"]])
+        if "periods" in lim:
+            detail.append(f"{lim['periods']} periods")
+        if "frequency" in lim:
+            detail.append(lim["frequency"])
+        value = pct(lim["value"]) if "value" in lim else money(lim["amount"])
+        rows.append(
+            [
+                str(i + 1),
+                lim["measure"].replace("_", " ").capitalize(),
+                f"At most {value}",
+                lim["view"].replace("_", " "),
+                "; ".join(detail),
+                f"`{lim['tool']}`",
+                lim["action"],
+            ]
+        )
+    m.append(
+        (
+            "table",
+            "T-5",
+            "Risk limits: each names how it is measured",
+            ["#", "Measure", "Limit", "View", "Convention", "Measured by", "On breach"],
+            rows,
+        )
+    )
+
+    m.append(("h", "5", "5. Constraints"))
+    m += [("h3", "5.1 Time horizon"), ("p", con["time_horizon"]["narrative"])]
+    if con["time_horizon"].get("stages"):
+        rows = [
+            [s["name"], iso(s["from"]), iso(s["to"]) if "to" in s else "Open", s.get("note", "")]
+            for s in con["time_horizon"]["stages"]
+        ]
+        m.append(("table", "T-6", "Stages", ["Stage", "From", "To", "Note"], rows))
+    liq = con["liquidity"]
+    m += [("h3", "5.2 Liquidity"), ("p", liq["narrative"])]
+    if "reserve" in liq:
+        m.append(("p", f"Liquidity reserve: {money(liq['reserve'])}."))
+    dated = [
+        ["Withdrawal", money(w["amount"]), iso(w["date"]), w.get("account", "")]
+        for w in liq.get("withdrawals", [])
+    ]
+    dated += [
+        ["Contribution", money(c["amount"]), iso(c["date"]), c.get("account", "")]
+        for c in liq.get("contributions", [])
+    ]
+    if dated:
+        m.append(("table", "T-7", "Known cash flows", ["Flow", "Amount", "Date", "Account"], dated))
+    tx = con["taxes"]
+    m += [("h3", "5.3 Taxes"), ("p", tx["narrative"])]
+    if tx.get("accounts"):
+        rows = [[a["name"], lab(a["status"]), a.get("location", "")] for a in tx["accounts"]]
+        m.append(
+            (
+                "table",
+                "T-8",
+                "Accounts and asset location",
+                ["Account", "Tax status", "Location guidance"],
+                rows,
+            )
+        )
+    m += [("h3", "5.4 Legal and regulatory"), ("p", con["legal"]["narrative"])]
+    un = con["unique"]
+    m += [("h3", "5.5 Unique circumstances"), ("p", un["narrative"])]
+    if un.get("exclusions"):
+        m.append(("p", f"Excluded securities: {', '.join(un['exclusions'])}."))
+    if un.get("hold"):
+        rows = [[h["symbol"], h["reason"]] for h in un["hold"]]
+        m.append(("table", "T-9", "Positions held as they are", ["Security", "Reason"], rows))
+
+    m += [("h", "6", "6. Investment guidelines"), ("p", g["narrative"])]
+    rows = [["Permitted asset classes", ", ".join(g["permitted"])]]
+    rows.append(
+        [
+            "Prohibited",
+            ", ".join(g["prohibited"]) if g["prohibited"] else "Nothing beyond the classes not permitted",
+        ]
+    )
+    if "max_single_security" in g:
+        rows.append(["Largest single security", f"At most {pct(g['max_single_security'])} of the portfolio"])
+    for sector, cap in sorted(g.get("sector_caps", {}).items()):
+        rows.append([f"Sector cap: {sector}", f"At most {pct(cap)}"])
+    for cls, symbols in sorted(g.get("vehicles", {}).items()):
+        rows.append([f"Approved vehicles: {cls}", ", ".join(symbols)])
+    m.append(("table", "T-10", "Guidelines", ["Guideline", "Rule"], rows))
+
+    alloc = doc["allocation"]
+    m += [("h", "7", "7. Strategic asset allocation"), ("p", alloc["rationale"])]
+    rows = []
+    for row in doc["saa"]:
+        lo, hi = row["range"]
+        t, c = dec(row["target"]), dec(row["corridor"])
+        rows.append(
+            [
+                f"`{row['class']}`",
+                row["description"],
+                pct(t),
+                f"{pct(lo)} to {pct(hi)}",
+                f"±{pct(c)} ({pct(t - c)} to {pct(t + c)})",
+                row["proxy"],
+            ]
+        )
+    m.append(
+        (
+            "table",
+            "T-11",
+            "Strategic targets, tactical ranges and rebalancing corridors",
+            ["Class", "Description", "SAA target", "TAA range", "Corridor", "Proxy"],
+            rows,
+        )
+    )
+    m.append(("p", f"Method: {lab(alloc['method'])}."))
+    if "cma" in alloc:
+        cma = alloc["cma"]
+        m.append(
+            ("p", f"Capital-market assumptions: {cma['source']}, as of {iso(cma['as_of'])} ({cma['file']}).")
+        )
+    ev = read_evidence(doc, base)
+    if ev:
+        rows = [[c["check"], c["ips"], c["saa"], c["source"], c["verdict"]] for c in saa_checks(doc, ev)]
+        m.append(
+            (
+                "table",
+                "T-12",
+                "The SAA against the objectives (ex ante, theoretical)",
+                ["Check", "IPS", "SAA", "Source", "Result"],
+                rows,
+            )
+        )
+        m.append(
+            (
+                "p",
+                "Every SAA figure above is portable's, computed on the policy benchmark and labelled "
+                "theoretical by it: an estimate from stated history and assumptions, never a forecast "
+                "that will be met, and never linked to a return the portfolio earned. D3 approximates "
+                "a geometric return as the arithmetic return less half the variance.",
+            )
+        )
+    else:
+        m.append(
+            ("p", "The SAA's ex-ante return and risk have not been measured: no po or risky run is cited.")
+        )
+
+    m += [("h", "8", "8. Benchmark")]
+    if b.get("narrative"):
+        m.append(("p", b["narrative"]))
+    rows = [
+        ["Name", b["name"]],
+        ["Description", b["description"]],
+        ["Composition", ", ".join(f"{r['proxy']} {pct(r['target'])}" for r in doc["saa"])],
+        ["Rebalanced", lab(b["rebalance"])],
+        ["Return series", "Total return, every distribution reinvested"],
+        ["Index file", b["file"]],
+    ]
+    if "risk_free" in b:
+        rows.append(["Risk-free rate", f"{b['risk_free']['name']} ({b['risk_free']['file']})"])
+    m.append(("table", "T-13", "Policy benchmark", ["Item", "Value"], rows))
+    names = {
+        "specified_in_advance": "Specified in advance",
+        "appropriate": "Appropriate to the mandate",
+        "measurable": "Measurable",
+        "unambiguous": "Unambiguous",
+        "reflective_of_current_opinions": "Reflective of current investment opinions",
+        "accountable": "Accountable: owned by the decision-maker",
+        "investable": "Investable",
+    }
+    rows = [[names[k], yesno(v)] for k, v in b["samurai"].items()]
+    m.append(("table", "T-14", "Benchmark criteria", ["Criterion", "Met"], rows))
+    if not all(b["samurai"].values()):
+        m.append(("p", "The benchmark does not meet every criterion above; the IPS accepts it knowing so."))
+
+    m += [("h", "9", "9. Rebalancing"), ("p", rb["narrative"])]
+    rows = [
+        ["Method", lab(rb["method"])],
+        ["Review", lab(rb["review"]).capitalize()],
+        ["When a corridor is breached, rebalance", lab(rb["rebalance_to"])],
+        ["Use cash flows first", yesno(rb["cash_flows_first"])],
+        ["Tax-aware", yesno(rb["tax_aware"])],
+    ]
+    if "max_turnover" in rb:
+        rows.append(["Turnover at one rebalance", f"At most {pct(rb['max_turnover'])}, one way"])
+    m.append(("table", "T-15", "Rebalancing policy", ["Rule", "Policy"], rows))
+
+    mon = doc["monitoring"]
+    m += [("h", "10", "10. Monitoring and review")]
+    m.append(
+        (
+            "table",
+            "T-16",
+            "Monitoring",
+            ["Area", "Practice"],
+            [
+                ["Performance", mon["performance"]],
+                ["Risk", mon["risk"]],
+                ["Reporting", lab(mon["reporting_frequency"]).capitalize()],
+            ],
+        )
+    )
+
+    imp = doc.get("implementation")
+    m.append(("h", "A", "Appendix A. Implementation in portable"))
+    rows = [
+        ["Asset classes, targets and corridors", "`pt allocation class add`, `pt allocation target set`"],
+        [
+            "Policy benchmark",
+            f"`bmk` (custom weights, {b['rebalance']}), `pt benchmark import`, `pt benchmark assign`",
+        ],
+        ["TAA ranges, security and sector caps, exclusions", "`po` constraints file (`ips_tool.py derive`)"],
+        ["Risk limits", "Each limit's tool, as table T-5 names it"],
+    ]
+    if "risk_free" in b:
+        rows.insert(2, ["Risk-free rate", "`pt benchmark import`, `pt risk-free assign`"])
+    m.append(("table", "T-17", "Where each element is applied", ["Element", "Applied by"], rows))
+    if imp:
+        rows = []
+        for key, what in (
+            ("risk_aversion", "Risk aversion (δ)"),
+            ("tax_per_dollar_moved", "Tax per dollar moved (λ)"),
+        ):
+            if key in imp:
+                e = imp[key]
+                rows.append([what, str(e["value"]), f"{e['source']}, {iso(e['on'])}"])
+        if "expected_returns" in imp:
+            e = imp["expected_returns"]
+            rows.append(
+                [
+                    "Expected returns",
+                    e["source"] + (f" ({e['file']})" if "file" in e else ""),
+                    f"{e['cited']}, as of {iso(e['as_of'])}; {basis_text(e['basis'])}",
+                ]
+            )
+        for key, what in (
+            ("covariance", "Covariance"),
+            ("months", "Estimation window, months"),
+            ("long_term_window", "Long-term window, days"),
+        ):
+            if key in imp:
+                rows.append([what, str(imp[key]), "Owner's preference"])
+        if "min_trade" in imp:
+            rows.append(["Smallest trade", money(imp["min_trade"]), "Owner's preference"])
+        m.append(("table", "T-18", "Preferences for the optimizer", ["Parameter", "Value", "Source"], rows))
+
+    m.append(("h", "B", "Appendix B. Changes from the previous version"))
+    if previous is None:
+        m.append(("p", "No previous version was given."))
+    else:
+        changes = diff(previous, doc)
+        if changes:
+            rows = [[c["path"], c["change"], c["before"], c["after"]] for c in changes]
+            m.append(("table", "T-19", "Changes", ["Element", "Change", "Before", "After"], rows))
+        else:
+            m.append(("p", "No element changed."))
+
+    m.append(("h", "C", "Appendix C. Who decided each element"))
+    rows = [
+        [
+            section,
+            "The owner" if e["decided_by"] == "owner" else "Proposed, awaiting the owner",
+            iso(e["on"]),
+            e.get("note", ""),
+        ]
+        for section, e in doc["provenance"].items()
+    ]
+    m.append(("table", "T-20", "Provenance", ["Element", "Decided by", "On", "Note"], rows))
+
+    m += [("h", "D", "Appendix D. Disclaimer"), ("p", DISCLAIMER)]
+    if d["status"] == "final":
+        m.append(("p", f"Approved by the owner on {iso(d['approved_on'])}."))
+    return m
+
+
+def _md_cell(text: Any) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def to_markdown(model: list[tuple[Any, ...]]) -> str:
+    out: list[str] = []
+    for block in model:
+        kind = block[0]
+        if kind == "title":
+            out.append(f"# {block[1]}")
+        elif kind == "h":
+            out.append(f"## {block[2]}")
+        elif kind == "h3":
+            out.append(f"### {block[1]}")
+        elif kind == "p":
+            out.append(str(block[1]))
+        elif kind == "list":
+            out.append("\n".join(f"- {item}" for item in block[1]))
+        elif kind == "table":
+            _, tid, caption, headers, rows = block
+            lines = [f"**{tid}. {caption}**", ""]
+            lines.append("| " + " | ".join(_md_cell(h) for h in headers) + " |")
+            lines.append("|" + "---|" * len(headers))
+            lines += ["| " + " | ".join(_md_cell(c) for c in row) + " |" for row in rows]
+            out.append("\n".join(lines))
+    return "\n\n".join(out) + "\n"
+
+
+def _inline(text: Any) -> str:
+    """Escape, then render `code` spans, the only inline markup the model uses."""
+    escaped = html.escape(str(text))
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+
+
+def to_html(model: list[tuple[Any, ...]]) -> str:
+    css_path = SKILL_DIR / "assets" / "ips.css"
+    css = css_path.read_text(encoding="utf-8") if css_path.is_file() else ""
+    title = next(b[1] for b in model if b[0] == "title")
+    body: list[str] = []
+    for block in model:
+        kind = block[0]
+        if kind == "title":
+            body.append(f"<h1>{_inline(block[1])}</h1>")
+        elif kind == "h":
+            body.append(f'<h2 id="s{html.escape(block[1])}">{_inline(block[2])}</h2>')
+        elif kind == "h3":
+            body.append(f"<h3>{_inline(block[1])}</h3>")
+        elif kind == "p":
+            body.append(f"<p>{_inline(block[1])}</p>")
+        elif kind == "list":
+            items = "".join(f"<li>{_inline(i)}</li>" for i in block[1])
+            body.append(f"<ul>{items}</ul>")
+        elif kind == "table":
+            _, tid, caption, headers, rows = block
+            head = "".join(f"<th>{_inline(h)}</th>" for h in headers)
+            trs = "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in row) + "</tr>" for row in rows)
+            body.append(
+                f'<table id="{html.escape(tid)}"><caption>{html.escape(tid)}. {_inline(caption)}</caption>'
+                f"<thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table>"
+            )
+    return (
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        f"<title>{html.escape(str(title))}</title>\n<style>\n{css}</style>\n</head>\n<body>\n"
+        + "\n".join(body)
+        + "\n</body>\n</html>\n"
+    )
+
+
+# ── PDF ─────────────────────────────────────────────────────────────────────────────────────
+
+CHROME_NAMES = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome")
+
+
+def find_pdf_engine() -> tuple[str, str | None]:
+    """("weasyprint", None), ("chrome", path), or ("", None) when neither is here."""
+    try:
+        import weasyprint  # noqa: F401
+
+        return "weasyprint", None
+    except Exception:  # noqa: BLE001 - an import that fails for any reason means no engine
+        pass
+    override = os.environ.get("IPS_CHROME")
+    if override and Path(override).is_file():
+        return "chrome", override
+    for name in CHROME_NAMES:
+        found = shutil.which(name)
+        if found:
+            return "chrome", found
+    return "", None
+
+
+def write_pdf(html_path: Path, pdf_path: Path) -> str:
+    engine, binary = find_pdf_engine()
+    if engine == "weasyprint":
+        import weasyprint
+
+        weasyprint.HTML(filename=str(html_path)).write_pdf(str(pdf_path))
+        return "WeasyPrint"
+    if engine == "chrome":
+        with tempfile.TemporaryDirectory() as profile:
+            cmd = [
+                binary,
+                "--headless",
+                "--no-sandbox",
+                "--no-first-run",
+                "--disable-background-networking",
+                "--disable-component-update",
+                "--disable-gpu",
+                f"--user-data-dir={profile}",
+                "--no-pdf-header-footer",
+                f"--print-to-pdf={pdf_path}",
+                html_path.resolve().as_uri(),
+            ]
+            done = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        if done.returncode != 0 or not pdf_path.is_file():
+            raise IpsError(
+                f"{binary} could not print the PDF: {done.stderr.strip()[-400:]}", EXIT_UNAVAILABLE
+            )
+        return Path(binary).name
+    raise IpsError(
+        "no PDF engine: install WeasyPrint, or Chromium or Chrome (or set IPS_CHROME to its path); "
+        "ips.md and ips.html were written",
+        EXIT_UNAVAILABLE,
+    )
+
+
+# ── derive: po's constraints, the optimization limits, and apply.sh ────────────────────────
+
+
+def _num(value: Any) -> str:
+    return format(dec(value), "f")
+
+
+def _toml_str(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)
+
+
+def constraints_book(doc: dict[str, Any], sha: str) -> str:
+    """For po on the .port: the security cap, exclusions, a group per class at its TAA range,
+    sector caps, turnover, and the ex-ante tracking-error and CVaR caps."""
+    g, saa = doc["guidelines"], doc["saa"]
+    lines = [
+        f"# po constraints for the book, from {doc['document']['title']} {doc['document']['version']}",
+        f"# (ips.toml SHA-256 {sha}). Generated by ips_tool.py derive: regenerate, do not edit.",
+        "",
+        "[box]",
+        "long_only = true",
+    ]
+    if "max_single_security" in g:
+        lines.append(f"max = {_num(g['max_single_security'])}  # guidelines.max_single_security")
+    excluded = doc["constraints"]["unique"].get("exclusions", [])
+    if excluded:
+        inner = ", ".join(f"{_toml_str(s)} = 0" for s in excluded)
+        lines.append(f"max_by_asset = {{ {inner} }}  # constraints.unique.exclusions")
+    for row in saa:
+        lo, hi = row["range"]
+        lines += [
+            "",
+            "[[group]]  # the TAA range of saa." + row["class"],
+            f"name = {_toml_str(row['class'])}",
+            f"asset_class = {_toml_str(row['class'])}",
+            f"min = {_num(lo)}",
+            f"max = {_num(hi)}",
+        ]
+    for sector, cap in sorted(g.get("sector_caps", {}).items()):
+        lines += ["", "[[group]]  # guidelines.sector_caps", f"name = {_toml_str('sector: ' + sector)}"]
+        lines += [f"sector = {_toml_str(sector)}", f"max = {_num(cap)}"]
+    if "max_turnover" in doc["rebalancing"]:
+        lines += [
+            "",
+            "[turnover]",
+            f"max = {_num(doc['rebalancing']['max_turnover'])}  # rebalancing.max_turnover",
+        ]
+    for lim in doc["risk"]["limits"]:
+        key = (lim["measure"], lim["view"], lim["tool"])
+        if key == ("tracking_error", "ex_ante", "po"):
+            lines += ["", "[tracking_error]", f"max = {_num(lim['value'])}"]
+            lines += [f"benchmark = {_toml_str(doc['benchmark']['file'])}", "assigned = true"]
+        elif key == ("cvar", "ex_ante", "po"):
+            lines += [
+                "",
+                "[cvar]",
+                f"max = {_num(lim['value'])}  # monthly; run po at --confidence {_num(lim['confidence'])}",
+            ]
+    return "\n".join(lines) + "\n"
+
+
+def constraints_saa(doc: dict[str, Any], sha: str) -> str:
+    """For po on a class-level proxy .bmk, when the SAA is chosen by optimization: each proxy
+    held inside its class's TAA range."""
+    lows = ", ".join(f"{_toml_str(r['proxy'])} = {_num(r['range'][0])}" for r in doc["saa"])
+    highs = ", ".join(f"{_toml_str(r['proxy'])} = {_num(r['range'][1])}" for r in doc["saa"])
+    return (
+        f"# po constraints for choosing the SAA on the proxies, from {doc['document']['title']} "
+        f"{doc['document']['version']}\n# (ips.toml SHA-256 {sha}). Generated by ips_tool.py derive: "
+        "regenerate, do not edit.\n\n[box]\nlong_only = true\n"
+        f"min_by_asset = {{ {lows} }}\nmax_by_asset = {{ {highs} }}\n"
+    )
+
+
+def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, Any]:
+    """The portfolio-optimization plan's `limits` (its S.7), and where each came from."""
+    limits: dict[str, str] = {}
+    sources: dict[str, str] = {}
+    for i, lim in enumerate(doc["risk"]["limits"]):
+        key = (lim["measure"], lim["view"], lim["tool"])
+        if key == ("volatility", "ex_ante", "po"):
+            limits["max_volatility"], sources["max_volatility"] = _num(lim["value"]), f"risk.limits[{i}]"
+        elif key == ("cvar", "ex_ante", "po"):
+            limits["max_cvar"], sources["max_cvar"] = _num(lim["value"]), f"risk.limits[{i}]"
+    g = doc["guidelines"]
+    if "max_single_security" in g:
+        limits["max_weight"], sources["max_weight"] = (
+            _num(g["max_single_security"]),
+            "guidelines.max_single_security",
+        )
+    if "max_turnover" in doc["rebalancing"]:
+        limits["max_turnover"] = _num(doc["rebalancing"]["max_turnover"])
+        sources["max_turnover"] = "rebalancing.max_turnover"
+    cash = next(r for r in doc["saa"] if r["class"] == "cash")
+    limits["min_cash"], limits["max_cash"] = _num(cash["range"][0]), _num(cash["range"][1])
+    sources["min_cash"] = sources["max_cash"] = "saa.cash.range"
+    imp = doc.get("implementation", {})
+    params = {}
+    if "risk_aversion" in imp:
+        params["risk-aversion"] = _num(imp["risk_aversion"]["value"])
+    if "tax_per_dollar_moved" in imp:
+        params["tax-per-dollar-moved"] = _num(imp["tax_per_dollar_moved"]["value"])
+    if "long_term_window" in imp:
+        params["long-term-window"] = str(imp["long_term_window"])
+    if "min_trade" in imp:
+        params["min-trade"] = _num(imp["min_trade"])
+    ro = doc["return_objective"]
+    return {
+        "ips": {"file": name, "sha256": sha, "version": doc["document"]["version"], "schema": SCHEMA},
+        # Not a limit: po's expected return is arithmetic and this is geometric, so it is never
+        # set as min_expected_return, which po's figure would be compared with directly.
+        "required_return": {
+            "value": _num(ro["required"]),
+            "basis": {**ro["basis"], "compounding": "geometric"},
+        },
+        "limits": limits,
+        "limit_sources": sources,
+        "parameters": params,
+        "hold": [h["symbol"] for h in doc["constraints"]["unique"].get("hold", [])],
+        "vehicles": {k: v[0] for k, v in sorted(doc["guidelines"].get("vehicles", {}).items())},
+    }
+
+
+def _sh(text: str) -> str:
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+def apply_script(
+    doc: dict[str, Any], sha: str, through: dt.date, existing: set[str], security_type: str | None = None
+) -> str:
+    d, b, saa = doc["document"], doc["benchmark"], doc["saa"]
+    eff = iso(d["effective_from"])
+    tag = f"IPS {d['version']} (sha256 {sha[:12]})"
+    targets = " ".join(f"{r['class']}={_num(r['target'])}:{_num(r['corridor'])}" for r in saa)
+    weights = " ".join(f"{r['proxy']}={_num(r['target'])}" for r in saa)
+    base = iso(b["base_date"])
+    out = [
+        "#!/usr/bin/env bash",
+        f"# Puts {d['title']} {d['version']} into a .port. Generated by ips_tool.py derive from ips.toml",
+        f"# (SHA-256 {sha}): regenerate, do not edit.",
+        "#",
+        "# Usage: PORTABLE_PORT=household.port ./apply.sh STAGE [--yes]",
+        "#   policy            the asset classes, and the SAA targets with their corridors as bands",
+        "#   benchmark-build   build the policy benchmark .bmk, up to its proposed dividend schedule",
+        "#   benchmark-assign  after reviewing that schedule: build, import and assign the benchmark",
+        "# Without --yes each command is printed, not run. Rehearse on a copy of the .port first:",
+        "#   cp household.port /tmp/rehearsal.port",
+        "#   PORTABLE_PORT=/tmp/rehearsal.port ./apply.sh policy --yes",
+        "# bmk refresh reads prices from PORTABLE_SOURCE (fafnir, or files).",
+        "set -euo pipefail",
+        'stage=${1:?"usage: apply.sh policy|benchmark-build|benchmark-assign [--yes]"}',
+        'apply=0; [[ "${2:-}" == "--yes" ]] && apply=1',
+        "run() { if ((apply)); then \"$@\"; else printf '%q ' \"$@\"; printf '\\n'; fi; }",
+        "yes=(); ((apply)) && yes=(--yes)",
+        'case "$stage" in',
+        "policy)",
+    ]
+    for row in saa:
+        if row["class"] == "cash" or row["class"] in existing:
+            continue
+        out.append(
+            f"  run pt allocation class add {row['class']} "
+            f'--description {_sh(row["description"])} "${{yes[@]}}"'
+        )
+    out.append(
+        f"  run pt allocation target set {targets} --effective-from {eff} "
+        f'--note {_sh(tag + ": strategic targets; bands are the corridors")} "${{yes[@]}}"'
+    )
+    out += ["  ;;", "benchmark-build)", f"  export PORTABLE_BMK={_sh(b['file'])}"]
+    out.append(
+        f"  run bmk init {_sh(b['file'])} --name {_sh(b['name'])} --description {_sh(b['description'])} "
+        f"--base-date {base}"
+    )
+    for row in saa:
+        by_hand = f" --type {security_type} --name {_sh(row['description'])}" if security_type else ""
+        out.append(f"  run bmk --as-of {base} security add {row['proxy']}{by_hand}")
+    out.append(
+        f"  run bmk methodology set --weighting custom --rebalance {b['rebalance']} --effective-from {base}"
+    )
+    out.append(f"  run bmk reconstitute {weights} --effective-date {base}")
+    out.append(f"  run bmk refresh --through {iso(through)}")
+    out.append("  run bmk schedule propose")
+    out.append('  echo "Review the proposed dividend schedule, then run: apply.sh benchmark-assign" >&2')
+    out += ["  ;;", "benchmark-assign)", f"  export PORTABLE_BMK={_sh(b['file'])}"]
+    out += ["  run bmk schedule accept", "  run bmk build", "  run bmk validate"]
+    out.append(f'  run pt benchmark import {_sh(b["file"])} "${{yes[@]}}"')
+    out.append(
+        f"  run pt benchmark assign {_sh(b['name'])} --effective-from {eff} --change-type prospective "
+        f'--reason {_sh(tag + ": the policy benchmark")} "${{yes[@]}}"'
+    )
+    if "risk_free" in b:
+        rf = b["risk_free"]
+        out.append(f'  run pt benchmark import {_sh(rf["file"])} "${{yes[@]}}"')
+        out.append(
+            f"  run pt risk-free assign {_sh(rf['name'])} --effective-from {eff} "
+            f'--reason {_sh(tag + ": the risk-free rate")} "${{yes[@]}}"'
+        )
+    out += [
+        "  ;;",
+        '*) echo "unknown stage: $stage" >&2; exit 2 ;;',
+        "esac",
+        "",
+    ]
+    return "\n".join(out)
+
+
+# ── diff ────────────────────────────────────────────────────────────────────────────────────
+
+
+def _flatten(node: Any, where: str = "") -> dict[str, Any]:
+    if isinstance(node, dict):
+        out: dict[str, Any] = {}
+        for k, v in node.items():
+            out.update(_flatten(v, f"{where}.{k}" if where else k))
+        return out
+    if isinstance(node, list) and node and all(isinstance(v, dict) for v in node):
+        out = {}
+        for i, v in enumerate(node):
+            label = v.get("class") or v.get("name") or v.get("symbol") or str(i)
+            out.update(_flatten(v, f"{where}[{label}]"))
+        return out
+    return {where: node}
+
+
+def _show(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return ", ".join(_show(v) for v in value)
+    return iso(value) if isinstance(value, dt.date) else str(value)
+
+
+def diff(old: dict[str, Any], new: dict[str, Any]) -> list[dict[str, str]]:
+    a, b = _flatten(old), _flatten(new)
+    out = []
+    for path in sorted(set(a) | set(b)):
+        if path.startswith(("document.", "provenance.")):
+            continue
+        if path not in a:
+            out.append({"path": path, "change": "added", "before": "", "after": _show(b[path])})
+        elif path not in b:
+            out.append({"path": path, "change": "removed", "before": _show(a[path]), "after": ""})
+        elif a[path] != b[path]:
+            out.append({"path": path, "change": "changed", "before": _show(a[path]), "after": _show(b[path])})
+    return out
+
+
+# ── JSON Schema ─────────────────────────────────────────────────────────────────────────────
+
+_DECIMAL = {"type": ["string", "number"], "description": "A decimal; a string keeps it exact"}
+
+
+def json_schema_of(field: dict[str, Any]) -> dict[str, Any]:
+    kind = field["kind"]
+    if kind == "const":
+        return {"const": field["value"]}
+    if kind == "str":
+        return {"type": "string", "minLength": 1}
+    if kind == "strlist":
+        return {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": field.get("min", 0)}
+    if kind == "bool":
+        return {"type": "boolean"}
+    if kind == "int":
+        return {"type": "integer", "minimum": 1}
+    if kind == "decimal":
+        return dict(_DECIMAL)
+    if kind == "fraction":
+        return {**_DECIMAL, "description": "A fraction from 0 to 1: 0.05 is 5%"}
+    if kind == "amount":
+        return {**_DECIMAL, "description": "Dollars, not negative"}
+    if kind == "date":
+        return {"type": "string", "format": "date"}
+    if kind == "semver":
+        return {"type": "string", "pattern": SEMVER.pattern}
+    if kind == "sha256":
+        return {"type": "string", "pattern": SHA.pattern}
+    if kind == "classname":
+        return {"type": "string", "pattern": CLASSNAME.pattern}
+    if kind == "enum":
+        return {"enum": list(field["values"])}
+    if kind == "range":
+        return {"type": "array", "items": {**_DECIMAL}, "minItems": 2, "maxItems": 2}
+    if kind == "table":
+        return object_schema(field["of"])
+    if kind == "array":
+        return {"type": "array", "items": object_schema(field["of"]), "minItems": field.get("min", 0)}
+    if kind == "map":
+        return {"type": "object", "additionalProperties": json_schema_of(field["of"])}
+    raise AssertionError(kind)  # pragma: no cover
+
+
+def object_schema(spec: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": [k for k, f in spec.items() if f["required"]],
+        "properties": {k: json_schema_of(f) for k, f in spec.items()},
+    }
+
+
+def json_schema() -> dict[str, Any]:
+    root = object_schema(SPEC)
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "ips-1.0.schema.json",
+        "title": SCHEMA,
+        "description": (
+            "An investment policy statement, as the investment-policy skill writes it in TOML. "
+            "Dates are TOML dates (strings in ips.json). The structure only: the cross-field "
+            "rules V1 to V20 are ips_tool.py validate's."
+        ),
+        **root,
+    }
+
+
+# ── the command line ────────────────────────────────────────────────────────────────────────
+
+
+def _load_valid(path: Path) -> tuple[dict[str, Any], str]:
+    doc, sha = load(path)
+    problems = validate(doc, path.parent)
+    if problems:
+        raise IpsError(f"{path} is not a valid {SCHEMA}:\n  " + "\n  ".join(problems))
+    return doc, sha
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    doc, sha = _load_valid(args.ips)
+    if args.json_out:
+        args.json_out.write_text(canonical(doc, sha, args.ips.name), encoding="utf-8")
+    print(json.dumps({"valid": True, "schema": SCHEMA, "sha256": sha, "status": doc["document"]["status"]}))
+    return 0
+
+
+def cmd_required_return(args: argparse.Namespace) -> int:
+    doc, _ = load(args.ips)
+    problems: list[str] = []
+    check_table(SPEC, doc, "", problems)
+    if problems:
+        raise IpsError("fix the structure first:\n  " + "\n  ".join(problems))
+    print(json.dumps(required_return(doc), indent=2))
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    doc, sha = _load_valid(args.ips)
+    previous = _load_valid(args.previous)[0] if args.previous else None
+    args.out.mkdir(parents=True, exist_ok=True)
+    model = build_model(doc, sha, args.ips.parent, previous)
+    stem = args.stem
+    (args.out / f"{stem}.md").write_text(to_markdown(model), encoding="utf-8")
+    html_path = args.out / f"{stem}.html"
+    html_path.write_text(to_html(model), encoding="utf-8")
+    written = [f"{stem}.md", f"{stem}.html"]
+    engine = None
+    if args.pdf:
+        engine = write_pdf(html_path, args.out / f"{stem}.pdf")
+        written.append(f"{stem}.pdf")
+    print(json.dumps({"written": written, "pdf_engine": engine, "sha256": sha}))
+    return 0
+
+
+def cmd_derive(args: argparse.Namespace) -> int:
+    doc, sha = _load_valid(args.ips)
+    args.out.mkdir(parents=True, exist_ok=True)
+    existing = {c.strip() for c in (args.existing_classes or "").split(",") if c.strip()}
+    files = {
+        "constraints-book.toml": constraints_book(doc, sha),
+        "constraints-saa.toml": constraints_saa(doc, sha),
+        "optimization-ips.json": json.dumps(optimization_limits(doc, sha, args.ips.name), indent=2) + "\n",
+        "apply.sh": apply_script(doc, sha, args.through, existing, args.security_type),
+    }
+    for name, text in files.items():
+        (args.out / name).write_text(text, encoding="utf-8")
+    (args.out / "apply.sh").chmod(0o755)
+    print(json.dumps({"written": sorted(files), "sha256": sha}))
+    return 0
+
+
+def cmd_diff(args: argparse.Namespace) -> int:
+    old, _ = _load_valid(args.old)
+    new, _ = _load_valid(args.new)
+    print(json.dumps(diff(old, new), indent=2))
+    return 0
+
+
+def cmd_schema(args: argparse.Namespace) -> int:
+    print(json.dumps(json_schema(), indent=2))
+    return 0
+
+
+def _date(text: str) -> dt.date:
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{text!r} is not YYYY-MM-DD") from exc
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ips_tool.py", description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("validate", help="check the file and write ips.json")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--json-out", type=Path)
+    s.set_defaults(func=cmd_validate)
+    s = sub.add_parser("required-return", help="compute the required return (D1)")
+    s.add_argument("ips", type=Path)
+    s.set_defaults(func=cmd_required_return)
+    s = sub.add_parser("render", help="write the Markdown, HTML and PDF documents")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--stem", default="ips")
+    s.add_argument("--previous", type=Path, help="the version this one supersedes, for Appendix B")
+    s.add_argument("--pdf", action="store_true", help="also print ips.pdf")
+    s.set_defaults(func=cmd_render)
+    s = sub.add_parser("derive", help="write po constraints, optimization limits and apply.sh")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--through", type=_date, required=True, help="the last date the policy .bmk is priced to")
+    s.add_argument("--existing-classes", help="pt classes that already exist, comma-separated")
+    s.add_argument(
+        "--security-type",
+        choices=["equity", "etf", "mutual_fund", "adr", "reit"],
+        help="add the proxies to the .bmk by hand, as this type, where the source has no security master",
+    )
+    s.set_defaults(func=cmd_derive)
+    s = sub.add_parser("diff", help="compare two versions")
+    s.add_argument("old", type=Path)
+    s.add_argument("new", type=Path)
+    s.set_defaults(func=cmd_diff)
+    s = sub.add_parser("schema", help="print the JSON Schema")
+    s.set_defaults(func=cmd_schema)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except IpsError as exc:
+        print(f"ips_tool.py: {exc}", file=sys.stderr)
+        return exc.code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

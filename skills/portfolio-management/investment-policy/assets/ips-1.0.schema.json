@@ -1,0 +1,1324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ips-1.0.schema.json",
+  "title": "ips/1.0",
+  "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V20 are ips_tool.py validate's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document",
+    "investor",
+    "return_objective",
+    "risk",
+    "constraints",
+    "guidelines",
+    "saa",
+    "allocation",
+    "benchmark",
+    "rebalancing",
+    "monitoring",
+    "provenance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ips/1.0"
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "investor",
+        "version",
+        "status",
+        "effective_from",
+        "prepared_on",
+        "review_frequency",
+        "next_review",
+        "review_triggers",
+        "scope"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "investor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "final"
+          ]
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "prepared_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "approved_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "supersedes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "review_frequency": {
+          "enum": [
+            "quarterly",
+            "semiannual",
+            "annual"
+          ]
+        },
+        "next_review": {
+          "type": "string",
+          "format": "date"
+        },
+        "review_triggers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "investor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "stage"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "accumulation",
+            "transition",
+            "distribution"
+          ]
+        },
+        "circumstances": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "amount",
+          "frequency",
+          "start",
+          "basis",
+          "priority"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "Dollars, not negative"
+          },
+          "frequency": {
+            "enum": [
+              "once",
+              "annual"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "basis": {
+            "enum": [
+              "real",
+              "nominal"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "enum": [
+              "need",
+              "want",
+              "wish"
+            ]
+          }
+        }
+      },
+      "minItems": 0
+    },
+    "return_objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "basis",
+        "narrative",
+        "derivation"
+      ],
+      "properties": {
+        "required": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "A decimal; a string keeps it exact"
+        },
+        "desired": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "A decimal; a string keeps it exact"
+        },
+        "basis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "real",
+            "after_tax",
+            "net_of_fees"
+          ],
+          "properties": {
+            "real": {
+              "type": "boolean"
+            },
+            "after_tax": {
+              "type": "boolean"
+            },
+            "net_of_fees": {
+              "type": "boolean"
+            }
+          }
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 1
+        },
+        "derivation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "portfolio_value"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "spending_rate",
+                "goals"
+              ]
+            },
+            "portfolio_value": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Dollars, not negative"
+            },
+            "annual_spending": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Dollars, not negative"
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            },
+            "inflation": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A decimal; a string keeps it exact"
+            },
+            "costs": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A fraction from 0 to 1: 0.05 is 5%"
+            },
+            "tax_rate": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A fraction from 0 to 1: 0.05 is 5%"
+            },
+            "flows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "amount",
+                  "frequency",
+                  "start",
+                  "basis"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "amount": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Dollars, not negative"
+                  },
+                  "frequency": {
+                    "enum": [
+                      "once",
+                      "annual"
+                    ]
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "basis": {
+                    "enum": [
+                      "real",
+                      "nominal"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            }
+          }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ability",
+        "ability_evidence",
+        "willingness",
+        "willingness_evidence",
+        "overall",
+        "narrative",
+        "limits"
+      ],
+      "properties": {
+        "ability": {
+          "enum": [
+            "below_average",
+            "average",
+            "above_average"
+          ]
+        },
+        "ability_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "willingness": {
+          "enum": [
+            "below_average",
+            "average",
+            "above_average"
+          ]
+        },
+        "willingness_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "overall": {
+          "enum": [
+            "below_average",
+            "average",
+            "above_average"
+          ]
+        },
+        "gap_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "measure",
+              "view",
+              "tool",
+              "action"
+            ],
+            "properties": {
+              "measure": {
+                "enum": [
+                  "volatility",
+                  "cvar",
+                  "var",
+                  "max_drawdown",
+                  "tracking_error"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "A fraction from 0 to 1: 0.05 is 5%"
+              },
+              "amount": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "Dollars, not negative"
+              },
+              "view": {
+                "enum": [
+                  "ex_ante",
+                  "ex_post"
+                ]
+              },
+              "tool": {
+                "enum": [
+                  "po",
+                  "risky",
+                  "pert"
+                ]
+              },
+              "annualized": {
+                "type": "boolean"
+              },
+              "horizon": {
+                "enum": [
+                  "1D",
+                  "1M"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "A fraction from 0 to 1: 0.05 is 5%"
+              },
+              "periods": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "months": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "frequency": {
+                "enum": [
+                  "daily",
+                  "monthly"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time_horizon",
+        "liquidity",
+        "taxes",
+        "legal",
+        "unique"
+      ],
+      "properties": {
+        "time_horizon": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrative"
+          ],
+          "properties": {
+            "narrative": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "from"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            }
+          }
+        },
+        "liquidity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrative"
+          ],
+          "properties": {
+            "narrative": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reserve": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Dollars, not negative"
+            },
+            "withdrawals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount",
+                  "date"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Dollars, not negative"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            },
+            "contributions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount",
+                  "date"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Dollars, not negative"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "account": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            }
+          }
+        },
+        "taxes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrative"
+          ],
+          "properties": {
+            "narrative": {
+              "type": "string",
+              "minLength": 1
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "enum": [
+                      "taxable",
+                      "tax_deferred",
+                      "tax_exempt"
+                    ]
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            }
+          }
+        },
+        "legal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrative"
+          ],
+          "properties": {
+            "narrative": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "unique": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrative"
+          ],
+          "properties": {
+            "narrative": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exclusions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 0
+            },
+            "hold": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "symbol",
+                  "reason"
+                ],
+                "properties": {
+                  "symbol": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 0
+            }
+          }
+        }
+      }
+    },
+    "guidelines": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "narrative",
+        "permitted",
+        "prohibited"
+      ],
+      "properties": {
+        "narrative": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permitted": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "prohibited": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "max_single_security": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "A fraction from 0 to 1: 0.05 is 5%"
+        },
+        "sector_caps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "A fraction from 0 to 1: 0.05 is 5%"
+          }
+        },
+        "vehicles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "saa": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "class",
+          "description",
+          "target",
+          "range",
+          "corridor",
+          "proxy"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "A fraction from 0 to 1: 0.05 is 5%"
+          },
+          "range": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A decimal; a string keeps it exact"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "corridor": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "A fraction from 0 to 1: 0.05 is 5%"
+          },
+          "proxy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "rationale"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "owner_stated",
+            "minimum_variance",
+            "mean_variance",
+            "black_litterman",
+            "robust_mean_variance",
+            "resampled_mean_variance",
+            "minimum_cvar",
+            "risk_parity",
+            "hrp",
+            "maximum_diversification",
+            "log_utility",
+            "goals_based",
+            "liability_relative"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cma": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "source",
+            "as_of",
+            "sha256"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "file",
+              "sha256"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "po_frontier",
+                  "risky_vol",
+                  "risky_var"
+                ]
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "file",
+        "base_date",
+        "rebalance",
+        "total_return",
+        "samurai"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "rebalance": {
+          "enum": [
+            "monthly",
+            "quarterly",
+            "semiannual",
+            "annual",
+            "never"
+          ]
+        },
+        "total_return": {
+          "type": "boolean"
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 1
+        },
+        "samurai": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "specified_in_advance",
+            "appropriate",
+            "measurable",
+            "unambiguous",
+            "reflective_of_current_opinions",
+            "accountable",
+            "investable"
+          ],
+          "properties": {
+            "specified_in_advance": {
+              "type": "boolean"
+            },
+            "appropriate": {
+              "type": "boolean"
+            },
+            "measurable": {
+              "type": "boolean"
+            },
+            "unambiguous": {
+              "type": "boolean"
+            },
+            "reflective_of_current_opinions": {
+              "type": "boolean"
+            },
+            "accountable": {
+              "type": "boolean"
+            },
+            "investable": {
+              "type": "boolean"
+            }
+          }
+        },
+        "risk_free": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "file"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "rebalancing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "review",
+        "rebalance_to",
+        "cash_flows_first",
+        "tax_aware",
+        "narrative"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "calendar",
+            "corridor",
+            "calendar_and_corridor"
+          ]
+        },
+        "review": {
+          "enum": [
+            "monthly",
+            "quarterly",
+            "semiannual",
+            "annual"
+          ]
+        },
+        "rebalance_to": {
+          "enum": [
+            "target",
+            "edge",
+            "halfway"
+          ]
+        },
+        "cash_flows_first": {
+          "type": "boolean"
+        },
+        "tax_aware": {
+          "type": "boolean"
+        },
+        "max_turnover": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "A fraction from 0 to 1: 0.05 is 5%"
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "risk_aversion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "source",
+            "on"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A decimal; a string keeps it exact"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "on": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "tax_per_dollar_moved": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "source",
+            "on"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A decimal; a string keeps it exact"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "on": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "expected_returns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "cited",
+            "as_of",
+            "basis"
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "supplied",
+                "historical",
+                "equilibrium",
+                "black_litterman"
+              ]
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cited": {
+              "type": "string",
+              "minLength": 1
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date"
+            },
+            "basis": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "real",
+                "after_tax",
+                "net_of_fees",
+                "compounding"
+              ],
+              "properties": {
+                "real": {
+                  "type": "boolean"
+                },
+                "after_tax": {
+                  "type": "boolean"
+                },
+                "net_of_fees": {
+                  "type": "boolean"
+                },
+                "compounding": {
+                  "enum": [
+                    "arithmetic"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "covariance": {
+          "enum": [
+            "ledoit_wolf",
+            "sample",
+            "oas",
+            "ewma"
+          ]
+        },
+        "months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "long_term_window": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_trade": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Dollars, not negative"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "performance",
+        "risk",
+        "reporting_frequency"
+      ],
+      "properties": {
+        "performance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "risk": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reporting_frequency": {
+          "enum": [
+            "monthly",
+            "quarterly",
+            "semiannual",
+            "annual"
+          ]
+        }
+      }
+    },
+    "portable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "port": {
+          "type": "string",
+          "minLength": 1
+        },
+        "min_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decided_by",
+          "on"
+        ],
+        "properties": {
+          "decided_by": {
+            "enum": [
+              "owner",
+              "proposed"
+            ]
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
