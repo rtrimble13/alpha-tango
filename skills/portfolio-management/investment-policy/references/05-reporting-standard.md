@@ -9,6 +9,7 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). The rendered IP
 - [R.3 Language](#r3-language)
 - [R.4 Files delivered](#r4-files-delivered)
 - [R.5 Quality checklist](#r5-quality-checklist)
+- [R.6 The check report (Task 3)](#r6-the-check-report-task-3)
 
 ### R.1 The document
 
@@ -60,3 +61,23 @@ Complete before delivering:
 - [ ] Every element still `proposed` is listed for the owner; the status is `final` only with their approval date.
 - [ ] `apply.sh` was generated from this version, and the owner was told to rehearse it on a copy.
 - [ ] No real IPS, amount or account was written into a repository.
+
+### R.6 The check report (Task 3)
+
+`ips_tool.py check ips.toml --in DIR --out OUT` writes `check.md` and `check.json` (`ips-check/1.0`), from the answers `collect` gathered (P.7). It refuses answers collected for another IPS, by SHA-256. Every figure is portable's; the only arithmetic is D4. It opens with the IPS, the `.port` and its SHA-256, the tools' versions and the count of items needing the owner's attention, each listed with the action the IPS names for it.
+
+| Table | Sets beside each other | Results |
+|---|---|---|
+| K-1 | The IPS's status, effective date and next review, and the date the `.port` is valued through | Approved or Draft; In force or Not yet in force; Not yet due or Overdue; Yes or No |
+| K-2 | Each account's tax status in the IPS and in the `.port` | Same, Differs, Not in the IPS, Not in the `.port`, Not measured |
+| K-3 | The `.port`'s allocation policy against the SAA | The SAA, A tilt inside the range, Outside the range, Missing, Not measured; the band named when it is not the corridor; a class in the `.port` but not the IPS |
+| K-4 | Each class's weight from `pt allocation drift` against its range, with `pt`'s band status | Inside; Inside the range, outside the corridor: rebalancing is due; Outside the range |
+| K-5 | The benchmark and risk-free series in effect against the IPS's | Same, Differs (or no benchmark assigned), Not measured |
+| K-6 | Exclusions held, the largest single security (D4, vehicles exempt) against the cap, positions held as they are | Not held, Held: breaches; Within, Breaches; Held, Not held |
+| K-7 | Each risk limit against the book's figure in the limit's convention, from the answer named | Within, Breaches, Not measured with the reason |
+| K-8 | Each command portable refused or did not answer | Only when there is one |
+| K-9 | Every command run, with its exit code | |
+
+Ex-ante figures are labelled theoretical. The report decides nothing: what to do about an item is the owner's, by the IPS's action. It carries its own disclaimer, rendered verbatim.
+
+Before delivering a check: the IPS is the one in force; the answers are as of the date the owner named and the `.port` was valued through it; the `.port`'s SHA-256 did not change; every "Not measured" has its reason; every item needing attention was put to the owner with the IPS's action, and none was resolved for them.

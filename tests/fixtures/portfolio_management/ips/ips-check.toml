@@ -1,0 +1,227 @@
+# ips-sample.toml, approved: a synthetic IPS for tests. Every name, amount and rate is a placeholder, and the funds are
+# fictional (make_ips_fixture.py builds them). Not anyone's policy, and not a recommendation.
+schema = "ips/1.0"
+
+[document]
+title = "Investment Policy Statement"
+investor = "The Sample Household"
+version = "1.0.0"
+status = "final"
+effective_from = 2025-12-01
+approved_on = 2025-11-28
+prepared_on = 2025-11-28
+review_frequency = "annual"
+next_review = 2026-12-31
+review_triggers = [
+  "A change in employment, health or family that changes a goal or the ability to bear risk",
+  "A withdrawal or contribution of more than 10% of the portfolio not foreseen here",
+  "A class outside its tactical range for more than one quarter",
+]
+scope = "Governs the household's three accounts at one custodian, kept in household.port, as one portfolio."
+
+[investor]
+summary = "Two earners in their fifties, saving for retirement in about ten years, with no debt beyond a mortgage."
+stage = "accumulation"
+circumstances = ["Stable salaried income", "An emergency fund held outside the portfolio"]
+
+[[goals]]
+name = "Retirement spending"
+amount = "60000"
+frequency = "annual"
+start = 2036-01-01
+end = 2065-01-01
+basis = "real"
+priority = "need"
+
+[[goals]]
+name = "Second home"
+amount = "250000"
+frequency = "once"
+start = 2031-06-30
+basis = "real"
+priority = "wish"
+
+[return_objective]
+required = "0.0612"
+desired = "0.07"
+basis = { real = false, after_tax = false, net_of_fees = true }
+narrative = "A sustainable 3% withdrawal, grossed up for tax and kept whole for inflation."
+
+[return_objective.derivation]
+method = "spending_rate"
+portfolio_value = "1000000"
+annual_spending = "30000"
+inflation = "0.025"
+tax_rate = "0.15"
+
+[risk]
+ability = "above_average"
+ability_evidence = ["A ten-year horizon", "Goals funded about 1.4 times", "Stable income covers spending"]
+willingness = "average"
+willingness_evidence = ["Would accept a loss of 20% in a year", "Held through 2020 and 2022 without selling"]
+overall = "average"
+gap_note = "The owners chose the lower willingness; the gap is revisited at each review."
+narrative = "An average tolerance for risk: the owners can bear more than they wish to."
+
+[[risk.limits]]
+measure = "volatility"
+value = "0.12"
+view = "ex_ante"
+tool = "po"
+annualized = true
+action = "Rebalance toward the SAA, and review the SAA if it persists"
+
+[[risk.limits]]
+measure = "cvar"
+value = "0.06"
+view = "ex_ante"
+tool = "po"
+horizon = "1M"
+confidence = "0.95"
+action = "Review the SAA"
+
+[[risk.limits]]
+measure = "var"
+value = "0.03"
+view = "ex_ante"
+tool = "risky"
+horizon = "1D"
+confidence = "0.99"
+periods = 500
+action = "Report it at the next review"
+
+[[risk.limits]]
+measure = "max_drawdown"
+value = "0.25"
+view = "ex_post"
+tool = "pert"
+frequency = "monthly"
+action = "Review the IPS"
+
+[constraints.time_horizon]
+narrative = "Two stages: ten years of saving, then about thirty of spending."
+stages = [
+  { name = "Accumulation", from = 2026-01-01, to = 2035-12-31 },
+  { name = "Distribution", from = 2036-01-01 },
+]
+
+[constraints.liquidity]
+narrative = "Little need before retirement; the second home is a wish, met only if the plan allows."
+reserve = "20000"
+
+[constraints.taxes]
+narrative = "Bonds are held in the tax-deferred account first; losses are harvested in the taxable one."
+accounts = [
+  { name = "Brokerage", status = "taxable", location = "Equity first" },
+  { name = "IRA", status = "tax_deferred", location = "Bonds first" },
+  { name = "Roth IRA", status = "tax_exempt", location = "Highest expected return" },
+]
+
+[constraints.legal]
+narrative = "No legal or regulatory constraints beyond the accounts' own rules."
+
+[constraints.unique]
+narrative = "No tobacco producers. A legacy position is kept for its low basis."
+exclusions = ["TBCO"]
+hold = [{ symbol = "LGCY", reason = "Low basis; held until a step-up" }]
+
+[guidelines]
+narrative = "Diversified, long-only, through low-cost funds."
+permitted = ["us_equity", "us_bonds", "cash"]
+prohibited = ["Margin", "Short sales", "Written options"]
+max_single_security = "0.10"
+vehicles = { us_equity = ["EQTF"], us_bonds = ["BNDF"], cash = ["BILF"] }
+
+[[saa]]
+class = "us_equity"
+description = "US equity, all capitalizations"
+target = "0.60"
+range = ["0.50", "0.70"]
+corridor = "0.05"
+proxy = "EQTF"
+
+[[saa]]
+class = "us_bonds"
+description = "US investment-grade bonds"
+target = "0.35"
+range = ["0.25", "0.45"]
+corridor = "0.05"
+proxy = "BNDF"
+
+[[saa]]
+class = "cash"
+description = "Cash and T-bills"
+target = "0.05"
+range = ["0.00", "0.10"]
+corridor = "0.03"
+proxy = "BILF"
+
+[allocation]
+method = "owner_stated"
+rationale = "A 60/35/5 mix the owners chose, checked against the objectives below."
+cma = { file = "cma.csv", source = "Placeholder assumptions for tests", as_of = 2025-12-31, sha256 = "e912ca3263eb79a2b2a932d6f8413fce7cabaa4e4c6e6a051f73218a7891f6ba" }
+evidence = [
+  { kind = "po_frontier", file = "evidence/frontier.json", sha256 = "3c0aef0ab8535383524f11507debf33af0d79b39a847dd0d5a05ae20a27fc6cc" },
+  { kind = "risky_vol", file = "evidence/vol.json", sha256 = "d62997d1fd7902e03849d338886f39f47ee7b33856bc8662fdcd0045f2fe523f" },
+  { kind = "risky_var", file = "evidence/var.json", sha256 = "1ee18f87e10c1d71f20c9c0286662e6cfe1a1fb423d125f0b72b4b27efe46709" },
+]
+
+[benchmark]
+name = "Sample household policy benchmark: 60/35/5, total return"
+description = "The SAA's proxies at its weights, rebalanced monthly"
+file = "policy.bmk"
+base_date = 2020-12-31
+rebalance = "monthly"
+total_return = true
+samurai = { specified_in_advance = true, appropriate = true, measurable = true, unambiguous = true, reflective_of_current_opinions = true, accountable = true, investable = true }
+
+[rebalancing]
+method = "calendar_and_corridor"
+review = "quarterly"
+rebalance_to = "halfway"
+cash_flows_first = true
+tax_aware = true
+max_turnover = "0.15"
+narrative = "Reviewed each quarter; a class outside its corridor is moved halfway back, contributions first."
+
+[implementation]
+expected_returns = { source = "supplied", file = "cma.csv", cited = "Placeholder assumptions for tests", as_of = 2025-12-31, basis = { real = false, after_tax = false, net_of_fees = true, compounding = "arithmetic" } }
+tax_per_dollar_moved = { value = "0.03", source = "The owners, in conversation", on = 2025-11-28 }
+long_term_window = 30
+
+[monitoring]
+performance = "Net-of-fees time-weighted returns against the policy benchmark, quarterly"
+risk = "Ex-ante volatility and VaR each quarter; drawdown each month"
+reporting_frequency = "quarterly"
+
+[provenance.return_objective]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.risk]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.constraints]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.guidelines]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.saa]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.benchmark]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.rebalancing]
+decided_by = "owner"
+on = 2025-11-28
+
+[provenance.implementation]
+decided_by = "owner"
+on = 2025-11-28

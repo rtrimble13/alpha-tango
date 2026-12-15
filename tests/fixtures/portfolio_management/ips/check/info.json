@@ -1,0 +1,77 @@
+{
+  "as_of": "2025-12-31",
+  "command": "info",
+  "data": {
+    "accounts": 3,
+    "as_of": "2025-12-31",
+    "base_currency": "USD",
+    "columns": [
+      {
+        "header": "Account",
+        "key": "name",
+        "kind": "text"
+      },
+      {
+        "header": "Type",
+        "key": "account_type",
+        "kind": "text"
+      },
+      {
+        "header": "Custodian",
+        "key": "custodian",
+        "kind": "text"
+      },
+      {
+        "header": "Cash",
+        "key": "cash",
+        "kind": "money"
+      },
+      {
+        "header": "Status",
+        "key": "status",
+        "kind": "text"
+      }
+    ],
+    "description": "Synthetic: fictional funds and amounts, for tests",
+    "fiscal_year_end": "12-31",
+    "inception_date": "2021-01-04",
+    "last_valuation": "2025-12-31",
+    "offline": false,
+    "open_positions": 4,
+    "portable_version": "0.34.0",
+    "portfolio_name": "Sample household",
+    "rows": [
+      {
+        "account_type": "taxable",
+        "cash": "24658.00",
+        "custodian": null,
+        "name": "Brokerage",
+        "status": "open"
+      },
+      {
+        "account_type": "tax_deferred",
+        "cash": "15184.00",
+        "custodian": null,
+        "name": "IRA",
+        "status": "open"
+      },
+      {
+        "account_type": "tax_exempt",
+        "cash": "5186.00",
+        "custodian": null,
+        "name": "Roth IRA",
+        "status": "open"
+      }
+    ],
+    "schema_version": 18,
+    "title": "Sample household",
+    "total_cash": "45028.00",
+    "transactions": 7
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:20Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}

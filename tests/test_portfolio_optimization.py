@@ -652,6 +652,8 @@ def _ips_plan(ips_file: Path, **change) -> dict:
     del plan["ips"]
     plan["limits"] = {"max_tax": "2500"}
     plan["ips_file"] = str(ips_file)
+    # The sample's vehicles are exempt from its single-security cap, so it states no max_weight.
+    plan["runs"][0]["ips_refs"] = ["risk_tolerance", "max_volatility"]
     plan["runs"][1]["args"] = {"target": "@target", "tax-aware": True}
     return plan
 
@@ -663,7 +665,7 @@ def test_the_sample_ips_fills_the_plans_elements_limits_and_parameters(tmp_path)
     assert "Required 6.12% a year" in plan["ips"]["return_objective"]
     assert set(plan["ips"]) == {"source", *po.IPS_KEYS}
     assert plan["limits"] == {
-        "max_volatility": "0.12", "max_cvar": "0.06", "max_weight": "0.10", "max_turnover": "0.15",
+        "max_volatility": "0.12", "max_cvar": "0.06", "max_turnover": "0.15",
         "min_cash": "0.00", "max_cash": "0.10", "max_tax": "2500",
     }  # fmt: skip
     record = plan["ips_record"]
@@ -689,8 +691,8 @@ def test_a_plan_may_tighten_an_ips_limit_but_never_loosen_it(tmp_path):
         "plan, tighter than the IPS's 0.12"
     )
     loose = _ips_plan(ips_file)
-    loose["limits"]["max_weight"] = "0.25"
-    _refused(tmp_path, loose, "max_weight 0.25 is looser than the IPS's 0.10")
+    loose["limits"]["max_turnover"] = "0.25"
+    _refused(tmp_path, loose, "max_turnover 0.25 is looser than the IPS's 0.15")
     floor = _ips_plan(ips_file)
     floor["limits"]["min_cash"] = "-0.01"
     _refused(tmp_path, floor, "min_cash -0.01 is looser")

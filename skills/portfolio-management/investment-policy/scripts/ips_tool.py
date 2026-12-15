@@ -11,6 +11,9 @@ output is generated from it. Subcommands:
   derive           write po's constraints files, the optimization skill's limits, and apply.sh,
                    the pt and bmk commands that put the IPS into a .port (the owner runs them)
   diff             compare two IPS versions element by element
+  collect          run portable's read-only commands on the .port as of one date, for check
+  check            set the .port and the book against the IPS: its policy, allocation, benchmark,
+                   accounts, guidelines and risk limits (Task 3)
   schema           print the JSON Schema of ips/1.0 (assets/ips-1.0.schema.json is this output)
 
 The script computes one figure, the required return (D1). The SAA's expected return and risk are
@@ -22,6 +25,9 @@ checks (D2), one named approximation (D3) and formatting. Standard library only;
   python scripts/ips_tool.py render ips.toml --out docs/ [--previous old.toml] [--pdf]
   python scripts/ips_tool.py derive ips.toml --out derived/ --through 2026-11-30
   python scripts/ips_tool.py diff old.toml new.toml
+  python scripts/ips_tool.py collect ips.toml --port household.port --as-of 2026-06-30 --out run/ \\
+      [--history history.bmk --riskless-rate 0.04]
+  python scripts/ips_tool.py check ips.toml --in run/ --out check/
 """
 
 from __future__ import annotations
@@ -72,6 +78,14 @@ DISCLAIMER = (
     "tax or legal advice. Figures labelled ex ante are estimates from stated history and "
     "assumptions: they are theoretical, and not a forecast that will be met. Taxes are "
     "estimates, and nothing here substitutes for a custodian's tax reporting."
+)
+
+CHECK_DISCLAIMER = (
+    "This check was made with an analyst skill from portable's own figures on the owner's .port, "
+    "set beside the owner's investment policy statement. It decides nothing: what to do about an "
+    "item is the owner's decision, by the action the IPS names. It is not investment, tax or "
+    "legal advice. Figures labelled ex ante are estimates from the securities' own history: they "
+    "are theoretical, and not a forecast that will be met."
 )
 
 TOLERANCE = Decimal("1E-12")
@@ -1633,9 +1647,17 @@ def constraints_book(doc: dict[str, Any], sha: str) -> str:
     if "max_single_security" in g:
         lines.append(f"max = {_num(g['max_single_security'])}  # guidelines.max_single_security")
     excluded = doc["constraints"]["unique"].get("exclusions", [])
-    if excluded:
-        inner = ", ".join(f"{_toml_str(s)} = 0" for s in excluded)
-        lines.append(f"max_by_asset = {{ {inner} }}  # constraints.unique.exclusions")
+    # An approved vehicle is a diversified fund, exempt from the single-security cap (M.6); po's
+    # `max` binds every asset not named here, so each vehicle is given its own cap of 1.
+    vehicles = sorted(_vehicles(doc) - set(excluded)) if "max_single_security" in g else []
+    caps = [f"{_toml_str(s)} = 0" for s in excluded] + [f"{_toml_str(s)} = 1" for s in vehicles]
+    if caps:
+        why = " and ".join(
+            w
+            for w, on in (("constraints.unique.exclusions", excluded), ("guidelines.vehicles", vehicles))
+            if on
+        )
+        lines.append(f"max_by_asset = {{ {', '.join(caps)} }}  # {why}")
     for row in saa:
         lo, hi = row["range"]
         lines += [
@@ -1693,7 +1715,8 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
         elif key == ("cvar", "ex_ante", "po"):
             limits["max_cvar"], sources["max_cvar"] = _num(lim["value"]), f"risk.limits[{i}]"
     g = doc["guidelines"]
-    if "max_single_security" in g:
+    exempt = sorted(_vehicles(doc))
+    if "max_single_security" in g and not exempt:
         limits["max_weight"], sources["max_weight"] = (
             _num(g["max_single_security"]),
             "guidelines.max_single_security",
@@ -1746,6 +1769,14 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
         "exclusions": list(doc["constraints"]["unique"].get("exclusions", [])),
         "vehicles": {k: v[0] for k, v in sorted(doc["guidelines"].get("vehicles", {}).items())},
     }
+    if "max_single_security" in g:
+        # The cap exempts the approved vehicles (M.6), which max_weight, one figure over every
+        # asset, cannot say: it is not a limit then, and po applies it from constraints-book.toml.
+        out["max_single_security"] = {
+            "value": _num(g["max_single_security"]),
+            "exempt": exempt,
+            "applied_as": "limits.max_weight" if not exempt else "constraints-book.toml [box]",
+        }
     exp = imp.get("expected_returns")
     if exp:
         out["expected_returns"] = {
@@ -2060,6 +2091,647 @@ def cmd_schema(args: argparse.Namespace) -> int:
     return 0
 
 
+# ── Task 3: the book against the IPS (collect and check) ────────────────────────────────────
+
+CHECK_SCHEMA = "ips-check/1.0"
+# Each read-only answer check reads, with the schema major it is read against. An answer without
+# `$schema` (pt's envelopes for these commands carry none in portable 0.34.0) is read by its
+# `command` and the envelope's schema_version major instead.
+CHECK_PINNED = {
+    "holdings": ("holdings", 2),
+    "drift": ("allocation-drift", 1),
+    "pert_risk": ("risk", 1),
+    "risky_vol": ("risky-vol", 1),
+    "risky_var": ("risky-var", 1),
+    "po_frontier": ("po-frontier", 1),
+}
+CHECK_COMMANDS = {
+    "info": "info",
+    "accounts": "account list",
+    "target": "allocation target show",
+    "benchmark": "benchmark show",
+    "risk_free": "risk-free show",
+}
+MIN_CHECK_PORTABLE = (0, 34, 0)
+HORIZON_FREQUENCY = {"1D": "daily", "1M": "monthly"}
+
+
+def _vtuple(text: str) -> tuple[int, ...]:
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
+    return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+
+def _tool_version(exe: str) -> str:
+    try:
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=60, check=False)
+    except OSError:
+        return ""
+    return (out.stdout or out.stderr).strip()
+
+
+def check_runs(doc: dict[str, Any], args: argparse.Namespace) -> list[tuple[str, list[str]]]:
+    """The read-only commands collect runs: (id, argv without the executable's global options)."""
+    lims = doc["risk"]["limits"]
+    runs: list[tuple[str, list[str]]] = [
+        ("info", ["pt", "info"]),
+        ("accounts", ["pt", "account", "list"]),
+        ("target", ["pt", "allocation", "target", "show"]),
+        ("drift", ["pt", "allocation", "drift"]),
+        ("holdings", ["pt", "holdings", "--by", "instrument"]),
+        ("benchmark", ["pt", "benchmark", "show"]),
+        ("risk_free", ["pt", "risk-free", "show"]),
+    ]
+    if any(lim["view"] == "ex_post" for lim in lims):
+        runs.append(("pert_risk", ["pert", "risk"]))
+    if args.history is None:
+        return runs
+    hist = ["--history", str(args.history)]
+    cash = ["--riskless-rate", args.riskless_rate] if args.riskless_rate is not None else []
+    if any((lim["measure"], lim["view"], lim["tool"]) == ("volatility", "ex_ante", "risky") for lim in lims):
+        runs.append(("risky_vol", ["risky", "vol", *hist]))
+    windows: dict[tuple[str, int], set[str]] = {}
+    for lim in lims:
+        if lim["tool"] == "risky" and lim["measure"] in ("var", "cvar"):
+            key = (HORIZON_FREQUENCY[lim["horizon"]], lim["periods"])
+            windows.setdefault(key, set()).add(_num(lim["confidence"]))
+    for (freq, periods), confs in sorted(windows.items()):
+        conf = [x for c in sorted(confs, key=Decimal) for x in ("--confidence", c)]
+        argv = ["risky", "var", *hist, "--frequency", freq, "--window", str(periods), *conf, *cash]
+        runs.append((f"risky_var_{freq}_{periods}", argv))
+    po_lims = [lim for lim in lims if lim["tool"] == "po" and lim["view"] == "ex_ante"]
+    if po_lims:
+        # The book's own figures are read from the frontier's `current`, which no expected-return
+        # source changes; historical is stated, and the riskless return is the owner's.
+        base = ["po", "frontier", "--expected", "historical", "--points", "2", *hist]
+        if args.riskless_rate is not None:
+            base += ["--riskless-return", args.riskless_rate]
+        confs = sorted({_num(lim["confidence"]) for lim in po_lims if lim["measure"] == "cvar"}, key=Decimal)
+        if confs and args.po_scenarios:
+            for c in confs:
+                runs.append((f"po_frontier_{c}", [*base, "--scenarios", "historical", "--confidence", c]))
+        else:
+            runs.append(("po_frontier", base))
+    return runs
+
+
+def cmd_collect(args: argparse.Namespace) -> int:
+    doc, sha = _load_valid(args.ips)
+    out: Path = args.out
+    if out.exists() and any(out.iterdir()):
+        raise IpsError(f"{out} is not empty: collect into a new folder", EXIT_USAGE)
+    port = args.port  # as given, so that the manifest names it as the owner did
+    if not port.exists():
+        raise IpsError(f"{port} does not exist", EXIT_USAGE)
+    exes = {"pt": args.pt, "pert": args.pert, "po": args.po, "risky": args.risky}
+    runs = check_runs(doc, args)
+    versions = {}
+    for tool in sorted({argv[0] for _, argv in runs}):
+        versions[tool] = _tool_version(exes[tool])
+        if _vtuple(versions[tool]) < MIN_CHECK_PORTABLE:
+            raise IpsError(
+                f"{tool} {versions[tool] or 'not found'}: check needs portable 0.34.0 or later",
+                EXIT_UNAVAILABLE,
+            )
+    out.mkdir(parents=True, exist_ok=True)
+    before = sha256_of(port)
+    commands = []
+    for rid, argv in runs:
+        full = [exes[argv[0]], "--port", str(port), "--as-of", args.as_of.isoformat(), "--format", "json"]
+        full += argv[1:]
+        done = subprocess.run(full, capture_output=True, text=True, timeout=args.timeout, check=False)
+        (out / f"{rid}.json").write_text(done.stdout, encoding="utf-8")
+        commands.append({"id": rid, "argv": full, "exit_code": done.returncode, "file": f"{rid}.json"})
+    after = sha256_of(port)
+    manifest = {
+        "collector": "ips_tool.py collect",
+        "skill_version": _skill_version(),
+        "ips": {"file": args.ips.name, "sha256": sha, "version": doc["document"]["version"]},
+        "as_of": args.as_of.isoformat(),
+        "port": {"path": str(port), "sha256_before": before, "sha256_after": after},
+        "history": str(args.history) if args.history else None,
+        "riskless_rate": args.riskless_rate,
+        "versions": versions,
+        "commands": commands,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    failed = [c["id"] for c in commands if c["exit_code"] != 0]
+    print(
+        json.dumps({"collected": len(commands), "non_zero": failed, "manifest": str(out / "manifest.json")})
+    )
+    if before != after:
+        raise IpsError(f"{port.name} changed while collecting: check reads it and writes nothing", 1)
+    return 0
+
+
+def _skill_version() -> str:
+    text = (Path(__file__).resolve().parent.parent / "SKILL.md").read_text(encoding="utf-8")
+    m = re.search(r'^\s+version:\s*"([^"]+)"', text, re.M)
+    return m.group(1) if m else "unknown"
+
+
+def _answer(folder: Path, rid: str, findings: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """One collected answer's data, its schema checked; None with a finding when it has none."""
+    path = folder / f"{rid}.json"
+    try:
+        answer = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        findings.append({"area": "data", "item": rid, "result": "Not measured", "detail": "no JSON answer"})
+        return None
+    kind = re.sub(r"_(daily|monthly)_\d+$|_0\.\d+$", "", rid)
+    if answer.get("data") is None:
+        err = answer.get("error") or {}
+        findings.append(
+            {
+                "area": "data",
+                "item": rid,
+                "result": "Refused",
+                "detail": f"{err.get('code', '?')}: {err.get('message', 'no data')}",
+            }
+        )
+        return None
+    if kind in CHECK_PINNED:
+        name, major = CHECK_PINNED[kind]
+        stated = str(answer.get("$schema", ""))
+        m = re.match(rf"^{re.escape(name)}-(\d+)\.(\d+)\.json$", stated)
+        if not m or int(m.group(1)) != major:
+            raise IpsError(f"{rid}.json is {stated or 'unversioned'}; check reads {name}-{major}.x")
+    else:
+        want = CHECK_COMMANDS[kind]
+        if answer.get("command") != want or str(answer.get("schema_version", "")).split(".")[0] != "1":
+            raise IpsError(f"{rid}.json is not pt {want}, envelope 1.x")
+    data = answer["data"]
+    data["_as_of"] = answer.get("as_of") or data.get("as_of")
+    data["_portable"] = answer.get("portable_version")
+    return data
+
+
+def _vehicles(doc: dict[str, Any]) -> set[str]:
+    return {s for syms in doc["guidelines"].get("vehicles", {}).values() for s in syms}
+
+
+def conformance(doc: dict[str, Any], folder: Path) -> dict[str, Any]:
+    """Task 3: the .port and the book against the IPS. Every figure is portable's; the only
+    arithmetic is D4, a security's weight summed over the accounts that hold it."""
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    as_of = manifest["as_of"]
+    data_notes: list[dict[str, Any]] = []
+    get = {c["id"]: _answer(folder, c["id"], data_notes) for c in manifest["commands"]}
+    d = doc["document"]
+    rows: dict[str, list[dict[str, Any]]] = {}
+
+    # K-1 the IPS and the book's date.
+    info = get.get("info") or {}
+    k1 = [
+        {
+            "item": "IPS status",
+            "ips": d["status"],
+            "book": "",
+            "result": "Approved" if d["status"] == "final" else "Draft: not approved by the owner",
+        },
+        {
+            "item": "In force",
+            "ips": f"from {iso(d['effective_from'])}",
+            "book": as_of,
+            "result": "In force" if iso(d["effective_from"]) <= as_of else "Not yet in force",
+        },
+        {
+            "item": "Next review",
+            "ips": iso(d["next_review"]),
+            "book": as_of,
+            "result": "Not yet due" if iso(d["next_review"]) > as_of else "Overdue",
+        },
+        {
+            "item": "Valued through the date",
+            "ips": "",
+            "book": info.get("last_valuation") or "",
+            "result": "Yes"
+            if (info.get("last_valuation") or "") >= as_of
+            else "No: value the missing days with pt value",
+        },
+    ]
+    rows["k1"] = k1
+
+    # K-2 accounts and their tax status.
+    accts = {r["name"]: r for r in (get.get("accounts") or {}).get("rows", [])}
+    k2 = []
+    stated = {a["name"]: a for a in doc["constraints"]["taxes"].get("accounts", [])}
+    for name in sorted(set(stated) | set(accts)):
+        ips_status = stated.get(name, {}).get("status")
+        port_status = (accts.get(name) or {}).get("account_type")
+        if get.get("accounts") is None:
+            result = "Not measured"
+        elif ips_status is None:
+            result = "Not in the IPS"
+        elif port_status is None:
+            result = "Not in the .port"
+        else:
+            result = "Same" if ips_status == port_status else "Differs"
+        k2.append({"account": name, "ips": ips_status or "", "book": port_status or "", "result": result})
+    rows["k2"] = k2
+
+    # K-3 the stored policy against the SAA, its ranges and corridors.
+    target = get.get("target") or {}
+    stored = {r["asset_class"]: r for r in target.get("rows", [])}
+    k3 = []
+    for row in doc["saa"]:
+        s = stored.get(row["class"])
+        lo, hi = dec(row["range"][0]), dec(row["range"][1])
+        if get.get("target") is None:
+            k3.append({**_saa(row), "stored": "", "band": "", "result": "Not measured"})
+            continue
+        if s is None:
+            k3.append({**_saa(row), "stored": "", "band": "", "result": "Missing from the .port's policy"})
+            continue
+        t = dec(s["target"])
+        result = (
+            "The SAA"
+            if t == dec(row["target"])
+            else ("A tilt inside the range" if lo <= t <= hi else "Outside the range")
+        )
+        band = "" if dec(s["band"]) == dec(row["corridor"]) else " (band is not the corridor)"
+        k3.append({**_saa(row), "stored": s["target"], "band": s["band"], "result": result + band})
+    extra = sorted(set(stored) - {r["class"] for r in doc["saa"]})
+    for cls in extra:
+        k3.append(
+            {"class": cls, "saa": "", "range": "", "corridor": "", "stored": stored[cls]["target"],
+             "band": stored[cls]["band"], "result": "In the .port's policy, not in the IPS"}
+        )  # fmt: skip
+    rows["k3"] = k3
+    policy_from = target.get("effective_from")
+
+    # K-4 the book's allocation against the ranges, and the corridors pt measures.
+    drift = get.get("drift") or {}
+    held = {r["asset_class"]: r for r in drift.get("rows", [])}
+    k4 = []
+    for row in doc["saa"]:
+        r = held.get(row["class"])
+        lo, hi = dec(row["range"][0]), dec(row["range"][1])
+        if r is None:
+            k4.append({**_saa(row), "weight": "", "status": "", "result": "Not measured: not in pt's drift"})
+            continue
+        w = dec(r["weight"])
+        in_range = lo <= w <= hi
+        corridor = {"inside": "inside its band", "above": "above its band", "below": "below its band"}.get(
+            r.get("status"), r.get("status") or ""
+        )
+        if not in_range:
+            result = "Outside the range"
+        elif r.get("status") in ("above", "below"):
+            result = "Inside the range; outside the corridor: rebalancing is due"
+        else:
+            result = "Inside"
+        k4.append({**_saa(row), "weight": r["weight"], "status": corridor, "result": result})
+    rows["k4"] = k4
+    unclassified = list(drift.get("unclassified") or [])
+
+    # K-5 the benchmark and the risk-free series.
+    bench = get.get("benchmark") or {}
+    rf = get.get("risk_free") or {}
+    b = doc["benchmark"]
+    in_effect = bench.get("in_effect")
+    k5 = [
+        {
+            "item": "Benchmark",
+            "ips": b["name"],
+            "book": in_effect or "",
+            "result": "Not measured"
+            if get.get("benchmark") is None
+            else "Differs: no benchmark is assigned"
+            if bench.get("is_default")
+            else ("Same" if in_effect == b["name"] else "Differs"),
+        }
+    ]
+    if b.get("risk_free"):
+        name = b["risk_free"].get("name") if isinstance(b["risk_free"], dict) else b["risk_free"]
+        k5.append(
+            {
+                "item": "Risk-free series",
+                "ips": name,
+                "book": rf.get("in_effect") or "",
+                "result": "Not measured"
+                if get.get("risk_free") is None
+                else ("Same" if rf.get("in_effect") == name else "Differs"),
+            }
+        )
+    rows["k5"] = k5
+
+    # K-6 the guidelines on the holdings: exclusions, the single-security cap (D4), holds.
+    hold = get.get("holdings") or {}
+    weights: dict[str, Decimal] = {}
+    for r in hold.get("rows", []):
+        if r.get("role") == "cash":
+            continue
+        with localcontext() as ctx:
+            ctx.prec = 34
+            weights[r["symbol"]] = weights.get(r["symbol"], Decimal(0)) + dec(r["weight"])  # D4
+    k6 = []
+    for sym in doc["constraints"]["unique"].get("exclusions", []):
+        k6.append(
+            {"item": f"Excluded: {sym}", "ips": "not held",
+             "book": str(weights[sym]) if sym in weights else "",
+             "result": "Held: breaches the exclusion" if sym in weights else "Not held"}
+        )  # fmt: skip
+    cap = doc["guidelines"].get("max_single_security")
+    if cap is not None:
+        exempt = _vehicles(doc)
+        singles = {s: w for s, w in weights.items() if s not in exempt}
+        if not hold:
+            k6.append({"item": "Largest single security", "ips": cap, "book": "", "result": "Not measured"})
+        elif not singles:
+            k6.append(
+                {"item": "Largest single security", "ips": cap, "book": "",
+                 "result": "Within: every holding is an approved vehicle"}
+            )  # fmt: skip
+        else:
+            sym, w = max(singles.items(), key=lambda kv: (kv[1], kv[0]))
+            k6.append(
+                {"item": f"Largest single security: {sym}", "ips": cap, "book": str(w),
+                 "result": "Within" if w <= dec(cap) else "Breaches"}
+            )  # fmt: skip
+    for h in doc["constraints"]["unique"].get("hold", []):
+        k6.append(
+            {"item": f"Held as it is: {h['symbol']}", "ips": "held",
+             "book": str(weights.get(h["symbol"], "")),
+             "result": "Held" if h["symbol"] in weights else "Not held: the IPS expects it"}
+        )  # fmt: skip
+    rows["k6"] = k6
+
+    # K-7 the risk limits on the book.
+    k7 = []
+    for i, lim in enumerate(doc["risk"]["limits"]):
+        k7.append(_book_limit(i, lim, get, as_of))
+    rows["k7"] = k7
+
+    # What needs the owner: every result that is not plainly in order, with the IPS's own action
+    # where it names one. Nothing here decides what to do.
+    flagged = ("Differs", "Outside", "Breaches", "Missing", "Held:", "Not held", "In the .port",
+               "Draft", "Not yet in force", "Overdue", "No:", "Not measured", "Not in the")  # fmt: skip
+    attention = []
+    for tid in ("k1", "k2", "k3", "k4", "k5", "k6", "k7"):
+        for r in rows[tid]:
+            res = r["result"]
+            if res.startswith(flagged) or "rebalancing is due" in res or "is not the corridor" in res:
+                if res == "Not held" and tid == "k6" and r["item"].startswith("Excluded"):
+                    continue
+                item = r.get("name") or r.get("item") or r.get("class") or r.get("account")
+                attention.append(
+                    {"table": "K-" + tid[1], "item": item, "result": res, "action": r.get("action", "")}
+                )
+    return {
+        "schema": CHECK_SCHEMA,
+        "generator": {
+            "skill": "investment-policy",
+            "version": _skill_version(),
+            "script": "ips_tool.py check",
+        },
+        "as_of": as_of,
+        "ips": manifest["ips"] | {"status": d["status"], "effective_from": iso(d["effective_from"])},
+        "port": manifest["port"],
+        "versions": manifest["versions"],
+        "policy_effective_from": policy_from,
+        "unclassified": unclassified,
+        "tables": rows,
+        "data": data_notes,
+        "attention": len(attention),
+        "attention_items": attention,
+        "commands": manifest["commands"],
+    }
+
+
+def _saa(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "class": row["class"],
+        "saa": row["target"],
+        "range": f"{pct(row['range'][0])} to {pct(row['range'][1])}",
+        "corridor": row["corridor"],
+    }
+
+
+def _book_limit(i: int, lim: dict[str, Any], get: dict[str, Any], as_of: str) -> dict[str, Any]:
+    key = (lim["measure"], lim["view"], lim["tool"])
+    bound = lim.get("value", lim.get("amount"))
+    measure = {"var": "VaR", "cvar": "CVaR"}.get(lim["measure"], lim["measure"].replace("_", " "))
+    words = [
+        measure.capitalize() if measure.islower() else measure,
+        lim["view"].replace("_", "-"),
+        lim["tool"],
+    ]
+    if "confidence" in lim:
+        words.append(f"{pct(lim['confidence'], 0)}")
+    if "horizon" in lim:
+        words.append(lim["horizon"])
+    out = {
+        "limit": i + 1,
+        "name": f"{i + 1}. " + ", ".join(words),
+        "measure": convention(key),
+        "ips": bound,
+        "amount": "amount" in lim,
+        "action": lim.get("action", ""),
+        "book": "",
+        "source": "",
+        "result": "Not measured",
+        "detail": "",
+    }
+
+    def verdict(figure: Any, source: str, *, magnitude: bool = False) -> dict[str, Any]:
+        f = dec(figure)
+        if magnitude:
+            f = abs(f)
+        out.update(book=str(f), source=source, result="Within" if f <= dec(bound) else "Breaches")
+        return out
+
+    if key in (("volatility", "ex_ante", "po"), ("cvar", "ex_ante", "po")):
+        if key[0] == "volatility":
+            rid = next((k for k in sorted(get) if k.startswith("po_frontier") and get[k]), "po_frontier")
+        else:
+            rid = f"po_frontier_{_num(lim['confidence'])}"
+            rid = rid if rid in get else "po_frontier"
+        fr = get.get(rid)
+        if not fr:
+            out["detail"] = "no po frontier on the book: collect with --history (and --riskless-rate)"
+            return out
+        if key[0] == "volatility":
+            return verdict(fr["current"]["volatility"], rid)
+        tail = fr.get("tail_risk")
+        if not tail or dec(tail["confidence"]) != dec(lim["confidence"]):
+            out["detail"] = "no CVaR at this confidence: collect with --po-scenarios"
+            return out
+        return verdict(tail["current"]["cvar"], rid)
+    if key == ("volatility", "ex_ante", "risky"):
+        vol = get.get("risky_vol")
+        if not vol:
+            out["detail"] = "no risky vol on the book: collect with --history"
+            return out
+        return verdict(vol["volatility"]["annualized"], "risky_vol")
+    if key in (("var", "ex_ante", "risky"), ("cvar", "ex_ante", "risky")):
+        rid = f"risky_var_{HORIZON_FREQUENCY[lim['horizon']]}_{lim['periods']}"
+        var = get.get(rid)
+        if not var:
+            out["detail"] = "no risky var on the book in this window: collect with --history"
+            return out
+        m = next((m for m in var["measures"] if dec(m["confidence"]) == dec(lim["confidence"])), None)
+        if m is None:
+            out["detail"] = "risky gave no figure at this confidence"
+            return out
+        field = lim["measure"] + ("_amount" if "amount" in lim else "")
+        return verdict(m[field], rid)
+    if key == ("tracking_error", "ex_ante", "po"):
+        out["detail"] = "measured by portfolio-optimization, whose constraints file names the benchmark"
+        return out
+    risk = get.get("pert_risk")
+    if not risk:
+        out["detail"] = "no pert risk answer"
+        return out
+    row = next((r for r in reversed(risk.get("rows", [])) if r.get("as_of") == as_of), None)
+    if key == ("max_drawdown", "ex_post", "pert"):
+        if lim.get("frequency") and risk.get("drawdown_periodicity") not in (None, lim["frequency"]):
+            out["detail"] = f"pert measured drawdown {risk['drawdown_periodicity']}"
+            return out
+        si = risk.get("since_inception") or {}
+        dd = si.get("portfolio") or {}
+        if dd.get("depth") is None:
+            out["detail"] = (si.get("portfolio_refusal") or {}).get(
+                "message", "pert gave no since-inception drawdown"
+            )
+            return out
+        verdict(dd["depth"], "pert_risk, since inception", magnitude=True)
+        if dd.get("peak"):
+            recovered = f", recovered {dd['recovery']}" if dd.get("recovery") else ", not yet recovered"
+            out["detail"] = f"peak {dd['peak']}, trough {dd['trough']}{recovered}"
+        return out
+    if row is None:
+        out["detail"] = f"pert risk has no row ending {as_of}"
+        return out
+    if key == ("volatility", "ex_post", "pert"):
+        p = row.get("portfolio") or {}
+        if p.get("deviation") is None:
+            out["detail"] = (p.get("deviation_refusal") or {}).get("message", "")
+            return out
+        return verdict(p["deviation"], "pert_risk, 36 months")
+    rel = row.get("relative") or {}
+    if rel.get("tracking_error") is None:
+        out["detail"] = (rel.get("tracking_error_refusal") or {}).get("message", "")
+        return out
+    return verdict(rel["tracking_error"], "pert_risk, 36 months")
+
+
+def _rate_or_money(value: Any, amount: bool = False) -> str:
+    if value in (None, ""):
+        return "—"
+    return money(value) if amount else pct(value)
+
+
+def _shown_argv(argv: list[str]) -> str:
+    return " ".join([Path(argv[0]).name, *argv[1:]])
+
+
+def check_markdown(r: dict[str, Any]) -> str:
+    t = r["tables"]
+    ips = r["ips"]
+    L = [
+        f"# The book against its IPS, {r['as_of']}",
+        "",
+        f"IPS {ips['version']} ({ips['status']}), effective {ips['effective_from']}, `{ips['file']}` "
+        f"SHA-256 `{ips['sha256']}`. Book `{Path(r['port']['path']).name}`, SHA-256 "
+        f"`{r['port']['sha256_before']}`, unchanged by the check. portable "
+        + ", ".join(f"{k} {v}" for k, v in sorted(r["versions"].items()))
+        + f". Skill investment-policy {r['generator']['version']}.",
+        "",
+        f"Items needing the owner's attention: {r['attention']}.",
+        "",
+    ]
+    for x in r["attention_items"]:
+        act = f" The IPS's action: {x['action']}." if x["action"] else ""
+        L.append(f"- {x['table']}, {x['item']}: {x['result']}.{act}")
+    if r["attention_items"]:
+        L.append("")
+
+    def table(tid: str, caption: str, headers: list[str], body: list[list[Any]]) -> None:
+        nonlocal L
+        L += [f"**{tid}. {caption}**", "", "| " + " | ".join(headers) + " |"]
+        L += ["|" + "|".join("---" for _ in headers) + "|"]
+        L += ["| " + " | ".join(_md_cell(c) for c in row) + " |" for row in body]
+        L += [""]
+
+    table("K-1", "The IPS and the date", ["Item", "IPS", "Book", "Result"],
+          [[x["item"], x["ips"], x["book"], x["result"]] for x in t["k1"]])  # fmt: skip
+    table("K-2", "Accounts and their tax status", ["Account", "IPS", ".port", "Result"],
+          [[x["account"], x["ips"], x["book"], x["result"]] for x in t["k2"]])  # fmt: skip
+    table(
+        "K-3",
+        "The .port's allocation policy against the SAA"
+        + (f" (the policy in force from {pef})" if (pef := r.get("policy_effective_from")) else ""),
+        ["Class", "SAA", "Range", "Corridor ±", "Stored target", "Stored band ±", "Result"],
+        [[x["class"], _rate_or_money(x["saa"]), x["range"], _rate_or_money(x["corridor"]),
+          _rate_or_money(x["stored"]), _rate_or_money(x["band"]), x["result"]] for x in t["k3"]],
+    )  # fmt: skip
+    table(
+        "K-4",
+        "The book's allocation against the tactical ranges and corridors",
+        ["Class", "SAA", "Range", "Corridor ±", "Weight", "pt's band", "Result"],
+        [[x["class"], _rate_or_money(x["saa"]), x["range"], _rate_or_money(x["corridor"]),
+          _rate_or_money(x["weight"]), x["status"], x["result"]] for x in t["k4"]],
+    )  # fmt: skip
+    if r["unclassified"]:
+        L += [f"Unclassified holdings, outside every class: {', '.join(map(str, r['unclassified']))}.", ""]
+    table("K-5", "The benchmark and the risk-free series", ["Item", "IPS", ".port", "Result"],
+          [[x["item"], x["ips"], x["book"], x["result"]] for x in t["k5"]])  # fmt: skip
+    table(
+        "K-6",
+        "The guidelines on the holdings",
+        ["Item", "IPS", "Book", "Result"],
+        [[x["item"], _rate_or_money(x["ips"]) if x["ips"] not in ("not held", "held") else x["ips"],
+          _rate_or_money(x["book"]), x["result"]] for x in t["k6"]],
+    )  # fmt: skip
+    L += [
+        "A security's weight is the sum of its weights in the accounts that hold it (D4). "
+        "The cap on a single "
+        "security does not apply to an approved vehicle, a diversified fund the IPS names for a class (M.6).",
+        "",
+    ]
+    table(
+        "K-7",
+        "The risk limits, on the book as it stands",
+        ["Limit", "Measured as", "IPS", "Book", "From", "Result", "Note"],
+        [[x["name"], x["measure"], _rate_or_money(x["ips"], x["amount"]),
+          _rate_or_money(x["book"], x["amount"]),
+          x["source"], x["result"], x["detail"]] for x in t["k7"]],
+    )  # fmt: skip
+    L += [
+        "Ex-ante figures are portable's estimates from the securities' own history, labelled theoretical: "
+        "never a forecast that will be met. Ex-post figures are pert's, from the portfolio's own record.",
+        "",
+    ]
+    if r["data"]:
+        table("K-8", "What portable did not answer", ["Area", "Item", "Result", "Detail"],
+              [[x["area"], x["item"], x["result"], x["detail"]] for x in r["data"]])  # fmt: skip
+    L += [
+        "**K-9. Commands**",
+        "",
+        *[f"- `{c['id']}` (exit {c['exit_code']}): `{_shown_argv(c['argv'])}`" for c in r["commands"]],
+        "",
+        f"> {CHECK_DISCLAIMER}",
+        "",
+    ]
+    return "\n".join(L)
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    doc, sha = _load_valid(args.ips)
+    manifest = json.loads((args.inp / "manifest.json").read_text(encoding="utf-8"))
+    if manifest["ips"]["sha256"] != sha:
+        raise IpsError(
+            f"{args.inp} was collected for an IPS with SHA-256 {manifest['ips']['sha256']}, "
+            f"not this one ({sha})"
+        )
+    report = conformance(doc, args.inp)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "check.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (args.out / "check.md").write_text(check_markdown(report), encoding="utf-8")
+    print(json.dumps({"written": ["check.json", "check.md"], "attention": report["attention"]}))
+    return 0
+
+
 def _date(text: str) -> dt.date:
     try:
         return dt.date.fromisoformat(text)
@@ -2099,6 +2771,27 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("old", type=Path)
     s.add_argument("new", type=Path)
     s.set_defaults(func=cmd_diff)
+    s = sub.add_parser("collect", help="run portable's read-only commands on the .port, for check")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--port", type=Path, required=True)
+    s.add_argument("--as-of", type=_date, required=True)
+    s.add_argument("--out", type=Path, required=True, help="a new folder for the answers")
+    s.add_argument("--history", type=Path, help="a .bmk holding the book's securities, for po and risky")
+    s.add_argument(
+        "--riskless-rate", help="the annual rate cash earns, the owner's; needed when cash is held"
+    )
+    s.add_argument("--po-scenarios", action="store_true", help="historical scenarios, for a po CVaR limit")
+    s.add_argument("--pt", default="pt")
+    s.add_argument("--pert", default="pert")
+    s.add_argument("--po", default="po")
+    s.add_argument("--risky", default="risky")
+    s.add_argument("--timeout", type=int, default=900)
+    s.set_defaults(func=cmd_collect)
+    s = sub.add_parser("check", help="set the collected book against the IPS (Task 3)")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--in", dest="inp", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.set_defaults(func=cmd_check)
     s = sub.add_parser("schema", help="print the JSON Schema")
     s.set_defaults(func=cmd_schema)
     return p

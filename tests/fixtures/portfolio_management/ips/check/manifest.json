@@ -1,0 +1,205 @@
+{
+  "collector": "ips_tool.py collect",
+  "skill_version": "0.3.0",
+  "ips": {
+    "file": "ips-check.toml",
+    "sha256": "74db9af2d9c195fc9c544c2ae332902cf14ef2b6f674fab4d76b90ce111712a4",
+    "version": "1.0.0"
+  },
+  "as_of": "2025-12-31",
+  "port": {
+    "path": "check-build/household.port",
+    "sha256_before": "b18629ca47a64a736d670cfae04e39d8257f54f021038c507696d9c3d27cde2e",
+    "sha256_after": "b18629ca47a64a736d670cfae04e39d8257f54f021038c507696d9c3d27cde2e"
+  },
+  "history": "policy.bmk",
+  "riskless_rate": "0.035",
+  "versions": {
+    "pert": "0.34.0",
+    "po": "0.34.0",
+    "pt": "0.34.0",
+    "risky": "0.34.0"
+  },
+  "commands": [
+    {
+      "id": "info",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "info"
+      ],
+      "exit_code": 0,
+      "file": "info.json"
+    },
+    {
+      "id": "accounts",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "account",
+        "list"
+      ],
+      "exit_code": 0,
+      "file": "accounts.json"
+    },
+    {
+      "id": "target",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "allocation",
+        "target",
+        "show"
+      ],
+      "exit_code": 0,
+      "file": "target.json"
+    },
+    {
+      "id": "drift",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "allocation",
+        "drift"
+      ],
+      "exit_code": 0,
+      "file": "drift.json"
+    },
+    {
+      "id": "holdings",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "holdings",
+        "--by",
+        "instrument"
+      ],
+      "exit_code": 0,
+      "file": "holdings.json"
+    },
+    {
+      "id": "benchmark",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "benchmark",
+        "show"
+      ],
+      "exit_code": 0,
+      "file": "benchmark.json"
+    },
+    {
+      "id": "risk_free",
+      "argv": [
+        "pt",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "risk-free",
+        "show"
+      ],
+      "exit_code": 0,
+      "file": "risk_free.json"
+    },
+    {
+      "id": "pert_risk",
+      "argv": [
+        "pert",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "risk"
+      ],
+      "exit_code": 0,
+      "file": "pert_risk.json"
+    },
+    {
+      "id": "risky_var_daily_500",
+      "argv": [
+        "risky",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "var",
+        "--history",
+        "policy.bmk",
+        "--frequency",
+        "daily",
+        "--window",
+        "500",
+        "--confidence",
+        "0.99",
+        "--riskless-rate",
+        "0.035"
+      ],
+      "exit_code": 0,
+      "file": "risky_var_daily_500.json"
+    },
+    {
+      "id": "po_frontier_0.95",
+      "argv": [
+        "po",
+        "--port",
+        "check-build/household.port",
+        "--as-of",
+        "2025-12-31",
+        "--format",
+        "json",
+        "frontier",
+        "--expected",
+        "historical",
+        "--points",
+        "2",
+        "--history",
+        "policy.bmk",
+        "--riskless-return",
+        "0.035",
+        "--scenarios",
+        "historical",
+        "--confidence",
+        "0.95"
+      ],
+      "exit_code": 0,
+      "file": "po_frontier_0.95.json"
+    }
+  ]
+}
