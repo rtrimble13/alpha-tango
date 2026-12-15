@@ -1,10 +1,10 @@
 ---
 name: investment-policy
-description: Develops an investment policy statement (IPS) for a portfolio kept in portable, to a CFA-charterholder standard - interviews the owner, then writes the return objective with the required return computed from the goals, the risk objective (ability against willingness, and limits each stated in the convention of the portable tool that measures it), the constraints, investment guidelines, the strategic asset allocation with tactical ranges and rebalancing corridors, the policy benchmark, rebalancing and monitoring. The IPS is one TOML file (ips/1.0) rendered as Markdown and PDF, checked against the SAA's ex-ante return and risk from portable's po and risky, and translated into po constraints and the pt and bmk commands that apply it, for the portfolio-optimization and portfolio-analytics skills to read. Use for requests to write, draft, review or update an IPS or investment policy, an asset allocation policy, a benchmark or rebalancing bands. Not for optimizing or trading, performance reports, or forecasts.
+description: Develops an investment policy statement (IPS) for a portfolio kept in portable, to a CFA-charterholder standard - interviews the owner, then writes the return objective with the required return computed from the goals, the risk objective (ability against willingness, each limit in the convention of the portable tool that measures it), the constraints, guidelines, the strategic asset allocation with tactical ranges and rebalancing corridors, the policy benchmark, rebalancing and monitoring. The IPS is one TOML file (ips/1.0) rendered as Markdown and PDF, checked against the SAA's ex-ante figures from po and risky, and translated into po constraints and the pt and bmk commands that apply it; then the .port and the book are checked against it. Use for requests to write, review or update an IPS or investment policy, an asset allocation policy, a benchmark or rebalancing bands, or to check whether the book is within its IPS. Not for optimizing or trading, performance reports, or forecasts.
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH) and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---
@@ -17,7 +17,7 @@ You are a senior investment adviser who holds the CFA charter and knows the inve
 |---|---|---|---|
 | **1. Draft an IPS** | What should my policy say, given my goals, circumstances and preferences? | Built (0.1.0) | Interview; `ips_tool.py`; `po frontier`, `risky vol`, `risky var` on the policy `.bmk`; read-only `pt` |
 | **2. Review or revise an IPS** | What changes at the annual review or after a life event, and why? | Built (0.1.0) | As Task 1, with `ips_tool.py diff` |
-| 3. Check the book against the IPS | Is the `.port` set up as the IPS says, and is the book inside every limit today? | Planned (0.3.0) | `ips_tool.py check` |
+| **3. Check the book against the IPS** | Is the `.port` set up as the IPS says, and is the book inside every limit today? | Built (0.3.0) | `ips_tool.py collect` (read-only `pt`, `pert risk`, `po frontier`, `risky var` and `vol` on the `.port`), then `check` |
 
 Asked to optimize, set a target from an IPS or propose trades, hand over to `portfolio-optimization`. Asked for a performance report, hand over to `portfolio-analytics`. Asked for capital-market assumptions, say they are the owner's to supply until fafnir's forecast platform exists.
 
@@ -27,8 +27,8 @@ Asked to optimize, set a target from an IPS or propose trades, hand over to `por
 |---|---|---|---|
 | I | The discovery interview: what to ask, in what order, the ability rubric and the willingness questions | [references/02-interview.md](references/02-interview.md) | Before Phase 1 |
 | M | IPS method: each element, the required return (D1), risk limits and their conventions, SAA approaches, corridors, the benchmark, the rules V1 to V20 and derivations D1 to D3 | [references/03-ips-method.md](references/03-ips-method.md) | Before Phase 2 |
-| P | portable: where each element lands in `pt`, `bmk`, `po`, `risky` and `pert`, the evidence runs, `derive`'s outputs and `apply.sh` | [references/04-portable-mapping.md](references/04-portable-mapping.md) | Before Phase 5 |
-| R | Reporting standard: the document's sections and tables T-0 to T-20, language, the disclaimer and the QA checklist | [references/05-reporting-standard.md](references/05-reporting-standard.md) | From Phase 6 |
+| P | portable: where each element lands in `pt`, `bmk`, `po`, `risky` and `pert`, the evidence runs, `derive`'s outputs and `apply.sh`, and what `collect` runs for `check` | [references/04-portable-mapping.md](references/04-portable-mapping.md) | Before Phase 5, and before Task 3 |
+| R | Reporting standard: the document's sections and tables T-0 to T-20, language, the disclaimer and the QA checklist; the check report's tables K-1 to K-9 | [references/05-reporting-standard.md](references/05-reporting-standard.md) | From Phase 6, and for Task 3 |
 
 `scripts/ips_tool.py` (standard library, Python 3.11+) does every check, the one computation and the rendering. `assets/ips-template.toml` is the blank IPS, `assets/ips-1.0.schema.json` its JSON Schema (generated by `ips_tool.py schema`), and `assets/ips.css` the print stylesheet. Run the script; never redo its work in prose or a new script.
 
@@ -38,6 +38,9 @@ python scripts/ips_tool.py validate ips.toml --json-out ips.json
 python scripts/ips_tool.py render ips.toml --out out/ --pdf [--previous ips-1.0.0.toml]
 python scripts/ips_tool.py derive ips.toml --out out/ --through 2026-11-30
 python scripts/ips_tool.py diff ips-1.0.0.toml ips.toml
+python scripts/ips_tool.py collect ips.toml --port household.port --as-of 2026-11-30 --out run/ \
+    --history history.bmk --riskless-rate 0.04 [--po-scenarios]
+python scripts/ips_tool.py check ips.toml --in run/ --out check/
 ```
 
 ---
@@ -47,7 +50,7 @@ python scripts/ips_tool.py diff ips-1.0.0.toml ips.toml
 1. **The owner decides.** Every element you propose is recorded as `proposed` in `[provenance]` until the owner accepts it in words. A `final` IPS holds only the owner's decisions and their approval date (V13). Present options with their trade-offs and a reasoned default; never "you should".
 2. **`ips.toml` is the record.** Every element goes into it as you go. The Markdown, HTML and PDF are rendered from it and never edited by hand. A revision is a new file with a new version, never an edit to an approved one.
 3. **Evidence or nothing.** Every number in the IPS is the owner's statement, D1's required return, or a figure from a `po`, `risky` or `pert` answer the IPS cites by file and SHA-256. Never a market figure, rate, return or tax rate from memory. Capital-market assumptions come from a cited, dated file the owner supplies.
-4. **portable computes; the script checks.** The SAA's expected return, volatility, CVaR and VaR are `po`'s and `risky`'s, on the policy `.bmk`. The script's only arithmetic is D1 to D3 (M.10).
+4. **portable computes; the script checks.** The SAA's expected return, volatility, CVaR and VaR are `po`'s and `risky`'s, on the policy `.bmk`; the book's are theirs and `pert`'s, on the `.port`. The script's only arithmetic is D1 to D4 (M.10).
 5. **Every limit names its measurement.** Measure, value, ex ante or ex post, horizon, confidence, window and tool, in the tool's own convention (M.5). Never accept "VaR under 5%" without asking which.
 6. **No silent defaults.** Inflation, the tax rate, costs, a corridor, a range, a confidence: each is stated by the owner or proposed and marked as proposed. The script refuses a missing input rather than assume zero.
 7. **Never write the owner's files.** No `pt` or `bmk` command that writes runs from this skill. `derive` writes `apply.sh`; the owner runs it, after rehearsing on a copy of the `.port` (P.5).
@@ -67,6 +70,7 @@ python scripts/ips_tool.py diff ips-1.0.0.toml ips.toml
 | What the `.port` already holds | `pt --port P --as-of D --format json info`, `account list`, `allocation class list`, `allocation target show`, `allocation drift`, `benchmark show`, `risk-free show` | Read-only; facts the interview need not ask (I.1) |
 | The policy benchmark | `bmk` through `apply.sh benchmark-build` (the owner runs it) | A custom `.bmk` at the SAA's weights (P.3) |
 | The SAA's figures | `po --bmk policy.bmk --as-of D --format json frontier ...`; `risky --bmk policy.bmk --as-of D --format json vol`, `var` | Save each answer beside the IPS and cite it (P.4) |
+| The book against the IPS (Task 3) | `ips_tool.py collect`: read-only `pt`, `pert risk`, and with `--history` `po frontier` and `risky var` or `vol` on the `.port` | One folder of answers and a manifest with the `.port`'s SHA-256 before and after (P.7) |
 | Choosing the SAA by optimization | Hand over to `portfolio-optimization` Task 1, on a class-level proxy `.bmk`, with `constraints-saa.toml` | Bring back the chosen target and its run |
 
 ---
@@ -123,6 +127,13 @@ The policy benchmark and its SAMURAI check, the rebalancing method, review caden
 
 Complete the checklist in R.5. Deliver `ips.toml`, `ips.json`, `ips.md`, `ips.pdf`, the evidence files and the `derive` folder. Tell the owner, in this order: the decisions still `proposed`; any check in T-12 that fails; then the `apply.sh` stages to run, rehearsed on a copy first.
 
+### Task 3: Check the book against the IPS
+
+1. Intake: the IPS in force (its `ips.toml`), the `.port`, and the date, the `.port`'s last valuation unless the owner names another. **Ask** for a `.bmk` holding the book's securities (`--history`) and the rate cash earns (`--riskless-rate`) when the IPS has an ex-ante limit; without them those limits are not measured. Read Section P.7 and R.6.
+2. `collect` into a new folder. It runs only read-only commands, and refuses if the `.port`'s SHA-256 changes while it runs.
+3. `check`. Read the items needing attention first: a class outside its range, a class past its corridor (rebalancing is due by the IPS), a breached limit with the action the IPS names, a stored policy or benchmark that is not the IPS's, an excluded security held, a held position missing, the IPS overdue for review or not yet in force.
+4. Tell the owner each item and the action the IPS names for it, and nothing more: what to do is the owner's decision. A rebalance goes to `portfolio-optimization` Task 2 with `optimization-ips.json`; a limit or SAA the owner wants to change is Task 2 of this skill, a new IPS version.
+
 ---
 
 ## 4. Data gaps and when to stop
@@ -132,5 +143,7 @@ Complete the checklist in R.5. Deliver `ips.toml`, `ips.json`, `ips.md`, `ips.pd
 3. **The SAA falls short of the required return, or breaches a limit:** report it as a decision for the owner (M.7). Never adjust a figure, a limit or the required return to make it pass.
 4. **A limit the owner states in no tool's convention:** ask which measurement they mean (M.5); until then it is not written.
 5. **An existing `.port` policy that differs from the IPS:** say so; `apply.sh` replaces it from the effective date, which the owner decides.
+
+6. **Task 3 without `--history`, or a command portable refuses:** the limits it would measure are "Not measured" and each refusal is listed in K-8, never filled in. A collected answer in another major schema stops `check`.
 
 **Stop and report** when the owner will not state an element that a rule requires, when `validate` refuses on a rule the owner will not resolve, or when an evidence file changes after it was recorded (V15).

@@ -2,6 +2,18 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-15
+
+### Changed
+
+- `investment-policy` 0.3.0 (see [its changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): Task 3, `collect` and `check`, sets the `.port` and the book against the IPS: policy, allocation against the ranges and corridors, benchmark, accounts, guidelines and each risk limit measured by portable on the book. An approved vehicle is now exempt from the single-security cap in what `derive` writes.
+- `tests/test_portfolio_optimization.py`: the sample IPS states no `max_weight` now that its vehicles are exempt.
+- Roadmap: the IPS skill's Task 3 is built.
+
+### Added
+
+- `tests/fixtures/portfolio_management/ips/check/`: real `pt`, `pert`, `po` and `risky` answers on a household `.port` of fictional funds, with `ips-check.toml` and `make_check_fixture.py`, which regenerates them.
+
 ## 2026-12-14
 
 ### Changed

@@ -1,0 +1,177 @@
+{
+  "$schema": "allocation-drift-1.0.json",
+  "as_of": "2025-12-31",
+  "command": "allocation drift",
+  "data": {
+    "accounts": [
+      {
+        "account": "Brokerage",
+        "classes": [
+          {
+            "asset_class": "cash",
+            "contribution": "0.06061232476841770736472886921927047",
+            "value": "82393.00",
+            "weight": "0.1452399041758257255120406001174005"
+          },
+          {
+            "asset_class": "us_equity",
+            "contribution": "0.3567132381501665509245636130368766",
+            "value": "484896.00",
+            "weight": "0.8547600958241742744879593998825995"
+          }
+        ],
+        "total": "567289.00",
+        "unclassified": "0"
+      },
+      {
+        "account": "IRA",
+        "classes": [
+          {
+            "asset_class": "cash",
+            "contribution": "0.01117009380995539024706034675549383",
+            "value": "15184.00",
+            "weight": "0.04370351608372285799811186073821640"
+          },
+          {
+            "asset_class": "us_bonds",
+            "contribution": "0.2444178956908626513965559858284584",
+            "value": "332248.00",
+            "weight": "0.9562964839162771420018881392617836"
+          }
+        ],
+        "total": "347432.00",
+        "unclassified": "0"
+      },
+      {
+        "account": "Roth IRA",
+        "classes": [
+          {
+            "asset_class": "cash",
+            "contribution": "0.003815075507009263291705410845231229",
+            "value": "5186.00",
+            "weight": "0.01166381406270031015039707797392398"
+          },
+          {
+            "asset_class": "us_equity",
+            "contribution": "0.3232713720735884367753857743146694",
+            "value": "439437.00",
+            "weight": "0.9883361859372996898496029220260760"
+          }
+        ],
+        "total": "444623.00",
+        "unclassified": "0"
+      }
+    ],
+    "classified": [
+      {
+        "effective_from": "2021-01-04",
+        "symbol": "BILF"
+      },
+      {
+        "effective_from": "2021-01-04",
+        "symbol": "BNDF"
+      },
+      {
+        "effective_from": "2021-01-04",
+        "symbol": "EQTF"
+      }
+    ],
+    "columns": [
+      {
+        "header": "Class",
+        "key": "asset_class",
+        "kind": "text"
+      },
+      {
+        "header": "Target",
+        "key": "target",
+        "kind": "rate"
+      },
+      {
+        "header": "Band ±",
+        "key": "band",
+        "kind": "rate"
+      },
+      {
+        "header": "Value",
+        "key": "value",
+        "kind": "money"
+      },
+      {
+        "header": "Weight",
+        "key": "weight",
+        "kind": "rate"
+      },
+      {
+        "header": "Difference",
+        "key": "difference",
+        "kind": "rate"
+      },
+      {
+        "header": "Status",
+        "key": "status",
+        "kind": "text"
+      }
+    ],
+    "estimate": null,
+    "excluded_operating_cash": [],
+    "footnotes": [
+      "Valued as `pt mark` values the accounts: 1,359,344.00 in all, accrued income included. A bond's accrued interest is in its class; a declared dividend, and all cash net of any margin loan, in cash.",
+      "Bands are absolute, either side of the target; a weight exactly on the edge is inside. Market value, not exposure: an option or a short is held at its market value in its own class.",
+      "Brokerage contributes: cash 6.06%, us_equity 35.67%.",
+      "IRA contributes: cash 1.12%, us_bonds 24.44%.",
+      "Roth IRA contributes: cash 0.38%, us_equity 32.33%.",
+      "No trade is proposed."
+    ],
+    "is_complete": true,
+    "is_estimated": false,
+    "no_target": [],
+    "outside_band": [
+      "us_bonds",
+      "us_equity"
+    ],
+    "policy": {
+      "effective_from": "2025-12-01",
+      "policy_id": 1
+    },
+    "rows": [
+      {
+        "asset_class": "cash",
+        "band": "0.03",
+        "difference": "0.02559749408538236090349462681999553",
+        "status": "inside",
+        "target": "0.05",
+        "value": "102763.00",
+        "weight": "0.07559749408538236090349462681999553"
+      },
+      {
+        "asset_class": "us_bonds",
+        "band": "0.05",
+        "difference": "-0.1055821043091373486034440141715416",
+        "status": "below",
+        "target": "0.35",
+        "value": "332248.00",
+        "weight": "0.2444178956908626513965559858284584"
+      },
+      {
+        "asset_class": "us_equity",
+        "band": "0.05",
+        "difference": "0.0799846102237549876999493873515460",
+        "status": "above",
+        "target": "0.60",
+        "value": "924333.00",
+        "weight": "0.6799846102237549876999493873515460"
+      }
+    ],
+    "staleness_tolerance_days": 5,
+    "title": "Drift on 2025-12-31 against the policy from 2025-12-01",
+    "total_market_value": "1359344.00",
+    "unclassified": []
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:22Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}

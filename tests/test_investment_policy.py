@@ -315,7 +315,8 @@ def test_derive_writes_pos_constraints_and_the_owners_commands(tmp_path):
     groups = {g["asset_class"]: (g["min"], g["max"]) for g in book["group"]}
     assert groups["us_equity"] == (Decimal("0.50"), Decimal("0.70"))
     assert book["box"]["max"] == Decimal("0.10")
-    assert book["box"]["max_by_asset"] == {"TBCO": 0}
+    # An approved vehicle is exempt from the single-security cap (M.6); an exclusion is held at 0.
+    assert book["box"]["max_by_asset"] == {"TBCO": 0, "BILF": 1, "BNDF": 1, "EQTF": 1}
     assert book["cvar"]["max"] == Decimal("0.06")
     saa = tomllib.loads((tmp_path / "constraints-saa.toml").read_text(encoding="utf-8"), parse_float=Decimal)
     assert saa["box"]["min_by_asset"]["BNDF"] == Decimal("0.25")
@@ -323,6 +324,12 @@ def test_derive_writes_pos_constraints_and_the_owners_commands(tmp_path):
     # A geometric requirement is never handed over as a limit on po's arithmetic figure.
     assert "min_expected_return" not in limits["limits"]
     assert limits["limits"]["max_volatility"] == "0.12"
+    # One max_weight over every asset cannot exempt the vehicles, so the cap is applied by po's
+    # constraints file instead, and said so.
+    assert "max_weight" not in limits["limits"]
+    assert limits["max_single_security"] == {
+        "value": "0.10", "exempt": ["BILF", "BNDF", "EQTF"], "applied_as": "constraints-book.toml [box]",
+    }  # fmt: skip
     # What portfolio-optimization 0.2.0 reads as its plan's ips_file.
     assert limits["format"] == "optimization-ips/1.0"
     assert limits["ips"]["status"] == "draft" and limits["ips"]["effective_from"] == "2026-01-01"
@@ -354,3 +361,211 @@ def test_diff_names_each_change(doc):
     assert ("saa[us_equity].target", "changed") in changes
     assert ("constraints.unique.exclusions", "removed") in changes
     assert any(path.startswith("risk.limits[4]") and kind == "added" for path, kind in changes)
+
+
+# ── collect and check (Task 3) ──────────────────────────────────────────────────────────────
+# check/ is real portable 0.34.0 output on a fictional household .port (make_check_fixture.py),
+# checked against ips-check.toml: the sample, approved and in force from 2025-12-01.
+
+CHECK_IPS = FIX / "ips-check.toml"
+
+
+def _check(tmp_path: Path, change=None, ips_file: Path = CHECK_IPS) -> dict:
+    folder = tmp_path / "in"
+    shutil.copytree(FIX / "check", folder)
+    if change:
+        change(folder)
+    out = tmp_path / "out"
+    assert ips.main(["check", str(ips_file), "--in", str(folder), "--out", str(out)]) == 0
+    report = json.loads((out / "check.json").read_text(encoding="utf-8"))
+    report["md"] = (out / "check.md").read_text(encoding="utf-8")
+    return report
+
+
+def _edit(folder: Path, rid: str, fn) -> None:
+    path = folder / f"{rid}.json"
+    answer = json.loads(path.read_text(encoding="utf-8"))
+    fn(answer["data"])
+    path.write_text(json.dumps(answer), encoding="utf-8")
+
+
+def _results(report: dict, table: str, key: str = "item") -> dict:
+    return {r[key]: r["result"] for r in report["tables"][table]}
+
+
+def test_check_sets_the_book_beside_its_ips(tmp_path):
+    r = _check(tmp_path)
+    assert r["schema"] == "ips-check/1.0" and r["as_of"] == "2025-12-31"
+    assert r["port"]["sha256_before"] == r["port"]["sha256_after"]
+    assert _results(r, "k1") == {
+        "IPS status": "Approved", "In force": "In force", "Next review": "Not yet due",
+        "Valued through the date": "Yes",
+    }  # fmt: skip
+    assert set(_results(r, "k2", "account").values()) == {"Same"}
+    assert set(_results(r, "k3", "class").values()) == {"The SAA"}
+    assert r["policy_effective_from"] == "2025-12-01"
+    k4 = _results(r, "k4", "class")
+    # us_equity at 68.00% is inside 50-70% but past its 5% corridor; us_bonds at 24.44% is below 25%.
+    assert k4 == {
+        "us_equity": "Inside the range; outside the corridor: rebalancing is due",
+        "us_bonds": "Outside the range",
+        "cash": "Inside",
+    }
+    assert _results(r, "k5") == {"Benchmark": "Same"}
+    k6 = _results(r, "k6")
+    assert k6["Excluded: TBCO"] == "Not held"
+    # Every holding is an approved vehicle, so the 10% cap binds nothing (M.6).
+    assert k6["Largest single security"] == "Within: every holding is an approved vehicle"
+    assert k6["Held as it is: LGCY"] == "Not held: the IPS expects it"
+    k7 = {x["limit"]: x for x in r["tables"]["k7"]}
+    assert (k7[1]["result"], k7[1]["source"]) == ("Breaches", "po_frontier_0.95")
+    assert Decimal(k7[1]["book"]).quantize(Decimal("0.0001")) == Decimal("0.1570")
+    assert (k7[2]["result"], k7[3]["result"], k7[4]["result"]) == ("Breaches", "Within", "Within")
+    assert k7[4]["detail"] == "peak 2024-05-31, trough 2024-06-30, recovered 2024-11-30"
+    assert Decimal(k7[4]["book"]) > 0  # a drawdown's size, beside a limit stated as a size
+    assert r["attention"] == 5 and r["data"] == []
+    assert [x["table"] for x in r["attention_items"]] == ["K-4", "K-4", "K-6", "K-7", "K-7"]
+    assert r["attention_items"][3]["action"].startswith("Rebalance toward the SAA")
+    md = r["md"]
+    for heading in ("K-1.", "K-2.", "K-3.", "K-4.", "K-5.", "K-6.", "K-7.", "K-9."):
+        assert f"**{heading}" in md
+    assert ips.CHECK_DISCLAIMER in md
+    assert not any(p in md.lower() for p in ips.PROHIBITED)
+
+
+def test_check_refuses_answers_collected_for_another_ips(tmp_path):
+    folder = tmp_path / "in"
+    shutil.copytree(FIX / "check", folder)
+    assert ips.main(["check", str(SAMPLE), "--in", str(folder), "--out", str(tmp_path / "o")]) != 0
+    assert not (tmp_path / "o" / "check.json").exists()
+
+
+def test_a_security_is_weighed_across_accounts_and_vehicles_are_exempt(tmp_path):
+    def add(folder):
+        def rows(data):
+            for acct, w in (("Brokerage", "0.06"), ("IRA", "0.05")):
+                data["rows"].append({"account": acct, "symbol": "XCO", "weight": w, "role": "long_stock"})
+            data["rows"].append(
+                {"account": "Roth IRA", "symbol": "TBCO", "weight": "0.01", "role": "long_stock"}
+            )
+
+        _edit(folder, "holdings", rows)
+
+    k6 = _results(_check(tmp_path, add), "k6")
+    # XCO is 6% in one account and 5% in another: 11% of the book, over the 10% cap (D4).
+    assert k6["Largest single security: XCO"] == "Breaches"
+    assert k6["Excluded: TBCO"] == "Held: breaches the exclusion"
+
+
+def test_a_stored_policy_that_is_not_the_saa_is_named(tmp_path):
+    def tilt(folder):
+        def rows(data):
+            for row in data["rows"]:
+                if row["asset_class"] == "us_equity":
+                    row["target"], row["band"] = "0.65", "0.10"
+                if row["asset_class"] == "us_bonds":
+                    row["target"] = "0.30"
+
+        _edit(folder, "target", rows)
+
+    k3 = _results(_check(tmp_path, tilt), "k3", "class")
+    assert k3["us_equity"] == "A tilt inside the range (band is not the corridor)"
+    assert k3["us_bonds"] == "A tilt inside the range"
+
+
+def test_a_refused_answer_is_reported_and_its_limit_not_measured(tmp_path):
+    def refuse(folder):
+        path = folder / "risky_var_daily_500.json"
+        answer = json.loads(path.read_text(encoding="utf-8"))
+        answer["data"] = None
+        answer["error"] = {"code": "RISKY-E-TAIL", "message": "too few losses"}
+        path.write_text(json.dumps(answer), encoding="utf-8")
+
+    r = _check(tmp_path, refuse)
+    assert r["data"] == [
+        {
+            "area": "data",
+            "item": "risky_var_daily_500",
+            "result": "Refused",
+            "detail": "RISKY-E-TAIL: too few losses",
+        }
+    ]
+    k7 = {x["limit"]: x for x in r["tables"]["k7"]}
+    assert k7[3]["result"] == "Not measured"
+    assert "**K-8." in r["md"]
+
+
+def test_an_answer_in_another_schema_is_refused(tmp_path):
+    folder = tmp_path / "in"
+    shutil.copytree(FIX / "check", folder)
+    path = folder / "drift.json"
+    answer = json.loads(path.read_text(encoding="utf-8"))
+    answer["$schema"] = "allocation-drift-2.0.json"
+    path.write_text(json.dumps(answer), encoding="utf-8")
+    assert ips.main(["check", str(CHECK_IPS), "--in", str(folder), "--out", str(tmp_path / "o")]) != 0
+
+
+def _stub(tmp_path: Path, version: str, writes: bool = False) -> Path:
+    stub = tmp_path / "stub"
+    touch = 'echo x >> "$port"' if writes else ":"
+    stub.write_text(
+        "#!/usr/bin/env bash\n"
+        f'if [[ "$1" == "--version" ]]; then echo "portable {version}"; exit 0; fi\n'
+        'port="$2"; ' + touch + "\n"
+        'printf \'{"data": {"rows": []}, "argv": "%s"}\' "$*"\n',
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    return stub
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="needs bash for the stub tools")
+def test_collect_runs_read_only_commands_and_records_them(tmp_path):
+    port = tmp_path / "household.port"
+    port.write_bytes(b"not a real .port")
+    stub = str(_stub(tmp_path, "0.34.0"))
+    out = tmp_path / "run"
+    exes = ["--pt", stub, "--pert", stub, "--po", stub, "--risky", stub]
+    argv = ["collect", str(CHECK_IPS), "--port", str(port), "--as-of", "2025-12-31", "--out", str(out)]
+    assert (
+        ips.main([*argv, "--history", "policy.bmk", "--riskless-rate", "0.035", "--po-scenarios", *exes]) == 0
+    )
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    ids = [c["id"] for c in manifest["commands"]]
+    assert ids == [
+        "info", "accounts", "target", "drift", "holdings", "benchmark", "risk_free", "pert_risk",
+        "risky_var_daily_500", "po_frontier_0.95",
+    ]  # fmt: skip
+    po_run = manifest["commands"][-1]["argv"]
+    assert po_run[1:7] == ["--port", str(port), "--as-of", "2025-12-31", "--format", "json"]
+    assert po_run[-4:] == ["--scenarios", "historical", "--confidence", "0.95"]
+    assert manifest["port"]["sha256_before"] == manifest["port"]["sha256_after"]
+    assert manifest["ips"]["sha256"] == ips.sha256_of(CHECK_IPS)
+    # No command that writes: every argv is one of the read-only verbs.
+    reads = {"info", "list", "show", "drift", "holdings", "risk", "var", "frontier", "vol"}
+    assert all(set(c["argv"]) & reads for c in manifest["commands"])
+    # Into a folder that holds answers already: refused.
+    assert ips.main([*argv, *exes]) != 0
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="needs bash for the stub tools")
+def test_collect_refuses_an_old_portable_and_a_port_that_changes(tmp_path):
+    port = tmp_path / "household.port"
+    port.write_bytes(b"not a real .port")
+    for version, writes, code in (("0.33.9", False, ips.EXIT_UNAVAILABLE), ("0.34.0", True, 1)):
+        stub = str(_stub(tmp_path, version, writes))
+        out = tmp_path / f"run-{version}"
+        argv = ["collect", str(CHECK_IPS), "--port", str(port), "--as-of", "2025-12-31", "--out", str(out)]
+        assert ips.main([*argv, "--pt", stub, "--pert", stub]) == code
+
+
+def test_a_missing_answer_is_not_measured_never_a_difference(tmp_path):
+    def drop(folder):
+        for rid in ("accounts", "target", "benchmark"):
+            (folder / f"{rid}.json").unlink()
+
+    r = _check(tmp_path, drop)
+    assert set(_results(r, "k2", "account").values()) == {"Not measured"}
+    assert set(_results(r, "k3", "class").values()) == {"Not measured"}
+    assert _results(r, "k5") == {"Benchmark": "Not measured"}
+    assert {x["item"] for x in r["data"]} == {"accounts", "target", "benchmark"}

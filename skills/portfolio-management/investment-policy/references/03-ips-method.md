@@ -13,7 +13,7 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
 - [M.9 The rules V1 to V20](#m9-the-rules-v1-to-v20)
-- [M.10 The derivations D1 to D3](#m10-the-derivations-d1-to-d3)
+- [M.10 The derivations D1 to D4](#m10-the-derivations-d1-to-d4)
 
 ### M.1 The IPS's parts
 
@@ -72,6 +72,7 @@ Choosing values: start from the willingness answers (a stated worst-year loss is
 - **Taxes**: account types and location preferences (bonds and high-turnover holdings in tax-deferred accounts first, the highest expected return in tax-exempt ones). These guide `po rebalance --location-years`; the IPS stays portfolio-level (no per-account SAA).
 - **Unique circumstances**: exclusions become `max_by_asset = 0` for `po`; positions held as they are become `--hold`.
 - **Guidelines**: permitted classes (every SAA class, V5), prohibited practices, the largest single security, sector caps, approved vehicles per class.
+- **An approved vehicle is exempt from the single-security cap.** It is a diversified fund the IPS names to carry a class, so its weight is the class's, governed by the range and corridor, not a concentration in one issuer. `derive` gives each vehicle its own cap of 1 in `po`'s `max_by_asset`, and `check` leaves vehicles out when it finds the largest single security (D4). A fund that is not a named vehicle is a single security.
 
 ### M.7 The strategic asset allocation
 
@@ -123,7 +124,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V19 | Known withdrawals and contributions fall on or after the effective date |
 | V20 | Supplied expected returns name their file |
 
-### M.10 The derivations D1 to D3
+### M.10 The derivations D1 to D4
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -132,3 +133,4 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D1 | The required return (M.3) | T-2, T-3, V9 |
 | D2 | Each limit compared with the SAA's figure from the cited run, when the run measures it in the limit's convention; otherwise "not measured" | T-12 |
 | D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |
+| D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |

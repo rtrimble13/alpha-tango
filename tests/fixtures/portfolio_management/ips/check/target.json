@@ -1,0 +1,57 @@
+{
+  "as_of": "2025-12-31",
+  "command": "allocation target show",
+  "data": {
+    "columns": [
+      {
+        "header": "Class",
+        "key": "asset_class",
+        "kind": "text"
+      },
+      {
+        "header": "Target",
+        "key": "target",
+        "kind": "rate"
+      },
+      {
+        "header": "Band ±",
+        "key": "band",
+        "kind": "rate"
+      }
+    ],
+    "effective_from": "2025-12-01",
+    "history": [
+      {
+        "corrects_policy_id": null,
+        "effective_from": "2025-12-01",
+        "note": "IPS 1.0.0 (sha256 74db9af2d9c1): strategic targets; bands are the corridors",
+        "policy_id": 1
+      }
+    ],
+    "policy_id": 1,
+    "rows": [
+      {
+        "asset_class": "cash",
+        "band": "0.03",
+        "target": "0.05"
+      },
+      {
+        "asset_class": "us_bonds",
+        "band": "0.05",
+        "target": "0.35"
+      },
+      {
+        "asset_class": "us_equity",
+        "band": "0.05",
+        "target": "0.60"
+      }
+    ],
+    "title": "Allocation policy in force on 2025-12-31, from 2025-12-01"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:21Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}

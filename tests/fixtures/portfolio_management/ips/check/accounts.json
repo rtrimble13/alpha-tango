@@ -1,0 +1,95 @@
+{
+  "as_of": "2025-12-31",
+  "command": "account list",
+  "data": {
+    "columns": [
+      {
+        "header": "Id",
+        "key": "account_id",
+        "kind": "integer"
+      },
+      {
+        "header": "Name",
+        "key": "name",
+        "kind": "text"
+      },
+      {
+        "header": "Type",
+        "key": "account_type",
+        "kind": "text"
+      },
+      {
+        "header": "Custodian",
+        "key": "custodian",
+        "kind": "text"
+      },
+      {
+        "header": "Cash",
+        "key": "cash",
+        "kind": "money"
+      },
+      {
+        "header": "Margin Loan",
+        "key": "margin",
+        "kind": "money"
+      },
+      {
+        "header": "Relief",
+        "key": "relief",
+        "kind": "text"
+      },
+      {
+        "header": "Cash",
+        "key": "cash_treatment",
+        "kind": "text"
+      },
+      {
+        "header": "Status",
+        "key": "status",
+        "kind": "text"
+      }
+    ],
+    "rows": [
+      {
+        "account_id": 1,
+        "account_type": "taxable",
+        "cash": "24658.00",
+        "cash_treatment": "invested",
+        "custodian": null,
+        "margin": "0.00",
+        "name": "Brokerage",
+        "relief": "spec",
+        "status": "open"
+      },
+      {
+        "account_id": 2,
+        "account_type": "tax_deferred",
+        "cash": "15184.00",
+        "cash_treatment": "invested",
+        "custodian": null,
+        "margin": "0.00",
+        "name": "IRA",
+        "relief": "spec",
+        "status": "open"
+      },
+      {
+        "account_id": 3,
+        "account_type": "tax_exempt",
+        "cash": "5186.00",
+        "cash_treatment": "invested",
+        "custodian": null,
+        "margin": "0.00",
+        "name": "Roth IRA",
+        "relief": "spec",
+        "status": "open"
+      }
+    ],
+    "title": "Accounts"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:21Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}

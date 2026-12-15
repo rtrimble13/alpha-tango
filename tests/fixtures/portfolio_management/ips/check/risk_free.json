@@ -1,0 +1,36 @@
+{
+  "as_of": null,
+  "command": "risk-free show",
+  "data": {
+    "as_of": "2025-12-31",
+    "columns": [
+      {
+        "header": "Effective From",
+        "key": "effective_from",
+        "kind": "date"
+      },
+      {
+        "header": "Series",
+        "key": "series",
+        "kind": "text"
+      },
+      {
+        "header": "Reason",
+        "key": "reason",
+        "kind": "text"
+      }
+    ],
+    "footnotes": [
+      "No risk-free rate is assigned, so `pert risk` shows no Sharpe ratio. It is never computed over an assumed 0%."
+    ],
+    "in_effect": null,
+    "rows": [],
+    "title": "Risk-free rate history"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:23Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}

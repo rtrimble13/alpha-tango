@@ -4,6 +4,20 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+Task 3, checking the book against the IPS. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `ips_tool.py collect`: runs portable's read-only commands on the `.port` as of one date (`pt info`, `account list`, `allocation target show`, `allocation drift`, `holdings --by instrument`, `benchmark show`, `risk-free show`; `pert risk` for an ex-post limit; with `--history`, `po frontier` and `risky var` or `vol` for an ex-ante one) into a new folder, with a manifest of the IPS's and the `.port`'s SHA-256, the tools' versions and every command. It refuses a portable older than 0.34.0, and a `.port` that changed while it ran.
+- `ips_tool.py check`: the `.port` and the book against the IPS, in `check.md` and `check.json` (`ips-check/1.0`): the IPS's status and review date, accounts, the stored policy against the SAA, the allocation against the tactical ranges and corridors, the benchmark, exclusions, the largest single security, positions held, and each risk limit on the book; every item needing the owner listed with the action the IPS names. It pins each answer's schema, and a refused command leaves its limits "Not measured".
+- Derivation D4, a security's weight summed over the accounts that hold it; Section P.7, what `collect` runs; Section R.6, the check report.
+
+### Changed
+
+- An approved vehicle is exempt from the single-security cap (M.6). `derive`'s `constraints-book.toml` gives each vehicle `max_by_asset = 1`, and `optimization-ips.json` no longer states `max_weight` when the IPS names a vehicle; its new `max_single_security` records the cap, the vehicles it exempts and where it is applied. Under 0.2.0 a book holding its vehicles could not meet the cap.
+
 ## [0.2.0] - 2026-12-14
 
 For `portfolio-optimization` 0.2.0, which reads the IPS through its plan's `ips_file`. portable requirements unchanged (0.34.0 or later).

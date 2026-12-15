@@ -1,0 +1,165 @@
+{
+  "$schema": "holdings-2.0.json",
+  "as_of": "2025-12-31",
+  "command": "holdings",
+  "data": {
+    "columns": [
+      {
+        "header": "Account",
+        "key": "account",
+        "kind": "text"
+      },
+      {
+        "header": "Symbol",
+        "key": "symbol",
+        "kind": "text"
+      },
+      {
+        "header": "Role",
+        "key": "role",
+        "kind": "text"
+      },
+      {
+        "header": "Qty",
+        "key": "quantity",
+        "kind": "quantity"
+      },
+      {
+        "header": "Price",
+        "key": "price",
+        "kind": "price"
+      },
+      {
+        "header": "Priced",
+        "key": "price_date",
+        "kind": "date"
+      },
+      {
+        "header": "Market Value",
+        "key": "market_value",
+        "kind": "money"
+      },
+      {
+        "header": "Cost",
+        "key": "cost_basis",
+        "kind": "money"
+      },
+      {
+        "header": "Unrealized",
+        "key": "unrealized",
+        "kind": "money"
+      },
+      {
+        "header": "Weight",
+        "key": "weight",
+        "kind": "rate"
+      }
+    ],
+    "excluded_operating_cash": [],
+    "footnotes": [
+      "Cash is included: it is always in the return unless an account is explicitly designated operating cash (PORT-GIPS-A07).",
+      "Accrued interest and declared dividends are part of market value (PORT-GIPS-A06), each on its own line, so the total is what `pt mark` values the accounts at.",
+      "A missing price renders as null, never as zero. So does one older than the 5-day staleness tolerance: it is not carried forward."
+    ],
+    "grouped_by": "instrument",
+    "is_complete": true,
+    "rows": [
+      {
+        "account": "Brokerage",
+        "cost_basis": "50030.00",
+        "market_value": "57735.00",
+        "price": "115.47",
+        "price_date": "2025-12-31",
+        "quantity": "500",
+        "role": "long_stock",
+        "symbol": "BILF",
+        "unrealized": "7705.00",
+        "weight": "0.04247269271060158429360044257"
+      },
+      {
+        "account": "Brokerage",
+        "cost_basis": "24658.00",
+        "market_value": "24658.00",
+        "price": null,
+        "price_date": null,
+        "quantity": null,
+        "role": "cash",
+        "symbol": "CASH",
+        "unrealized": "0.00",
+        "weight": "0.01813963205781612307112842665"
+      },
+      {
+        "account": "Brokerage",
+        "cost_basis": "325312.00",
+        "market_value": "484896.00",
+        "price": "151.53",
+        "price_date": "2025-12-31",
+        "quantity": "3200",
+        "role": "long_stock",
+        "symbol": "EQTF",
+        "unrealized": "159584.00",
+        "weight": "0.3567132381501665509245636130"
+      },
+      {
+        "account": "IRA",
+        "cost_basis": "284816.00",
+        "market_value": "332248.00",
+        "price": "59.33",
+        "price_date": "2025-12-31",
+        "quantity": "5600",
+        "role": "long_stock",
+        "symbol": "BNDF",
+        "unrealized": "47432.00",
+        "weight": "0.2444178956908626513965559858"
+      },
+      {
+        "account": "IRA",
+        "cost_basis": "15184.00",
+        "market_value": "15184.00",
+        "price": null,
+        "price_date": null,
+        "quantity": null,
+        "role": "cash",
+        "symbol": "CASH",
+        "unrealized": "0.00",
+        "weight": "0.01117009380995539024706034676"
+      },
+      {
+        "account": "Roth IRA",
+        "cost_basis": "5186.00",
+        "market_value": "5186.00",
+        "price": null,
+        "price_date": null,
+        "quantity": null,
+        "role": "cash",
+        "symbol": "CASH",
+        "unrealized": "0.00",
+        "weight": "0.003815075507009263291705410845"
+      },
+      {
+        "account": "Roth IRA",
+        "cost_basis": "294814.00",
+        "market_value": "439437.00",
+        "price": "151.53",
+        "price_date": "2025-12-31",
+        "quantity": "2900",
+        "role": "long_stock",
+        "symbol": "EQTF",
+        "unrealized": "144623.00",
+        "weight": "0.3232713720735884367753857743"
+      }
+    ],
+    "stale_instruments": [],
+    "staleness_tolerance_days": 5,
+    "title": "Holdings as of 2025-12-31",
+    "total_market_value": "1359344.00",
+    "unvalued": [],
+    "valued_market_value": "1359344.00"
+  },
+  "disclaimer": null,
+  "generated_at": "2026-12-15T13:14:22Z",
+  "portable_version": "0.34.0",
+  "portfolio": "Sample household",
+  "schema_version": "1.0",
+  "warnings": []
+}
