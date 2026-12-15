@@ -4,6 +4,20 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+Sets the portfolio against an IPS kept with `investment-policy` (any `ips/1.x`). portable requirements unchanged (0.30.0). Before 1.0.0 a breaking change is a MINOR bump: the report's sections from 12 on are renumbered.
+
+### Added
+
+- `build --ips ips.json` and §12, "Against the investment policy statement" (M.11): T-22, the IPS's benchmark against the one assigned; T-23, each SAA class's target, tactical range and corridor beside the `.port`'s stored target and band and the class's weight; T-24, each IPS risk limit, the ex-post ones against pert's three-year volatility and tracking error and the since-inception drawdown, the ex-ante ones left to `po` and `risky`; T-25, each annualized time-weighted return beside the required return, when both are nominal and before tax, never linked. A draft IPS, or one not yet in force, is warned in T-20. An IPS of another major is refused.
+- D5: a comparison of a pert figure, or the stored policy, with the IPS. It computes no difference and no new figure.
+- Report schema `portfolio-performance-report/1.2`, with `ips` (null without `--ips`).
+
+### Changed
+
+- Sections 12 to 15 are now 13 to 16. Table IDs are unchanged. Without `--ips`, §12 says that no IPS was given.
+
 ## [0.3.0] - 2026-12-13
 
 Requires portable 0.30.0, the first with `pert chart` (portable ADR 0066). Before 1.0.0 a breaking change is a MINOR bump: this one changes the report schema and refuses older portable.

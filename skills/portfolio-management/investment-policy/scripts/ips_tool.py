@@ -47,6 +47,8 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     sys.exit("ips_tool.py needs Python 3.11 or later (tomllib)")
 
 SCHEMA = "ips/1.0"
+# The file derive writes for portfolio-optimization 0.2.0 and later (its plan's `ips_file`).
+OPTIMIZATION_FORMAT = "optimization-ips/1.0"
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
 EXIT_USAGE = 2
@@ -1713,8 +1715,19 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
     if "min_trade" in imp:
         params["min-trade"] = _num(imp["min_trade"])
     ro = doc["return_objective"]
-    return {
-        "ips": {"file": name, "sha256": sha, "version": doc["document"]["version"], "schema": SCHEMA},
+    d = doc["document"]
+    out: dict[str, Any] = {
+        "format": OPTIMIZATION_FORMAT,
+        "ips": {
+            "file": name,
+            "sha256": sha,
+            "version": d["version"],
+            "schema": SCHEMA,
+            "status": d["status"],
+            "effective_from": iso(d["effective_from"]),
+        },
+        # The IPS's elements as the plan's `ips` block holds them (portfolio-optimization S.1).
+        "elements": plan_elements(doc),
         # Not a limit: po's expected return is arithmetic and this is geometric, so it is never
         # set as min_expected_return, which po's figure would be compared with directly.
         "required_return": {
@@ -1723,9 +1736,59 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
         },
         "limits": limits,
         "limit_sources": sources,
+        # For choosing the SAA on the class proxies (portfolio-optimization's `ips_scope = "saa"`):
+        # only the portfolio-wide risk limits apply. A single-security cap, turnover and the cash
+        # range are the book's: on proxies each class is one holding and cash is a fund.
+        "saa_limits": {k: v for k, v in limits.items() if k in ("max_volatility", "max_cvar")},
+        "proxies": {r["class"]: r["proxy"] for r in doc["saa"]},
         "parameters": params,
         "hold": [h["symbol"] for h in doc["constraints"]["unique"].get("hold", [])],
+        "exclusions": list(doc["constraints"]["unique"].get("exclusions", [])),
         "vehicles": {k: v[0] for k, v in sorted(doc["guidelines"].get("vehicles", {}).items())},
+    }
+    exp = imp.get("expected_returns")
+    if exp:
+        out["expected_returns"] = {
+            "source": exp["source"],
+            **({"file": exp["file"]} if "file" in exp else {}),
+            "cited": exp["cited"],
+            "as_of": iso(exp["as_of"]),
+            "basis": exp["basis"],
+        }
+    return out
+
+
+def plan_elements(doc: dict[str, Any]) -> dict[str, str]:
+    """One sentence or two per IPS element, from the IPS's own fields, for a plan's `ips` block."""
+    ro, r, c = doc["return_objective"], doc["risk"], doc["constraints"]
+    ret = f"Required {pct(ro['required'])} a year (geometric; {basis_text(ro['basis'])}), computed by D1"
+    if "desired" in ro:
+        ret += f"; desired {pct(ro['desired'])}"
+    risk = (
+        f"Ability {LABEL[r['ability']].lower()}, willingness {LABEL[r['willingness']].lower()}; "
+        f"overall {LABEL[r['overall']].lower()}, the lower governing"
+    )
+    horizon = "; ".join(
+        f"{st['name']} from {iso(st['from'])}" + (f" to {iso(st['to'])}" if "to" in st else "")
+        for st in c["time_horizon"].get("stages", [])
+    )
+    liq = c["liquidity"]["narrative"]
+    if "reserve" in c["liquidity"]:
+        liq += f" Reserve {money(c['liquidity']['reserve'])}."
+    u = c["unique"]
+    uniq = u["narrative"]
+    if u.get("exclusions"):
+        uniq += f" Excluded: {', '.join(u['exclusions'])}."
+    if u.get("hold"):
+        uniq += f" Held as they are: {', '.join(h['symbol'] for h in u['hold'])}."
+    return {
+        "return_objective": f"{ret}. {ro['narrative']}",
+        "risk_tolerance": f"{risk}. {r['narrative']}",
+        "time_horizon": c["time_horizon"]["narrative"] + (f" Stages: {horizon}." if horizon else ""),
+        "liquidity": liq,
+        "taxes": c["taxes"]["narrative"],
+        "legal_regulatory": c["legal"]["narrative"],
+        "unique_circumstances": uniq,
     }
 
 

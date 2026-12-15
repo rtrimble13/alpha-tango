@@ -4,7 +4,7 @@ description: Analyzes a portfolio kept in portable (a .port file) to a CFA-chart
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.30.0 or later (pt and pert on PATH) and a .port file valued through the report date. Without them the skill can only explain what is missing.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   domain: portfolio-management
   summary: "A standardized performance report for a portfolio kept in portable: the total portfolio against its benchmark, and each account in absolute terms."
 ---
@@ -26,21 +26,21 @@ Asked for a planned task, say it is not built yet and offer the performance repo
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | P | portable: the commands, levels and options; the JSON contract, pinned schemas and refusal codes; the standard it is modelled on; what pert does not do | [references/02-portable-rules.md](references/02-portable-rules.md) | Before Phase 1 |
-| M | The report method: periods and windows, which figure each table shows, annualization, fee bases, relative figures, change in value, accounts, risk, supplemental information, and the permitted derivations D1 to D4 | [references/03-report-method.md](references/03-report-method.md) | Before Phase 3 |
-| R | Reporting standard: the report template, tables T-1 to T-21 and figures F-1 to F-n, commentary rules, the JSON summary `portfolio-performance-report/1.1`, the QA checklist, the disclaimer and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 2, and in Phases 4 to 6 |
+| M | The report method: periods and windows, which figure each table shows, annualization, fee bases, relative figures, change in value, accounts, risk, supplemental information, and the permitted derivations D1 to D5 | [references/03-report-method.md](references/03-report-method.md) | Before Phase 3 |
+| R | Reporting standard: the report template, tables T-1 to T-25 and figures F-1 to F-n, commentary rules, the JSON summary `portfolio-performance-report/1.2`, the QA checklist, the disclaimer and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 2, and in Phases 4 to 6 |
 
 `scripts/performance_report.py` runs every `pt` and `pert` command as of one date and saves each answer, with the SVG charts `pert chart` draws (`collect`), then checks the answers against the pinned schemas, checks each chart against the tables, and writes the report's tables, figures and JSON summary (`build`). Run it; never redo its work in prose or in a new script.
 
 ```bash
 python scripts/performance_report.py collect --port my.port --as-of 2025-12-31 --out run/
-python scripts/performance_report.py build --in run/ --json report.json --markdown report.md
+python scripts/performance_report.py build --in run/ --json report.json --markdown report.md [--ips ips.json]
 ```
 
 ---
 
 ## 1. Rules (non-negotiable)
 
-1. **portable computes every figure.** Every return, value, risk figure and weight comes from `pert` or `pt` through the script. The only arithmetic outside portable is D1 to D4 (M.6). Never a figure from memory, and never a substitute calculation in prose or a new script.
+1. **portable computes every figure.** Every return, value, risk figure and weight comes from `pert` or `pt` through the script. The only arithmetic outside portable is D1 to D5 (M.6). Never a figure from memory, and never a substitute calculation in prose or a new script.
 2. **Levels are not additive.** Account returns are never averaged, chained or summed into the portfolio's, and the portfolio's return is never split across accounts. A transfer between two accounts is a flow for each account and none for the portfolio (PORT-GIPS-B02, P.3).
 3. **A refusal is information.** A figure pert will not measure is shown empty with pert's code and reason: never as zero, never replaced by a shorter period or another method. `--estimate` is used only when the user asks; estimated figures are marked ESTIMATED and are not part of the track record.
 4. **Every figure is labelled** with its method, basis and period (PORT-GIPS-H04). A period under a year is never annualized; exactly a year is shown as the year's return; a longer one is annualized (B07, M.2). The money-weighted return appears only beside the time-weighted return over the same days (C01). Risk is at gross of fees unless the user asks otherwise, and the report says which (F04).
@@ -80,7 +80,8 @@ Keep the **Source Ledger**: the script's command register (T-21) and any command
 | Headline basis | Net of fees for returns; gross of fees for risk |
 | Estimates | Off |
 | After-tax returns | Included, as supplemental information |
-| Depth | Full report (R.1); "quick" keeps §1, §2, §7, §8 and §12 |
+| Depth | Full report (R.1); "quick" keeps §1, §2, §7, §8 and §13 |
+| The IPS | If the owner keeps one with `investment-policy`, its `ips.json`, for §12 (`build --ips`); otherwise §12 says none was given |
 
 ### Phase 1: Preflight
 
@@ -97,7 +98,7 @@ Keep the **Source Ledger**: the script's command register (T-21) and any command
 ### Phase 3: Build
 
 1. Read Section M. Run `build`.
-2. Read the checks (T-20) first. `build` refuses a schema it does not know (P.4); a warning is disclosed in §12.
+2. Read the checks (T-20) first. `build` refuses a schema it does not know (P.4); a warning is disclosed in §13.
 3. Read the refusals (T-19) and decide which matter to a reader. A chart that disagrees with its table, or whose file changed after collect, fails its check and is not embedded (R.8).
 
 ### Phase 4: Commentary

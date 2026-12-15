@@ -14,6 +14,7 @@ Part of the `portfolio-optimization` skill ([SKILL.md](../SKILL.md)). How an IPS
 - [S.8 Implementation: tax-aware trades](#s8-implementation-tax-aware-trades)
 - [S.9 The permitted derivations, D1 to D4](#s9-the-permitted-derivations-d1-to-d4)
 - [S.10 Reading an answer](#s10-reading-an-answer)
+- [S.11 An IPS written by investment-policy](#s11-an-ips-written-by-investment-policy)
 
 ### S.1 From the IPS to po
 
@@ -159,3 +160,19 @@ Before writing commentary, read each answer for what it says about itself:
 - **Conditioning.** A degenerate covariance (`po` reports its rank and condition number) means more than one allocation reaches the optimum.
 - **Spread.** A resampled weight whose spread is as large as the weight is not determined by the data.
 - **Proposals.** Read the tax by holding period, the lots excluded and why (wash sales, the long-term window, bands), and the classes left outside their bands because λ said the tax was not worth it. D3 must pass (P.9).
+
+### S.11 An IPS written by investment-policy
+
+When the owner's IPS is an `ips.toml` kept by the `investment-policy` skill, the plan names the file its `ips_tool.py derive` writes, `optimization-ips.json` (`optimization-ips/1.x`, from an `ips/1.x` IPS), as `ips_file`, in place of `ips`. `check` then:
+
+| From the IPS | Into the plan | Refused |
+|---|---|---|
+| Each element, from the IPS's own fields | `ips`, its source naming the IPS's version, status, effective date and SHA-256 | A plan that also states `ips` |
+| Its limits (`max_volatility` and `max_cvar` from its `po` limits, `max_weight`, `max_turnover`, `min_cash` and `max_cash`), each with the IPS field it came from | `limits`; the plan adds what the IPS does not state, such as `max_tax` | A plan limit looser than the IPS's. A tighter one is kept and shown as the plan's |
+| The owner's tax per dollar moved and long-term window | Every tax-aware run that does not state them | A run that states a different value, or a different risk aversion or minimum trade |
+| Positions held as they are | `--hold` on every `propose` and `rebalance` run | |
+| The first approved vehicle for each class | `--vehicle` on `rebalance --to policy`, when the run names none | |
+
+**Scope.** By default (`"ips_scope": "book"`) the limits apply to a book of securities, a `.port` or a model `.bmk` of them. To choose the SAA itself on a `.bmk` of the class proxies, as `investment-policy` hands it over, set `"ips_scope": "saa"` and name the derived `constraints-saa.toml`: then only the IPS's portfolio-wide risk limits (`max_volatility`, `max_cvar`) apply, because on proxies each class is one holding and cash is a fund, so a single-security cap, turnover and the cash range would be misread.
+
+What it filled is listed in the report under T-2, and each limit's source is in T-2's last column. The IPS's required return is shown but never set as `min_expected_return`, because it is geometric and `po`'s expected return is arithmetic; `investment-policy` compares the two (its D3). Exclusions and tactical ranges are in the derived `constraints-book.toml`, which the runs name as their `--constraints`. A draft IPS is warned in T-19: its limits are proposals until the owner approves it. `collect` hashes the file with the other inputs, and keeps the plan both as written (`plan-source.json`) and as read (`plan.json`).

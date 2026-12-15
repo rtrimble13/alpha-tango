@@ -4,6 +4,18 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+For `portfolio-optimization` 0.2.0, which reads the IPS through its plan's `ips_file`. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `derive`'s `optimization-ips.json` is now `optimization-ips/1.0`: it names its format, adds the IPS's status and effective date, each IPS element in a sentence or two for the plan's `ips` block, the exclusions, the expected-return source with its file, citation, date and basis, and `saa_limits` and `proxies`, for choosing the SAA on the class proxies (`portfolio-optimization`'s `ips_scope = "saa"`), where only the portfolio-wide risk limits apply. A file from 0.1.0 has no format and is refused by `portfolio-optimization`; derive it again.
+
+### Changed
+
+- Task 3, checking the book against the IPS, is planned for 0.3.0.
+
 ## [0.1.0] - 2026-12-14
 
 Requires portable 0.34.0 or later for the SAA's measurement (`po-frontier-1`, `risky-vol-1`, `risky-var-1`). Checked against portable 0.34.0. The IPS file's schema is `ips/1.0`.

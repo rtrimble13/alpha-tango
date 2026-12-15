@@ -615,3 +615,239 @@ def test_collect_runs_nothing_when_an_input_is_missing(run, tmp_path):
     ]
     assert po.main(args) == 3
     assert not (out / "manifest.json").exists()
+
+
+# --------------------------------------------------------------------------- #
+# ips_file: the plan reads the IPS investment-policy wrote (0.2.0)
+# --------------------------------------------------------------------------- #
+
+IPS_TOOL = REPO / "skills" / "portfolio-management" / "investment-policy" / "scripts" / "ips_tool.py"
+IPS_SAMPLE = FIX / "ips" / "ips-sample.toml"
+
+
+def _derived_sample(tmp_path: Path) -> Path:
+    """The optimization-ips.json investment-policy derives from its sample IPS."""
+    import subprocess
+
+    out = tmp_path / "derived"
+    subprocess.run(
+        [
+            sys.executable,
+            str(IPS_TOOL),
+            "derive",
+            str(IPS_SAMPLE),
+            "--out",
+            str(out),
+            "--through",
+            "2025-12-31",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return out / "optimization-ips.json"
+
+
+def _ips_plan(ips_file: Path, **change) -> dict:
+    plan = _plan(**change)
+    del plan["ips"]
+    plan["limits"] = {"max_tax": "2500"}
+    plan["ips_file"] = str(ips_file)
+    plan["runs"][1]["args"] = {"target": "@target", "tax-aware": True}
+    return plan
+
+
+def test_the_sample_ips_fills_the_plans_elements_limits_and_parameters(tmp_path):
+    ips_file = _derived_sample(tmp_path)
+    plan = _read(tmp_path, _ips_plan(ips_file))
+    assert plan["ips"]["source"].startswith("IPS 1.0.0 (draft), effective 2026-01-01: ips-sample.toml")
+    assert "Required 6.12% a year" in plan["ips"]["return_objective"]
+    assert set(plan["ips"]) == {"source", *po.IPS_KEYS}
+    assert plan["limits"] == {
+        "max_volatility": "0.12", "max_cvar": "0.06", "max_weight": "0.10", "max_turnover": "0.15",
+        "min_cash": "0.00", "max_cash": "0.10", "max_tax": "2500",
+    }  # fmt: skip
+    record = plan["ips_record"]
+    assert record["limit_sources"]["max_volatility"] == "IPS risk.limits[0]"
+    assert record["limit_sources"]["max_tax"] == "plan"
+    assert record["required_return"]["value"] == "0.0612"
+    # The owner's trade-off, holding period and holds go into the tax-aware run.
+    trades = plan["runs"][1]["args"]
+    assert trades["tax-per-dollar-moved"] == "0.03" and trades["long-term-window"] == "30"
+    assert trades["hold"] == ["LGCY"]
+    assert {(f["run"], f["flag"]) for f in record["filled"]} == {
+        ("trades", "tax-per-dollar-moved"), ("trades", "long-term-window"), ("trades", "hold"),
+    }  # fmt: skip
+
+
+def test_a_plan_may_tighten_an_ips_limit_but_never_loosen_it(tmp_path):
+    ips_file = _derived_sample(tmp_path)
+    tight = _ips_plan(ips_file)
+    tight["limits"].update({"max_volatility": "0.10", "min_cash": "0.02"})
+    plan = _read(tmp_path, tight)
+    assert plan["limits"]["max_volatility"] == "0.10"
+    assert plan["ips_record"]["limit_sources"]["max_volatility"].startswith(
+        "plan, tighter than the IPS's 0.12"
+    )
+    loose = _ips_plan(ips_file)
+    loose["limits"]["max_weight"] = "0.25"
+    _refused(tmp_path, loose, "max_weight 0.25 is looser than the IPS's 0.10")
+    floor = _ips_plan(ips_file)
+    floor["limits"]["min_cash"] = "-0.01"
+    _refused(tmp_path, floor, "min_cash -0.01 is looser")
+
+
+def test_a_run_that_contradicts_the_owners_parameters_is_refused(tmp_path):
+    plan = _ips_plan(_derived_sample(tmp_path))
+    plan["runs"][1]["args"]["tax-per-dollar-moved"] = "0.05"
+    _refused(tmp_path, plan, "--tax-per-dollar-moved 0.05 contradicts the IPS's 0.03")
+
+
+def test_rebalancing_to_policy_buys_through_the_ips_vehicles(tmp_path):
+    plan = _ips_plan(_derived_sample(tmp_path))
+    plan["runs"][1] = {
+        "id": "trades",
+        "command": "rebalance",
+        "purpose": "back to policy",
+        "rationale": "a class is outside its corridor",
+        "ips_refs": ["taxes", "max_turnover"],
+        "args": {"to": "policy"},
+    }
+    args = _read(tmp_path, plan)["runs"][1]["args"]
+    assert args["vehicle"] == ["cash=BILF", "us_bonds=BNDF", "us_equity=EQTF"]
+    assert args["tax-per-dollar-moved"] == "0.03"
+
+
+def test_an_ips_file_is_the_ips_and_only_a_file_this_skill_reads(tmp_path):
+    ips_file = _derived_sample(tmp_path)
+    both = _ips_plan(ips_file)
+    both["ips"] = {"source": "the owner"}
+    _refused(tmp_path, both, "not both: the file is the IPS")
+    old = _ips_plan(ips_file)
+    old["plan"] = "portfolio-optimization-plan/1.0"
+    _refused(tmp_path, old, '"ips_file" needs "plan": "portfolio-optimization-plan/1.1"')
+    doc = json.loads(ips_file.read_text(encoding="utf-8"))
+    for fmt, words in (("optimization-ips/2.0", "regenerate it"), (None, "regenerate it")):
+        changed = dict(doc)
+        if fmt:
+            changed["format"] = fmt
+        else:
+            changed.pop("format")
+        ips_file.write_text(json.dumps(changed), encoding="utf-8")
+        _refused(tmp_path, _ips_plan(ips_file), words)
+    ips_file.write_text(json.dumps({**doc, "ips": {**doc["ips"], "schema": "ips/2.0"}}), encoding="utf-8")
+    _refused(tmp_path, _ips_plan(ips_file), "this skill reads ips/1.x")
+    forged = _ips_plan(_derived_sample(tmp_path / "again"))
+    forged["ips_record"] = {}
+    _refused(tmp_path, forged, '"ips_record" is written by the script')
+
+
+def _demo_ips(tmp_path: Path, status: str = "draft") -> Path:
+    """An IPS file for the demo household, with no parameters, so the fixture's runs stand."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    path = tmp_path / "demo-ips.json"
+    doc = {
+        "format": "optimization-ips/1.0",
+        "ips": {
+            "file": "demo-ips.toml",
+            "sha256": "0" * 64,
+            "version": "1.2.0",
+            "schema": "ips/1.0",
+            "status": status,
+            "effective_from": "2025-01-01",
+        },
+        "elements": {"risk_tolerance": "Below average", "taxes": "One taxable account, one IRA"},
+        "required_return": {"value": "0.045", "basis": {"compounding": "geometric"}},
+        "limits": {"max_volatility": "0.06", "max_weight": "0.40", "max_turnover": "0.30"},
+        "limit_sources": {
+            "max_volatility": "risk.limits[0]",
+            "max_weight": "guidelines.max_single_security",
+            "max_turnover": "rebalancing.max_turnover",
+        },
+        "parameters": {},
+        "hold": [],
+        "vehicles": {},
+    }
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+def _resolve_fixture_plan(run: Path, tmp_path: Path, status: str = "draft") -> None:
+    plan = _raw(run, "plan.json")
+    plan["plan"] = po.PLAN_SCHEMA
+    plan.pop("ips")
+    plan.pop("ips_record", None)
+    plan["ips_file"] = str(_demo_ips(tmp_path, status))
+    plan["limits"] = {"max_volatility": "0.05", "max_tax": "1000"}
+    for r in plan["runs"]:
+        r["ips_refs"] = [x for x in r["ips_refs"] if x in ("risk_tolerance", "taxes") or x in po.LIMIT_KEYS]
+        r["ips_refs"] = r["ips_refs"] or ["risk_tolerance"]
+    resolved = _read(tmp_path, plan)
+    (run / "plan.json").write_text(json.dumps(resolved), encoding="utf-8")
+
+
+def test_the_report_says_where_each_limit_came_from(run, tmp_path):
+    _resolve_fixture_plan(run, tmp_path)
+    _, summary, md = _build(run, tmp_path)
+    assert summary["schema"] == "portfolio-optimization-report/1.1"
+    assert summary["ips_file"]["ips"]["version"] == "1.2.0"
+    assert summary["limits"]["max_volatility"] == "0.05"
+    t2 = md[md.index("**T-2") : md.index("**T-3")]
+    assert "| Limit | Measured as | Bound | From |" in t2
+    assert "plan, tighter than the IPS's 0.06 (risk.limits[0])" in t2
+    assert "IPS rebalancing.max_turnover" in t2
+    assert "4.50% a year, is geometric" in t2
+    # The limits D2 checks are the merged ones.
+    target = _view(summary, "target")["result"]["limits"]
+    assert {lim["limit"] for lim in target} >= {"max_volatility", "max_weight", "max_turnover"}
+
+
+def test_a_draft_ips_is_warned_and_a_final_one_passes(run, tmp_path):
+    _resolve_fixture_plan(run, tmp_path)
+    _, summary, _ = _build(run, tmp_path)
+    check = next(c for c in summary["checks"] if c["check"] == "IPS approved")
+    assert check["status"] == "warn" and "proposals until the owner approves it" in check["detail"]
+    _resolve_fixture_plan(run, tmp_path / "final", status="final")
+    _, summary, _ = _build(run, tmp_path / "final")
+    assert next(c for c in summary["checks"] if c["check"] == "IPS approved")["status"] == "pass"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="stand-in executables are POSIX scripts")
+def test_collect_hashes_the_ips_file_and_keeps_the_plan_as_written_and_as_read(run, tmp_path):
+    fake_po, fake_pt = _fake_tools(tmp_path, run)
+    folder = _plan_folder(run, tmp_path)
+    plan = _raw(folder, "plan.json")
+    plan["plan"] = po.PLAN_SCHEMA
+    del plan["ips"]
+    plan["ips_file"] = _demo_ips(folder).name
+    plan["limits"] = {"max_tax": "1000"}
+    for r in plan["runs"]:
+        r["ips_refs"] = ["risk_tolerance"]
+    (folder / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    out = tmp_path / "collected"
+    args = ["collect", "--plan", str(folder / "plan.json"), "--out", str(out), "--po", fake_po]
+    assert po.main([*args, "--pt", fake_pt]) == 0
+    manifest = _raw(out, "manifest.json")
+    entry = next(i for i in manifest["inputs"] if i["key"] == "ips_file")
+    assert entry["sha256_before"] == entry["sha256_after"] == po.sha256(folder / "demo-ips.json")
+    assert (out / "inputs" / "ips_file.json").exists()
+    assert "ips_file" in _raw(out, "plan-source.json") and "ips_record" not in _raw(out, "plan-source.json")
+    assert _raw(out, "plan.json")["ips_record"]["sha256"] == entry["sha256_before"]
+
+
+def test_on_the_class_proxies_only_the_portfolio_wide_risk_limits_apply(tmp_path):
+    ips_file = _derived_sample(tmp_path)
+    plan = _ips_plan(ips_file, book={"bmk": "policy.bmk"})
+    plan["ips_scope"] = "saa"
+    plan["runs"] = plan["runs"][:1]
+    plan["runs"][0]["ips_refs"] = ["risk_tolerance", "max_volatility"]
+    read = _read(tmp_path, plan)
+    assert read["limits"] == {"max_volatility": "0.12", "max_cvar": "0.06", "max_tax": "2500"}
+    assert read["ips_record"]["scope"] == "saa"
+    on_port = _ips_plan(ips_file)
+    on_port["ips_scope"] = "saa"
+    _refused(tmp_path, on_port, "chooses the SAA on a .bmk of the class proxies")
+    stray = _plan(ips_scope="book")
+    _refused(tmp_path, stray, '"ips_scope" applies to an "ips_file"')
+    odd = _ips_plan(ips_file)
+    odd["ips_scope"] = "accounts"
+    _refused(tmp_path, odd, '"ips_scope" must be one of book, saa')

@@ -6,7 +6,7 @@ Part of the portfolio-analytics skill. Two subcommands:
   collect  run pt and pert for the portfolio and each account, all as of one date, and
            save every JSON answer with a manifest of the exact command lines
   build    check those answers against the pinned schemas and write the report's JSON
-           summary (portfolio-performance-report/1.1) and its Markdown tables, with pert's
+           summary (portfolio-performance-report/1.2) and its Markdown tables, with pert's
            charts embedded beside the tables they draw
 
 Every return, value and risk figure is pert's or pt's. This script computes only the
@@ -34,7 +34,10 @@ from pathlib import Path
 from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-REPORT_SCHEMA = "portfolio-performance-report/1.1"
+REPORT_SCHEMA = "portfolio-performance-report/1.2"
+# The IPS the report may be set against (section 12): the canonical ips.json that the
+# investment-policy skill's `ips_tool.py validate --json-out` writes. Any ips/1.x is read.
+IPS_SCHEMA_MAJOR = "ips/1."
 MIN_PORTABLE = (0, 30, 0)
 ENVELOPE_MAJOR = 1
 # The data contract each pert command is read against: same major required, a newer
@@ -1045,6 +1048,324 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# build: against the IPS (section 12)
+# --------------------------------------------------------------------------- #
+
+
+class IpsError(ValueError):
+    pass
+
+
+def read_ips(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise IpsError(f"cannot read the IPS {path}: {exc}") from exc
+    if not str(doc.get("schema", "")).startswith(IPS_SCHEMA_MAJOR):
+        raise IpsError(
+            f"{path.name} is {doc.get('schema')!r}, not ips/1.x: give the ips.json that investment-policy's "
+            "`ips_tool.py validate --json-out` writes"
+        )
+    for key in ("document", "return_objective", "risk", "saa", "benchmark"):
+        if key not in doc:
+            raise IpsError(f"{path.name} has no {key!r}: it is not a whole IPS")
+    return doc
+
+
+def _within(value: Any, bound: Any, *, ceiling: bool = True) -> str:
+    v, b = dec(value), dec(bound)
+    if v is None or b is None:
+        return "Not measured"
+    return "Within" if (v <= b if ceiling else v >= b) else "Breaches"  # D5: a comparison only
+
+
+def _current_benchmark(periods: list[dict]) -> str | None:
+    """The benchmark beside the latest days: the shortest period's label, after its last change."""
+    for row in periods:
+        label = (row.get("benchmark") or {}).get("label")
+        if label:
+            return label.split(" then ")[-1]
+    return None
+
+
+def ips_view(ips: dict, path: Path, portfolio: dict, as_of: str) -> dict:
+    """The portfolio set against its IPS. Every figure is pert's or the IPS's own; the only work
+    here is comparing one with the other (D5). Nothing is linked and nothing is re-derived."""
+    d, ro, bmk = ips["document"], ips["return_objective"], ips["benchmark"]
+    raw = path.read_bytes()
+    view: dict[str, Any] = {
+        "file": path.name,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "source_sha256": ips.get("source", {}).get("sha256") if isinstance(ips.get("source"), dict) else None,
+        "schema": ips["schema"],
+        "version": d.get("version"),
+        "status": d.get("status"),
+        "effective_from": d.get("effective_from"),
+        "next_review": d.get("next_review"),
+    }
+    # The benchmark.
+    current = _current_benchmark(portfolio.get("periods") or [])
+    if current is None:
+        verdict = "Not measured"
+    elif current == DEFAULT_BENCHMARK:
+        verdict = "Differs: no benchmark is assigned"
+    else:
+        verdict = "Same" if current == bmk.get("name") else "Differs"
+    view["benchmark"] = {"ips": bmk.get("name"), "assigned": current, "result": verdict}
+    # Allocation against the SAA, its tactical ranges and corridors.
+    alloc = portfolio.get("allocation") or {}
+    held = {c["asset_class"]: c for c in alloc.get("classes") or []}
+    rows = []
+    for row in ips["saa"]:
+        c = held.get(row["class"])
+        lo, hi = row["range"]
+        weight = (c or {}).get("weight")
+        if c is None:
+            in_range = "Not measured"
+        else:
+            in_range = "Inside" if dec(lo) <= dec(weight) <= dec(hi) else "Outside"
+        stored = (c or {}).get("target")
+        if stored is None:
+            target_status = "Not in the .port's policy"
+        elif dec(stored) == dec(row["target"]):
+            target_status = "The SAA"
+        elif dec(lo) <= dec(stored) <= dec(hi):
+            target_status = "A tilt inside the range"
+        else:
+            target_status = "Outside the range"
+        band = (c or {}).get("band")
+        rows.append(
+            {
+                "class": row["class"],
+                "saa": row["target"],
+                "range": [lo, hi],
+                "corridor": row["corridor"],
+                "stored_target": stored,
+                "stored_band": band,
+                "weight": weight,
+                "weight_in_range": in_range,
+                "target": target_status,
+                "band_is_corridor": None if band is None else dec(band) == dec(row["corridor"]),
+            }
+        )
+    extra = sorted(set(held) - {r["class"] for r in ips["saa"]})
+    view["allocation"] = {
+        "as_of": alloc.get("as_of"),
+        "rows": rows,
+        "classes_not_in_ips": extra,
+        "refusal": portfolio.get("allocation_refusal") if not alloc else None,
+    }
+    # Limits: the ex-post ones pert measures; ex-ante ones belong to po and risky.
+    risk = portfolio.get("risk") or {}
+    latest = next((r for r in reversed(risk.get("rows") or []) if r.get("as_of") == as_of), None)
+    side = (latest or {}).get("portfolio") or {}
+    rel = (latest or {}).get("relative") or {}
+    limits = []
+    for i, lim in enumerate(ips["risk"].get("limits") or []):
+        item: dict[str, Any] = {
+            "index": i,
+            "measure": lim["measure"],
+            "view": lim["view"],
+            "tool": lim["tool"],
+            "bound": lim.get("value") or lim.get("amount"),
+            "action": lim.get("action"),
+            "value": None,
+            "result": None,
+            "reason": None,
+        }
+        if lim["view"] != "ex_post":
+            item["result"] = "Not measured here"
+            item["reason"] = f"ex ante: measured on the book by {lim['tool']}, not by pert"
+        elif latest is None and lim["measure"] in ("volatility", "tracking_error"):
+            item["result"] = "Not measured"
+            item["reason"] = f"pert risk has no 36-month row ending {as_of}"
+        elif lim["measure"] == "volatility":
+            item["value"] = side.get("deviation")
+            ref = (side.get("refusals") or {}).get("deviation")
+            item["result"] = _within(item["value"], item["bound"])
+            item["reason"] = (ref or {}).get("message")
+        elif lim["measure"] == "tracking_error":
+            if latest.get("benchmark_default"):
+                item["result"] = "Not measured"
+                item["reason"] = f"some of the 36 months stood beside {DEFAULT_BENCHMARK}"
+            else:
+                item["value"] = rel.get("tracking_error")
+                item["result"] = _within(item["value"], item["bound"])
+                item["reason"] = ((rel.get("refusals") or {}).get("tracking_error") or {}).get("message")
+        elif lim["measure"] == "max_drawdown":
+            periodicity = risk.get("drawdown_periodicity")
+            if lim.get("frequency") and periodicity and lim["frequency"] != periodicity:
+                item["result"] = "Not measured"
+                item["reason"] = (
+                    f"the IPS states a {lim['frequency']} drawdown; pert measured it {periodicity}"
+                )
+            else:
+                depth = risk.get("since_inception_drawdown")
+                item["value"] = depth
+                magnitude = None if depth is None else str(abs(dec(depth)))
+                item["result"] = _within(magnitude, item["bound"])
+                item["reason"] = None if depth is not None else "pert gives no since-inception drawdown"
+        else:
+            item["result"] = "Not measured"
+            item["reason"] = "pert has no figure for this measure"
+        limits.append(item)
+    view["limits"] = {"basis": risk.get("basis"), "months_to": as_of, "rows": limits}
+    # The return earned, beside the return required: never linked, never a test of the IPS.
+    basis = ro.get("basis") or {}
+    comparable = basis.get("real") is False and basis.get("after_tax") is False
+    fee = HEADLINE_BASIS if basis.get("net_of_fees", True) else "gross_of_fees"
+    earned = []
+    for row in portfolio.get("periods") or []:
+        rv = (row.get("bases") or {}).get(fee)
+        if not rv or not rv.get("annualized"):
+            continue  # under a year, pert does not annualize, and neither is it set beside a rate
+        earned.append(
+            {
+                "period": row["label"],
+                "from": row.get("from"),
+                "to": row.get("to"),
+                "return": rv["value"],
+                "basis": fee,
+                "relation": None
+                if not comparable
+                else ("Above" if dec(rv["value"]) >= dec(ro["required"]) else "Below"),
+            }
+        )
+    view["return"] = {
+        "required": ro.get("required"),
+        "basis": basis,
+        "comparable": comparable,
+        "reason": None
+        if comparable
+        else "the IPS's required return is "
+        + ", ".join(w for w, on in (("real", basis.get("real")), ("after tax", basis.get("after_tax"))) if on)
+        + "; pert's time-weighted returns are nominal and before tax",
+        "rows": earned,
+    }
+    return view
+
+
+def _ips_section(v: dict | None) -> list[str]:
+    L = ["## 12. Against the investment policy statement", ""]
+    if not v:
+        return L + ["Not presented: no IPS was given (`build --ips`).", ""]
+    L += [
+        f"IPS {v['version']} ({v['status']}), effective {v['effective_from']}, next review "
+        f"{v.get('next_review') or NULL}: `{v['file']}`, SHA-256 `{v['sha256']}`"
+        + (f", from the IPS file with SHA-256 `{v['source_sha256']}`." if v.get("source_sha256") else "."),
+        "",
+    ]
+    if v["status"] != "final":
+        L += ["The IPS is a draft: its limits and allocation are proposals until the owner approves it.", ""]
+    b = v["benchmark"]
+    L += [
+        "**T-22 The benchmark the IPS names, and the one assigned**",
+        "",
+        *table(
+            ["IPS benchmark", "Assigned in the .port", "Result"],
+            [[b["ips"] or NULL, b["assigned"] or NULL, b["result"]]],
+            ["l", "l", "l"],
+        ),
+        "",
+    ]
+    a = v["allocation"]
+    L += [
+        "**T-23 Allocation against the SAA, its tactical ranges and corridors, on "
+        f"{a.get('as_of') or NULL}**",
+        "",
+    ]
+    L += table(
+        [
+            "Class",
+            "SAA",
+            "Range",
+            "Corridor ±",
+            "Stored target",
+            "Stored band ±",
+            "Weight",
+            "Weight in range",
+            "Stored target is",
+        ],
+        [
+            [
+                r["class"],
+                fmt_rate(r["saa"]),
+                f"{fmt_rate(r['range'][0])} to {fmt_rate(r['range'][1])}",
+                fmt_rate(r["corridor"]),
+                fmt_rate(r["stored_target"]),
+                fmt_rate(r["stored_band"])
+                + ("" if r["band_is_corridor"] in (None, True) else " (not the corridor)"),
+                fmt_rate(r["weight"]),
+                r["weight_in_range"],
+                r["target"],
+            ]
+            for r in a["rows"]
+        ],
+        ["l", "r", "r", "r", "r", "r", "r", "l", "l"],
+    )
+    if a["classes_not_in_ips"]:
+        L += ["", f"Classes held but not in the IPS: {', '.join(a['classes_not_in_ips'])}."]
+    lim = v["limits"]
+    L += [
+        "",
+        f"**T-24 The IPS's risk limits, on pert's figures to {lim['months_to']} "
+        f"({BASIS_LABEL.get(lim.get('basis') or '', lim.get('basis') or NULL).lower()})**",
+        "",
+        *table(
+            ["Limit", "Measure", "View", "Tool", "IPS bound", "pert", "Result", "Note"],
+            [
+                [
+                    r["index"] + 1,
+                    r["measure"].replace("_", " "),
+                    r["view"].replace("_", " "),
+                    r["tool"],
+                    fmt_rate(r["bound"]),
+                    fmt_rate(r["value"]),
+                    r["result"],
+                    r["reason"] or "",
+                ]
+                for r in lim["rows"]
+            ],
+            ["r", "l", "l", "l", "r", "r", "l", "l"],
+        ),
+        "",
+        "A drawdown is set against the IPS by its depth, since inception. Volatility and tracking error are "
+        "the three-year figures from 36 monthly returns, annualized, as T-6 and T-7 show them.",
+        "",
+    ]
+    ret = v["return"]
+    L += ["**T-25 Returns earned, set beside the IPS's required return**", ""]
+    if not ret["rows"]:
+        L += ["Not presented: no period longer than a year has an annualized return.", ""]
+    else:
+        L += table(
+            ["Period", "From", "To", "Time-weighted return, ann.", "Required return", "Earned is"],
+            [
+                [
+                    r["period"],
+                    r.get("from") or NULL,
+                    r.get("to") or NULL,
+                    fmt_rate(r["return"]),
+                    fmt_rate(ret["required"]),
+                    r["relation"] or "Not compared",
+                ]
+                for r in ret["rows"]
+            ],
+            ["l", "l", "l", "r", "r", "l"],
+        )
+        L += [""]
+        if not ret["comparable"]:
+            L += [f"Not compared: {ret['reason']}.", ""]
+    L += [
+        "The required return is what the IPS's goals need from here on; the returns are what the portfolio "
+        "earned over past windows. They are set side by side for reference only: neither is linked to the "
+        "other, and a past return above or below the requirement is not a test of the IPS.",
+        "",
+    ]
+    return L
+
+
+# --------------------------------------------------------------------------- #
 # build: Markdown
 # --------------------------------------------------------------------------- #
 
@@ -1706,8 +2027,9 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         )
         if sheltered:
             L += [f"Sheltered accounts (no tax is charged inside them): {', '.join(sheltered)}.", ""]
+    L += _ips_section(s.get("ips"))
     L += [
-        "## 12. Data quality, refusals and checks",
+        "## 13. Data quality, refusals and checks",
         "",
         "**T-18 Valuation and data disclosures, since inception**",
         "",
@@ -1769,7 +2091,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         ),
         "",
     ]
-    L += ["## 13. Methodology and disclosures", ""]
+    L += ["## 14. Methodology and disclosures", ""]
     for text in p.get("notes") or []:
         L += [f"- {text}"]
     for tr in p.get("track_records") or []:
@@ -1779,7 +2101,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         ]
     L += [
         "",
-        "## 14. Command register",
+        "## 15. Command register",
         "",
         "**T-21 Every pt and pert command behind this report**",
         "",
@@ -1798,7 +2120,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         ),
         "",
     ]
-    L += ["## 15. Disclaimer", "", f"> {s.get('disclaimer') or NULL}", ""]
+    L += ["## 16. Disclaimer", "", f"> {s.get('disclaimer') or NULL}", ""]
     taxes = {(v.get("after_tax") or {}).get("tax_disclaimer") for v in [p] + accts} - {None}
     for text in sorted(taxes):
         L += [f"> {text}", ""]
@@ -1824,6 +2146,24 @@ def build(args: argparse.Namespace) -> int:
         )
         return 1
     summary = build_summary(manifest, docs, checks)
+    summary["ips"] = None
+    if args.ips:
+        try:
+            ips = read_ips(Path(args.ips))
+        except IpsError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        summary["ips"] = ips_view(ips, Path(args.ips), summary["total_portfolio"], manifest["as_of"])
+        if summary["ips"]["status"] != "final":
+            checks.add(
+                "IPS approved", "warn", f"IPS {summary['ips']['version']} is {summary['ips']['status']}"
+            )
+        if (summary["ips"].get("effective_from") or "") > manifest["as_of"]:
+            checks.add(
+                "IPS in force",
+                "warn",
+                f"the IPS takes effect {summary['ips']['effective_from']}, after the report date",
+            )
     Path(args.json).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if args.markdown:
         where = Path(args.markdown).resolve().parent
@@ -1856,6 +2196,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--in", dest="input", required=True, help="the directory collect wrote")
     b.add_argument("--json", required=True, help="where to write the JSON summary")
     b.add_argument("--markdown", help="where to write the Markdown tables")
+    b.add_argument("--ips", help="an ips.json from investment-policy, to set the portfolio against (§12)")
     b.set_defaults(func=build)
     args = parser.parse_args(argv)
     return args.func(args)

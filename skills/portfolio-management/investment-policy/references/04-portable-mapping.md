@@ -58,16 +58,18 @@ Run each as of the IPS's valuation date on the policy `.bmk`, save the JSON answ
 | `apply.sh` | The owner: three stages, `policy`, `benchmark-build`, `benchmark-assign`. Without `--yes` it prints the commands; with it, it runs them |
 | `constraints-book.toml` | `po` on the `.port`: security cap, exclusions, a group per class at its TAA range, sector caps, turnover, tracking error and CVaR caps |
 | `constraints-saa.toml` | `po` on a class-level proxy `.bmk`, when the SAA is chosen by optimization: each proxy within its range |
-| `optimization-ips.json` | `portfolio-optimization`'s plan: `limits` (S.7 keys), their sources, parameters, holds, vehicles, and the required return with its basis, which is **not** a limit because `po`'s expected return is arithmetic |
+| `optimization-ips.json` | `portfolio-optimization`'s plan `ips_file` (`optimization-ips/1.0`, its S.11): the IPS's version, status and effective date, each element in a sentence or two, `limits` (S.7 keys) and their sources, parameters, holds, exclusions, vehicles, the expected-return source, and the required return with its basis, which is **not** a limit because `po`'s expected return is arithmetic |
 
 Tell the owner to rehearse each stage on a copy: `cp household.port /tmp/rehearsal.port && PORTABLE_PORT=/tmp/rehearsal.port ./apply.sh policy --yes`, then read `pt allocation target show` and `pt benchmark show` on the copy before running on the real file. `--existing-classes` leaves out a `class add` for a class `pt allocation class list` already shows; `--security-type` adds proxies by hand where the source has no security master (a file source).
+
+To choose the SAA by optimization, hand `portfolio-optimization` a plan whose book is a `.bmk` of the class proxies, with `optimization-ips.json` as its `ips_file`, `"ips_scope": "saa"` and `constraints-saa.toml` as each run's `--constraints`. On proxies each class is one holding and cash is a fund, so only the IPS's portfolio-wide risk limits (`saa_limits`) apply; the single-security cap, turnover and the cash range are the book's, and apply once the SAA is implemented.
 
 ### P.6 Who reads the IPS
 
 | Reader | Reads | Pins |
 |---|---|---|
-| `portfolio-optimization` | `optimization-ips.json`, `constraints-book.toml` | `ips/1.x` and the file's SHA-256 |
-| `portfolio-analytics` | `ips.json` (benchmark, ranges, ex-post limits), from its 0.4.0 | The same |
+| `portfolio-optimization` | `optimization-ips.json` as its plan's `ips_file`, from its 0.2.0, and `constraints-book.toml` as its runs' `--constraints` | `optimization-ips/1.x` from `ips/1.x`, and the file's SHA-256 |
+| `portfolio-analytics` | `ips.json` through `build --ips`, from its 0.4.0: the benchmark, the SAA's ranges and corridors, the ex-post limits and the required return, set against `pert`'s figures in its §12 | `ips/1.x`, and the file's SHA-256 |
 | A future `market-risk` skill | `ips.json` limits whose tool is `risky` | The same |
 
 A new major of `ips/` is a change for every reader.
