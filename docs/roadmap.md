@@ -432,7 +432,7 @@ Phase B adds factor-based security risk and factor-implied expected returns afte
 
 ### Proposal: portfolio-management
 
-Proposed in [ADR 0005](adr/0005-portfolio-management-domain.md), with optimization added by [ADR 0006](adr/0006-portfolio-optimization-skill.md). Skills that analyze and optimize a portfolio kept in [portable](https://github.com/rtrimble13/portable). portable computes every figure: `pt` keeps the book of record, `pert` measures performance and `po` optimizes. The skills choose and present those figures to one standard and compute none of them.
+Decided in [ADR 0005](adr/0005-portfolio-management-domain.md), with optimization added by [ADR 0006](adr/0006-portfolio-optimization-skill.md). Skills that analyze and optimize a portfolio kept in [portable](https://github.com/rtrimble13/portable). portable computes every figure: `pt` keeps the book of record, `pert` measures performance and `po` optimizes. The skills choose and present those figures to one standard and compute none of them.
 
 | Task (in `portfolio-analytics`) | Status | Reads |
 |---|---|---|

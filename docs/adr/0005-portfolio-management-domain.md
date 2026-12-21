@@ -1,6 +1,6 @@
 # ADR 0005: A portfolio-management domain, whose skills present portable's figures and compute none of them
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-21, after `portfolio-analytics` shipped on it, 0.1.0 to 0.4.0)
 - Date: 2026-12-12
 - Related: [ADR 0001](0001-record-architecture-decisions.md); [ADR 0002](0002-factor-analysis-domain.md) and [ADR 0004](0004-risk-and-forecasting-domain.md) (the same pattern: a domain that reads another tool's figures and recomputes none); [roadmap.md](../roadmap.md#proposal-portfolio-management); [authoring-skills.md](../authoring-skills.md#financial-skill-conventions) (the house conventions); in rtrimble13/portable: `docs/gips-standard.md` (the performance standard pert implements), ADR 0052 (the one-page summary), ADR 0064 (the standard binds what changes a number)
 
