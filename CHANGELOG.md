@@ -2,6 +2,12 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-21
+
+### Changed
+
+- [ADR 0005](docs/adr/0005-portfolio-management-domain.md) and [ADR 0006](docs/adr/0006-portfolio-optimization-skill.md) accepted by the owner: both were still marked proposed, though `portfolio-analytics` (0.1.0 to 0.4.0) and `portfolio-optimization` (0.1.0, 0.2.0) shipped on them. The ADR index and the roadmap say so.
+
 ## 2026-12-15
 
 ### Changed

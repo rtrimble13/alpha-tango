@@ -1,6 +1,6 @@
 # ADR 0006: A `portfolio-optimization` skill that chooses and runs portable's `po` from the IPS, computes nothing, and checks every answer
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-21, after `portfolio-optimization` shipped on it, 0.1.0 and 0.2.0)
 - Date: 2026-12-13
 - Related: [ADR 0005](0005-portfolio-management-domain.md) (the domain, whose decisions 2 and 7 this amends); [roadmap.md](../roadmap.md#proposal-portfolio-management); [authoring-skills.md](../authoring-skills.md#financial-skill-conventions); in rtrimble13/portable: ADR 0061 (`po` from first principles, and its as-built sections), `docs/gips-standard.md` (PORT-GIPS-J04, theoretical results)
 
