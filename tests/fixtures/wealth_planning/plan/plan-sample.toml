@@ -1,0 +1,202 @@
+# The invented household of docs/sop/financial-plan-sop.md, section 2. Every figure is fictional, and the
+# planning return is a placeholder, not a fafnir figure.
+schema = "plan/1.0"
+
+[document]
+household = "Example household"
+version = "1.0"
+status = "draft"
+as_of = 2026-11-30
+horizon_years = 52
+prepared_on = 2026-12-23
+prepared_by = "Operator"
+sop_version = "0.3"
+ebs_file = "ebs-2026-11-30-base.md"
+
+[rates]
+discount = "0.025"
+discount_source = "20-year TIPS yield, illustrative"
+discount_on = 2026-11-30
+inflation = "0.02"
+inflation_source = "Illustrative"
+advisory_fee = "0.006"
+fund_costs = "0.001"
+tax_drag = "0.004"
+
+[rates.planning]
+model = "placeholder@1"
+run_id = "placeholder"
+origin = 2026-11-30
+horizon = "10y"
+mix = "60% stocks, 40% bonds"
+inflation_assumption = "0.02"
+
+[[rates.planning.classes]]
+class = "us_equity"
+weight = "0.60"
+exp_return_geo = "0.0800"
+
+[[rates.planning.classes]]
+class = "us_aggregate"
+weight = "0.40"
+exp_return_geo = "0.04675"
+
+[dates]
+stop = 2046-12-01
+
+[[balances]]
+name = "Checking and joint account"
+amount = "340000"
+kind = "usable"
+
+[[balances]]
+name = "401(k)"
+amount = "620000"
+kind = "restricted"
+from = 2041-06-01
+
+[[balances]]
+name = "Home"
+amount = "650000"
+kind = "kept"
+
+[[debts]]
+name = "Mortgage"
+balance = "280000"
+nominal_rate = "0.04"
+months = 180
+
+[[debts]]
+name = "Car loan"
+balance = "15000"
+nominal_rate = "0.05"
+months = 36
+
+[[pay]]
+person = "Higher earner"
+monthly = "7500"
+growth = "0.01"
+end = "stop"
+
+[[pay]]
+person = "Lower earner"
+monthly = "5000"
+growth = "0.01"
+end = "stop"
+
+[[benefits]]
+name = "Social Security, both"
+monthly = "4500"
+growth = "0"
+start = 2048-12-01
+social_security = true
+
+[[saving]]
+into = "401(k)"
+monthly = "1250"
+end = "stop"
+
+[[spending]]
+name = "Basic living costs, while working"
+priority = "need"
+monthly = "6500"
+growth = "0"
+end = "stop"
+
+[[spending]]
+name = "Basic living costs, after work"
+priority = "need"
+monthly = "5500"
+growth = "0"
+start = "stop"
+
+[[spending]]
+name = "Fuller lifestyle"
+priority = "want"
+monthly = "2000"
+growth = "0"
+
+[[goals]]
+name = "Tax on retirement accounts"
+words = "Whatever we owe, we owe."
+priority = "need"
+in_ebs = true
+amount = "110000"
+date = 2046-12-01
+
+[[goals]]
+name = "College, first child"
+words = "We would hate for them to start out in debt."
+priority = "want"
+in_ebs = true
+amount = "120000"
+date = 2031-09-01
+
+[[goals]]
+name = "College, second child"
+words = "The same for both."
+priority = "want"
+in_ebs = true
+amount = "120000"
+date = 2034-09-01
+
+[[goals]]
+name = "Stop work five years sooner"
+words = "Sixty would be wonderful."
+priority = "want"
+in_ebs = false
+order = 1
+moves = { stop = 2041-12-01 }
+
+[[goals]]
+name = "A cabin"
+words = "Somewhere by a lake, if there is room for it."
+priority = "wish"
+in_ebs = false
+order = 2
+amount = "250000"
+date = 2036-06-01
+
+[scenarios]
+income_cut = "0.20"
+earlier_years = 5
+spending_rise = "0.10"
+benefit_cut = "0.22"
+benefit_source = "2026 Trustees Report: 78% payable after the trust fund is depleted"
+longer_years = 5
+poor_start_fall = "0.323"
+poor_start_basis = "The worst fall of 60% SPY and 40% AGG, October 2007 to February 2009, in fafnir's prices"
+
+[[loss]]
+person = "Higher earner"
+spending_share = "0.90"
+survivor_benefits = "2800"
+life_cover = "250000"
+
+[[loss]]
+person = "Lower earner"
+spending_share = "0.90"
+survivor_benefits = "2800"
+life_cover = "100000"
+
+[reserve]
+months = 3
+why = "Two steady incomes."
+held = "40000"
+
+[[subjects]]
+name = "protection"
+status = "issue"
+note = "Cover on both incomes is below what keeps the wants."
+
+[[recommendations]]
+what = "Add life cover on the higher earner"
+why = "Without that income the wants, college included, are not paid for."
+cost = "To be quoted"
+drawback = "A premium for something that will probably not happen"
+alternatives = ["Leave things as they are: the needs are still met", "Cover the needs and college only"]
+who = "Higher earner"
+by = 2027-02-28
+benefits_firm = false
+refer_to = "A licensed insurance professional"
+decision = "proposed"

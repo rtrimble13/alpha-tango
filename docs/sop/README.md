@@ -66,7 +66,7 @@ Each fact has one home. A procedure reads it from there and never keeps a second
 |---|---|---|
 | Household income, spending, assets and debts | The client's beans ledger | `beans` |
 | Assumptions behind the EBS | A dated `beans economic` document, one per scenario | `beans economic`, the `beans-economic` skill |
-| Goals and planning decisions | No tool yet; the dated goals list and action list of the [financial plan](financial-plan-sop.md#outputs) | By hand |
+| Goals and planning decisions | `plan.toml`, with the dated goals list and action list of the [financial plan](financial-plan-sop.md#outputs) | `financial-plan` |
 | Investment policy | The client's `ips.toml`; its Markdown and PDF are copies | The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill |
 | Strategic allocation, tactical ranges | The IPS | As above |
 | Target allocation in force today | The allocation policy in the client's `.port` file | `pt allocation` |
@@ -88,7 +88,7 @@ Two consequences:
 | Order | SOP file | Covers | Tools and skills | Tool support | Status |
 |---|---|---|---|---|---|
 | 1 | [`economic-balance-sheet-sop.md`](economic-balance-sheet-sop.md) | Building the client's EBS, testing its assumptions, updating it | beans, `beans-economic` | Partial | Draft |
-| 2 | [`financial-plan-sop.md`](financial-plan-sop.md) | Goals, cash flow, funding, protection, tax and estate topics; the written plan; its periodic update | beans, `ouch` (tax estimates), the EBS | Partial | Draft |
+| 2 | [`financial-plan-sop.md`](financial-plan-sop.md) | Goals, cash flow, funding, protection, tax and estate topics; the written plan; its periodic update | `financial-plan`, `ouch` (tax estimates), the EBS | Partial | Draft |
 | 3 | `investment-policy-statement-sop.md` | Developing, approving, reviewing and amending the IPS | `investment-policy` | Good | Planned |
 | 4 | `asset-allocation-sop.md` | Producing the SAA for an IPS, deciding tactical tilts, monitoring drift, periodic reassessment | `portfolio-optimization`, `investment-policy`, `po`, `risky` | Good | Planned |
 | Later | `portfolio-implementation-sop.md` | Rebalancing, tax-aware trade proposals, approval, execution, trade errors | `portfolio-optimization`, `po` | Partial | Planned |
@@ -130,7 +130,7 @@ Two consequences:
 These limits shape the procedures. Each SOP says what a person does instead.
 
 - **One household at a time.** A beans ledger and a `.port` file each hold one household. Nothing adds up assets, exceptions or trades across clients.
-- **No financial-planning tool.** beans supplies the EBS and cash-flow projections, and `ouch` estimates taxes. Goal funding is worked out in a spreadsheet, and insurance and estate reviews are done by people ([financial plan SOP](financial-plan-sop.md#8-skills-and-tools)). Retirement-spending support is planned as [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), whose build has not started.
+- **Planning stops at the numbers.** The `financial-plan` skill tests goals and sizes insurance cover, and `ouch` estimates this year's tax. People review policies and estate documents, and refer the client to a specialist ([financial plan SOP](financial-plan-sop.md#8-skills-and-tools)). Retirement-spending support is planned as [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), whose build has not started.
 - **No order entry.** `po` proposes trades. People place them with the custodian, then record them in the `.port` file.
 - **Capital market assumptions are supplied, not read by a skill.** The IPS and optimization skills take them from a dated file with a stated source. fafnir has a read for them (`duk forecast cma`), but the skill that would use it is [planned](../roadmap.md#proposal-risk-and-forecasting).
 - **No claim of GIPS compliance.** portable's methods are modelled on the GIPS standards, and it says that no compliance is claimed. Presenting reports to other readers is outside [its scope](https://github.com/rtrimble13/portable/blob/main/docs/adr/0064-the-standard-binds-what-changes-a-number.md), so client reports need the firm's own review.

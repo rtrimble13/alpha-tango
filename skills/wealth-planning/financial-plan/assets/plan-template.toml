@@ -1,0 +1,136 @@
+# A financial plan, schema plan/1.0 (references/03-method.md). Replace every REPLACE and every 0 marked
+# "# set". Amounts are in today's dollars and every rate excludes inflation, except where a key says
+# nominal. Numbers are strings, so 0.025 stays exactly 0.025. Dates are unquoted. Delete tables you do not
+# use, but give a reason for each standard scenario that does not apply. Then run:
+#   python scripts/plan_tool.py validate plan.toml
+schema = "plan/1.0"
+
+[document]
+household = "REPLACE: an invented or coded name if the file leaves the client folder"
+version = "1.0"
+status = "draft"                       # final only after the independent review
+as_of = 2026-11-30                     # set: the economic balance sheet's as-of date
+horizon_years = 50                     # set: the economic balance sheet's live_years
+prepared_on = 2026-12-15               # set
+prepared_by = "REPLACE: initials or role"
+sop_version = "REPLACE"
+ebs_file = "REPLACE: ebs-YYYY-MM-DD-base.md"
+# ebs_confirmed_on = 2026-12-10        # required in a final plan, as are the next three
+# reviewed_by = "REPLACE"
+# reviewed_on = 2026-12-16
+# summary = "REPLACE: the answer in two or three sentences"
+
+[rates]
+discount = "0"                         # set: the economic balance sheet's rate
+discount_source = "REPLACE"
+discount_on = 2026-11-30               # set
+inflation = "0"                        # set: for fixed debt payments
+inflation_source = "REPLACE"
+# advisory_fee = "0"                   # these three are required with a planning return
+# fund_costs = "0"
+# tax_drag = "0"
+# [rates.planning]                     # from `duk forecast cma --horizon 10y`; leave out if none is approved
+# model = "REPLACE: us_cma_v1@1"
+# run_id = "REPLACE"
+# origin = 2026-11-30                  # set: the latest month-end on or before as_of
+# horizon = "10y"
+# mix = "REPLACE: the client's current or proposed mix"
+# inflation_assumption = "0"           # set: the one the rows state
+# [[rates.planning.classes]]           # one for each asset class; the weights sum to 1
+# class = "us_equity"
+# weight = "0"
+# exp_return_geo = "0"                 # set: nominal, compound, as fafnir gives it
+
+[dates]
+stop = 2046-12-01                      # set: when pay stops; other rows can use the name
+
+[[balances]]
+name = "REPLACE: cash and taxable accounts"
+amount = "0"                           # set
+kind = "usable"                        # usable | restricted | kept (an asset the client will not sell)
+
+[[balances]]
+name = "REPLACE: retirement accounts"
+amount = "0"                           # set
+kind = "restricted"
+from = 2041-06-01                      # set: when it can be used without a penalty
+
+[[debts]]
+name = "REPLACE"
+balance = "0"                          # set
+nominal_rate = "0"                     # set: the loan's own rate
+months = 180                           # set: payments left
+
+[[pay]]
+person = "A"
+monthly = "0"                          # set: after tax, with what is saved for retirement
+growth = "0"
+end = "stop"
+
+[[benefits]]
+name = "Social Security"
+monthly = "0"                          # set
+growth = "0"
+start = 2048-12-01                     # set
+social_security = true
+
+[[saving]]
+into = "REPLACE: retirement accounts"  # the restricted balance's name
+monthly = "0"                          # set
+end = "stop"
+
+[[spending]]
+name = "Basic living costs"
+priority = "need"                      # need | want
+monthly = "0"                          # set: without debt payments, tax on pay or saving
+growth = "0"
+
+[[goals]]
+name = "REPLACE"
+words = "REPLACE: the client's own words"
+priority = "want"                      # need | want | wish
+in_ebs = true                          # is it in the economic balance sheet's base case?
+# order = 1                            # required when in_ebs is false and it is a want or a wish
+amount = "0"                           # set; or monthly with start and end; or moves = { stop = 2041-12-01 }
+date = 2031-09-01                      # set
+
+[scenarios]                            # the SOP's sizes; change one only with the SOP
+income_cut = "0.20"
+earlier_years = 5
+spending_rise = "0.10"
+benefit_cut = "0.22"
+benefit_source = "REPLACE: the latest Trustees Report"
+longer_years = 5
+poor_start_fall = "0.30"               # set: the larger of 0.30 and `plan_tool.py fall`
+poor_start_basis = "REPLACE: the financial plan SOP, step B6"
+# [scenarios.not_applicable]
+# income_cut = "REPLACE: nobody is working"
+
+[[loss]]                               # one for each person in [[pay]]
+person = "A"
+spending_share = "0.90"                # set: the survivors' share of spending
+survivor_benefits = "0"                # set: Social Security the survivors would receive, a month
+# life_cover = "0"                     # existing cover; leave out if the policy was not received
+# disability_cover = "0"
+
+[reserve]
+months = 3                             # 3 | 6 | 12, by the SOP's standard
+why = "REPLACE: such as two steady incomes"
+held = "0"                             # set
+
+# [[subjects]]                         # all eight are required in a final plan
+# name = "cash_flow_and_debt"          # protection | tax | retirement | education | workplace_benefits | estate | special_situations
+# status = "no_issue"                  # no_issue | issue | out_of_scope
+# note = "REPLACE"
+
+# [[recommendations]]
+# what = "REPLACE"
+# why = "REPLACE"
+# cost = "REPLACE"
+# drawback = "REPLACE"
+# alternatives = ["Leave things as they are: REPLACE"]
+# who = "REPLACE: one person"
+# by = 2027-02-28
+# protects_need = false
+# benefits_firm = false                # true needs `conflict`
+# decision = "proposed"                # proposed | accepted | changed | declined; then decided_on

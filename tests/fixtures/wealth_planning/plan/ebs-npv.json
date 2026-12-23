@@ -1,0 +1,32 @@
+{
+  "report": "economic_balance_sheet",
+  "as_of": "2026-11-30",
+  "discount_rate_pct": 2.5,
+  "income_growth_pct": 1.0,
+  "inflation_pct": 0.0,
+  "work_months": 240,
+  "live_months": 624,
+  "lookback_months": 12,
+  "monthly_income_basis": "0.00",
+  "monthly_expense_basis": "0.00",
+  "assets": {
+    "Financial Capital": "1610000.00",
+    "Human Capital": "2588581.01",
+    "Pension / Benefits": "656231.47"
+  },
+  "liabilities": {
+    "Financial Liabilities": "295000.00",
+    "Future Consumption": "2804224.96",
+    "Other Obligations": "272213.41"
+  },
+  "financial_capital": "1610000.00",
+  "human_capital": "2588581.01",
+  "other_benefits": "656231.47",
+  "financial_liabilities": "295000.00",
+  "future_consumption": "2804224.96",
+  "other_obligations": "272213.41",
+  "total_economic_assets": "4854812.48",
+  "total_economic_liabilities": "3371438.37",
+  "accounting_net_worth": "1315000.00",
+  "economic_net_worth": "1483374.11"
+}
