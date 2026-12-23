@@ -1,6 +1,6 @@
 # Economic balance sheet SOP
 
-> **Draft: not in force.** The owner approved its policies on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content. The SOPs [assume](README.md#what-the-sops-assume) that the firm is registered with the SEC and that one person is both chief operating officer (COO) and CCO, so that second approval is given on a later day than the first.
+> **Draft: not in force.** The chief operating officer (COO) approved it on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content. The SOPs [assume](README.md#what-the-sops-assume) that the firm is registered with the SEC and that one person is both COO and CCO, so that second approval is given on a later day than the first.
 
 | | |
 |---|---|
@@ -8,7 +8,7 @@
 | **Version** | 0.5 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: the policies on 2026-12-23, as they stood in 0.3; the changes in 0.5 are pending. CCO: pending, on a later day. |
+| **Approved by** | COO: version 0.5, on 2026-12-23. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -527,4 +527,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.2 | 2026-12-23 | Claude, for the owner | Recommended answers to the open decisions: why the TIPS yield and not the portfolio's return (P5); a scenario for lower benefits, and the loss of each earner (P7, B5); one extension after an event (P9); the market's rate shown apart in an update (F4). Issues linked in section 8. |
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner approved the recommendations of 0.2 as written. The open questions are closed. CCO approval remains. |
 | 0.4 | 2026-12-23 | Claude, for the owner | Steps B4 and B6 use what beans#55 added: one stated basis, and sensitivity tests of dated schedules. |
-| 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. |
+| 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. Approved by the COO. |
