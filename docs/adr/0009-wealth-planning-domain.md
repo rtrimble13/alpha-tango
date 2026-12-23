@@ -1,6 +1,6 @@
 # ADR 0009: A `wealth-planning` domain, and a `financial-plan` skill that computes its own projection until beans can
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-23)
 - Date: 2026-12-23
 - Related: [ADR 0008](0008-standard-operating-procedures.md) (SOPs set policy, skills implement it, tools define figures); [ADR 0007](0007-investment-policy-skill.md) (the IPS skill, which takes the hand-over); [ADR 0004](0004-risk-and-forecasting-domain.md) (capital market assumptions); the [financial plan SOP](../sop/financial-plan-sop.md); [alpha-tango#33](https://github.com/rtrimble13/alpha-tango/issues/33); [beans#56](https://github.com/rtrimble13/beans/issues/56)
 

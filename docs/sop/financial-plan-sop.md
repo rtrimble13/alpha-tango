@@ -1,6 +1,6 @@
 # Financial plan SOP
 
-> **Draft: not in force.** The owner agreed its policies on 2026-12-23. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The chief operating officer (COO) approved it on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
@@ -8,7 +8,7 @@
 | **Version** | 0.4 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO: version 0.4, on 2026-12-23. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -584,4 +584,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed how results are reported (P4, P8), the standard for needs (P6), the reserve (P10), no commissions or referral fees (P13), the timing (P2, P17, P18), and building the planning skill before the next SOP. P5 and the poor start in B6 remained open. Section 2 says where markets enter the plan. |
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner decided the last two: the planning return comes from fafnir's assumptions (P5, B3), and the poor start uses 30% or the mix's own worst fall if larger (B6). B7 counts only usable cash, which corrects the example. |
-| 0.4 | 2026-12-23 | Claude, for the owner | The `financial-plan` skill is built, and replaces the spreadsheet (B4, section 8). P6 separates a need that fails a scenario from one that could not be tested. B6 says the planning return applies before and after the fall. D2 passes debt payments on with the needs. |
+| 0.4 | 2026-12-23 | Claude, for the owner | The `financial-plan` skill is built, and replaces the spreadsheet (B4, section 8). P6 separates a need that fails a scenario from one that could not be tested. B6 says the planning return applies before and after the fall. D2 passes debt payments on with the needs. Approved by the COO. |
