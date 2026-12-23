@@ -1,11 +1,11 @@
 # Financial plan SOP
 
-> **Draft: not in force.** This version sets out recommended policies for the owner to decide. The choices still open are listed in the pull request that adds it. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The owner agreed its policies on 2026-12-23, except two that are still open: how the planning return is set (P5), and how large a fall the poor-start scenario uses (step B6). It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -52,6 +52,18 @@ The **base case** is the set of assumptions the client has confirmed. A **standa
 | **Not funded** | Not paid for in the base case, even at the return the plan expects from investments |
 
 Many plans give a probability of success, such as 85%. The number looks precise, but it depends on an assumed pattern of returns that nobody can verify, and it hides what failure would look like. This firm names the conditions instead: which goal fails, in which year, and what would have to happen.
+
+### Where markets come in
+
+The economic balance sheet has no market in it. Its scenarios change the household's own future: pay, spending, benefits and lifespan. The plan adds markets in two places, and keeps three figures apart:
+
+| Figure | What it is | Used for |
+|---|---|---|
+| **Yield on inflation-protected government bonds** | A return that can be locked in today | The economic balance sheet, and the test for Secure |
+| **Planning return** | An estimate of what the client's investments may earn | Telling Conditional from Not funded. Never the test for Secure. |
+| **Market history** | What markets have done | The size of the fall in the poor-start scenario |
+
+A poor start matters because an average return hides its order. A large fall just as pay stops does lasting harm: the household is selling to live on, and what is sold cannot recover.
 
 ### An example
 
@@ -564,3 +576,4 @@ No skill runs this process yet. Checked on 2026-12-23 with beans 1.4.0, ouch 0.1
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed how results are reported (P4, P8), the standard for needs (P6), the reserve (P10), no commissions or referral fees (P13), the timing (P2, P17, P18), and building the planning skill before the next SOP. P5 and the poor start in B6 remain open. Section 2 says where markets enter the plan. |

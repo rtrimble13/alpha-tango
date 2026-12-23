@@ -1,6 +1,6 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-23): **SOP-1 waits for approval, and SOP-2 is drafted.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open. The financial plan SOP is a first draft, version 0.1, with its policies recommended and not yet decided.
+- Status (2026-12-23): **SOP-1 waits for approval, and SOP-2 is drafted.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open. The financial plan SOP is a draft, version 0.2. The owner has agreed its policies except the planning return and the size of the poor-start fall.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
 
