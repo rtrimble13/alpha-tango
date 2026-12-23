@@ -1,20 +1,14 @@
 # Economic balance sheet SOP
 
-> **Draft: not in force.**
->
-> Open before approval, all firm decisions. The text below states the recommended answer to each:
->
-> - TODO(question): Is the 20-year TIPS yield the right basis for the discount rate (P5)?
-> - TODO(question): Are the standard scenarios, and their sizes, the right ones (P7, step B5)?
-> - TODO(question): Are 12 months between updates, and 30 days after an event with a limited extension, the right limits (P9)?
+> **Draft: not in force.** The owner approved its policies on 2026-12-23. It becomes version 1.0, in force, when the CCO approves its policy, records and regulatory content, and confirms whether SEC or state rules apply. If one person is both COO and CCO, that second review is done on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO and CCO: pending |
+| **Approved by** | COO: approved 2026-12-23. CCO: pending. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -526,3 +520,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-23 | Claude, for the owner | Recommended answers to the open decisions: why the TIPS yield and not the portfolio's return (P5); a scenario for lower benefits, and the loss of each earner (P7, B5); one extension after an event (P9); the market's rate shown apart in an update (F4). Issues linked in section 8. |
+| 0.3 | 2026-12-23 | Claude, for the owner | The owner approved the recommendations of 0.2 as written. The open questions are closed. CCO approval remains. |

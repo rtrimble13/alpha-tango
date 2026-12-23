@@ -1,6 +1,6 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is written as a draft, version 0.2, and waits for the owner's decisions and approval. The ten gaps found in beans are filed.
+- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.3. The owner approved its policies, and it waits for the CCO's approval. The ten gaps found in beans are filed, and the two marked P1 are being fixed.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
 
@@ -12,7 +12,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 
 | Milestone | Delivers | Repositories | State |
 |---|---|---|---|
-| SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Merged. The ADR is still proposed. |
+| SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Done. The ADR was accepted on 2026-12-23. |
 | SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In progress |
 | SOP-2 | Financial plan | alpha-tango, beans, others once scoped | Not started |
 | SOP-3 | Investment policy statement | alpha-tango, portable | Not started |
