@@ -1,6 +1,6 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-23): **SOP-1 and SOP-2 wait for the CCO's approval.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open. The financial plan SOP is a draft, version 0.4. The COO approved it on 2026-12-23, and its planning skill is built. It waits for the CCO's approval, on a later day. Its market-fall test waits for fafnir's capital market assumptions.
+- Status (2026-12-23): **SOP-1 and SOP-2 wait for the CCO's approval.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open. The financial plan SOP is a draft, version 0.4. The COO approved it on 2026-12-23, and its planning skill is built. It waits for the CCO's approval, on a later day. Its market-fall test waits for fafnir's capital market assumptions. The investment policy statement SOP is a first draft, version 0.1, and waits for the owner's policy decisions. The owner asked for it to start while the first two wait for the later-day review.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
 
@@ -14,8 +14,8 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 |---|---|---|---|
 | SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Done. The ADR was accepted on 2026-12-23. |
 | SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In progress |
-| SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | Drafted |
-| SOP-3 | Investment policy statement | alpha-tango, portable | Not started |
+| SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | In progress |
+| SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | Drafted |
 | SOP-4 | Asset allocation, strategic and tactical | alpha-tango, portable | Not started |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
@@ -55,6 +55,16 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P2 | [ouch#50](https://github.com/rtrimble13/ouch/issues/50) Tax for a later year | A scenario under today's law |
 
 **Dependencies.** beans#56 and Operation Longevity Planning's LP-3 are the same yearly schedule, and should be built once. The planning return in step B3 comes from fafnir's capital market assumptions, which wait for the forecast history and its approval ([fafnir#371](https://github.com/rtrimble13/fafnir/issues/371)). Until then no plan can call a goal Secure.
+
+## SOP-3: Investment policy statement
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) The acceptable loss, and the candidate mixes side by side | A table made by hand from `po frontier` and `plan_tool.py fall` |
+| P2 | [alpha-tango#37](https://github.com/rtrimble13/alpha-tango/issues/37) The preparer, the reviewer and the SOP version in the IPS file | The review record |
+| P2 | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) Shared figures between the plan and the IPS | Copy by hand, and compare in the review |
+
+**Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Until then an IPS says that its return was not tested.
 
 ## Operator actions
 

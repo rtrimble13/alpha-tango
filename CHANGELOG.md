@@ -11,6 +11,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 - [What the SOPs assume](docs/sop/README.md#what-the-sops-assume): SEC registration, and one person as CEO, COO and CCO, with the controls that stand in for a second person.
 - [Financial plan SOP](docs/sop/financial-plan-sop.md) 0.1, a draft that is not in force: setting goals with the client, testing them year by year against the economic balance sheet, recommending actions and following them up. 0.3 records the owner's decisions on its policies. 0.4 runs on the `financial-plan` skill, and is approved by the COO.
 - [`financial-plan`](skills/wealth-planning/financial-plan/README.md) 0.1.0 and the `wealth-planning` domain, with [ADR 0009](docs/adr/0009-wealth-planning-domain.md), accepted by the owner: the skill the financial plan SOP runs on.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 0.1, a draft that is not in force: setting the required return and risk tolerance, choosing the mix with the client, approval, and checking the portfolio against the policy.
 - [SOP roadmap](docs/sop/roadmap.md): the SOP work as a tracked project, `project:sops`, with one milestone for each SOP.
 - [ADR 0008](docs/adr/0008-standard-operating-procedures.md), accepted by the owner: SOPs set policy, sequence and approvals, skills implement them, and tools define their figures.
 

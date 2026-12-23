@@ -63,6 +63,9 @@ The tools were written for one person managing their own money, so some of their
 | **Ability to take risk** | The client's financial capacity to bear loss: time horizon, funding, income stability, liquidity needs. |
 | **Willingness to take risk** | The client's attitude to loss, from what they say and what they have done. |
 | **Risk tolerance** | The lower of ability and willingness. |
+| **Need to take risk** | The risk the client's goals require: the return that would pay for them. Never a reason to exceed risk tolerance. |
+| **Acceptable loss** | The largest fall, in dollars, the client says they could live through without changing course. |
+| **Worst fall** | The largest drop of a mix from a month-end high, measured on past prices that include 2007 to 2009. History, not a forecast or a floor. |
 | **Risk limit** | A measured ceiling on risk in the IPS, with its measure, horizon, confidence level and the action if it is breached. |
 | **Constraints** | Time horizon, liquidity, taxes, legal and regulatory matters, and unique circumstances. |
 
