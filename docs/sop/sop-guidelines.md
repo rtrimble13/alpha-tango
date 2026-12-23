@@ -159,7 +159,7 @@ A conflict is never settled quietly while the work is being done. It becomes an 
 - the fit: **Aligned**, **Partial** or **Manual**;
 - for anything short of aligned, what the operator does today, and the linked issue that would close the gap.
 
-**When an SOP changes**, its author checks each skill in section 8 in the same pull request. A small fix to a skill here goes in that pull request, with its version bump. Anything larger, or in another repository, becomes an issue.
+**When an SOP changes**, its author checks each skill in section 8 in the same pull request. A small fix to a skill here goes in that pull request, with its version bump. Anything larger, or in another repository, becomes an issue labelled `project:sops`, in the SOP's milestone ([roadmap](roadmap.md)).
 
 **When a skill changes** what it asks, produces or requires, its author checks the SOPs that name it. To find them: `grep -l "<skill-name>" docs/sop/*-sop.md`.
 

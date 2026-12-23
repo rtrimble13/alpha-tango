@@ -131,4 +131,5 @@ These limits shape the procedures. Each SOP says what a person does instead.
 | [SOP guidelines](sop-guidelines.md) | Write, review, approve and maintain an SOP, and keep skills in line with it |
 | [SOP terminology](sop-terminology.md) | Use the same words for the same things, and translate the tools' words |
 | [SOP template](../../templates/sop/sop.md.tmpl) | Start a new SOP |
+| [SOP roadmap](roadmap.md) | See what is being worked on, and what each SOP still waits for |
 | [ADR 0008](../adr/0008-standard-operating-procedures.md) | Read why SOPs live here and how they relate to skills |

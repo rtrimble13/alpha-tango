@@ -2,16 +2,16 @@
 
 > **Draft: not in force.**
 >
-> Open before approval, all firm decisions:
+> Open before approval, all firm decisions. The text below states the recommended answer to each:
 >
 > - TODO(question): Is the 20-year TIPS yield the right basis for the discount rate (P5)?
-> - TODO(question): Are the standard scenarios, and their sizes, the right ones (P7)?
-> - TODO(question): Are 12 months between updates and 30 days after an event the right limits (P9)?
+> - TODO(question): Are the standard scenarios, and their sizes, the right ones (P7, step B5)?
+> - TODO(question): Are 12 months between updates, and 30 days after an event with a limited extension, the right limits (P9)?
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO and CCO: pending |
@@ -65,6 +65,7 @@ Only the first line comes from records. The rest depends on beliefs about the fu
 | Spending is 10% higher | 1,203 |
 | They live five years longer than planned | 1,437 |
 | The discount rate is one point lower, or one point higher | 1,350, or 1,563 |
+| Social Security pays 22% less than scheduled | 1,339 |
 | The higher earner's income is lost now, and spending and benefits fall as a result | −157 |
 
 The last line is the useful one here. This household is comfortable on paper and exposed to the loss of one income, which leads to a question about insurance and not about investments. The firm's report always gives the range and says which assumptions matter most.
@@ -81,7 +82,8 @@ The EBS is the first link in the [chain of advice](README.md#how-the-processes-f
 
 - It does not show that a goal can be met. A positive economic net worth can still leave a shortfall in a given year. The financial plan tests that.
 - It does not weigh the odds of living to each age. It uses a stated planning age, and tests a longer one.
-- It uses one discount rate for everything. In principle uncertain pay deserves a higher rate than a guaranteed pension. The firm reflects that risk by testing lower income, not by changing the rate.
+- It uses one discount rate for everything. In principle uncertain pay deserves a higher rate than a guaranteed pension. The firm reflects that risk by testing lower income instead. For the household above, a 20% cut in pay has about the same effect as adding 2.5 points to the rate on pay alone.
+- A higher discount rate is not a more cautious one. Spending lasts longer than pay, so a higher rate shrinks the commitment more than the resource. For the household above, a rate of 5%, closer to what a portfolio might be hoped to earn, would raise economic net worth by about 140 without the household being any better off.
 - It counts a home at market value, although many clients do not intend to sell. The report shows such assets separately.
 
 ## 3. Policy
@@ -92,11 +94,11 @@ The EBS is the first link in the [chain of advice](README.md#how-the-processes-f
 | P2 | Assets and debts must agree with statements dated within 31 days of the as-of date. Investment accounts the firm manages must agree with the book of record, and the difference must be no more than $1 per account. | Firm policy |
 | P3 | Each assumption must come from the client or a named, dated source. The firm must not fill a gap with a guess. The client must confirm the facts and assumptions in writing before any other advice relies on them. | IA-5248; Standard V(A); firm policy |
 | P4 | Every amount must be in today's dollars, and every rate must exclude inflation. A benefit that does not rise with prices must be shown as shrinking in real terms. | Firm policy |
-| P5 | The discount rate must be the yield on 20-year Treasury inflation-protected securities (TIPS) nearest the as-of date, rounded to the nearest quarter point, with its source and date. The adviser may use another rate with a written reason. | Firm policy |
+| P5 | The discount rate must be the yield on 20-year Treasury inflation-protected securities (TIPS) nearest the as-of date, rounded to the nearest quarter point, with its source and date. The expected return on the client's portfolio must not be used: it would count a reward for investment risk before it is earned. The adviser may use another rate with a written reason. | Firm policy. Spending in the example has an average term of about 20 years, which the 20-year yield matches. |
 | P6 | Nothing may be counted twice. Income is pay from work after tax, without investment income. Spending leaves out retirement saving, tax on pay, and payments on debts already on the balance sheet. Material tax due on retirement accounts or unrealized gains must be shown as an obligation. | Firm policy |
-| P7 | A result must never be given alone. The report must show the range from the [standard scenarios](#b5-prepare-the-scenarios), the assumptions that matter most, and which figures are records and which are estimates. | Standard V(B); firm policy |
+| P7 | A result must never be given alone. The report must show the range from every [standard scenario](#b5-prepare-the-scenarios) that applies, name any not run, and show the assumptions that matter most and which figures are records and which are estimates. | Standard V(B); firm policy |
 | P8 | An expected inheritance must be left out of the base case. It may be shown as a scenario. | Firm policy |
-| P9 | The EBS must be updated at least every 12 months, and within 30 days of the firm learning of an event in [stage E](#e-monitor). A plan or IPS must not rely on one that is older or has an event outstanding. | IA-5248 (updating the client's profile); Standard III(C); the intervals are firm policy |
+| P9 | The EBS must be updated at least every 12 months, and within 30 days of the firm learning of an event in [stage E](#e-monitor). Where the facts are not yet settled, as after a death or a divorce, the CCO may extend the 30 days once, in writing, to no more than 90. A plan or IPS must not rely on an EBS that is older or has an event outstanding, extended or not. | IA-5248 (updating the client's profile); Standard III(C); the intervals are firm policy |
 | P10 | A second person must review every EBS before the client sees it, as the guidelines on [independent review](sop-guidelines.md#independent-review) describe. | Firm policy |
 | P11 | An issued EBS must never be changed. A correction or update is a new one, and its report must explain what moved since the last. | Firm policy; Advisers Act Rule 204-2 |
 
@@ -281,7 +283,8 @@ Build one document for each scenario that applies, changing only what the table 
 | Lower income | Income from work is 20% lower throughout | Anyone is working |
 | Early stop | Work ends five years sooner, or now if fewer than five years remain. Spending and benefits change to match. | Anyone is working |
 | Higher spending | Spending is 10% higher throughout | Always |
-| Loss of an earner | The higher earner's income ends now. Spending and benefits become the survivor's. | Anyone depends on that income |
+| Loss of an earner | One earner's income ends now. Spending and benefits become the survivor's. Run it once for each earner. | Anyone depends on that income |
+| Lower benefits | Social Security pays the share of scheduled benefits that the latest Trustees Report projects once the retirement trust fund is depleted: 78%, from 2032, in the 2026 report | Anyone is counting on Social Security |
 | Longer life | The horizon is five years longer | Always; no separate document |
 | Discount rate | One point lower, and one point higher | Always; no separate document |
 | The client's own question | As asked, such as an inheritance or moving house | On request |
@@ -426,15 +429,18 @@ Repeat stage B, starting from last year's answers. Ask the client to confirm or 
 
 #### F4. Explain the change
 
-Split the change in economic net worth into two parts:
+Split the change in economic net worth into three parts:
 
 1. **Time and balances:** the last base case against the roll-forward.
-2. **New facts and assumptions:** the roll-forward against the new base case.
+2. **The market's rate:** the roll-forward against the same document at the new discount rate.
+3. **The client's facts and assumptions:** that result against the new base case.
+
+The second part moves every year with bond yields and says nothing about the client's own position, so the report shows it apart.
 
 Take the change in debts from the two balance sheets. The skill's comparison leaves it out.
 
 - **Who:** Operator, reviewed by the adviser
-- **With:** `beans-economic` skill, Phase 3, `--compare`
+- **With:** `beans-economic` skill, Phase 3, `--compare`; `beans economic npv --rate` for the second part
 - **Check:** The parts, with the change in debts, add up to the whole.
 - **If not:** X4
 - **Meets:** P11
@@ -457,7 +463,7 @@ Repeat stages C and D.
 | X3 | The client cannot or will not answer | Leave the line out of the base case and say so, or show it as a scenario. Never supply an answer. | Adviser | Interview notes; the report |
 | X4 | The figures do not add up, or cannot be reproduced | Stop. Do not issue the report. Rerun from the filed inputs, and report a suspected tool fault to its repository without client data. | Operator; COO if a tool fault is suspected | Review record |
 | X5 | The client will not confirm the assumptions | Do not use the EBS for the plan or the IPS. Agree what must change. | Adviser; CCO if the client asks for advice without it | Client file |
-| X6 | An update is late | Update now. List any plan, IPS or trade that relied on the old one, and review each. | Adviser; CCO is told | Exception log |
+| X6 | An update is late, and was not extended under P9 | Update now. List any plan, IPS or trade that relied on the old one, and review each. | Adviser; CCO is told | Exception log |
 | X7 | An error is found after issue | Issue a corrected EBS, tell the client what changed, and review what relied on it. | Adviser; CCO is told | Both versions; exception log |
 
 ## 7. Records
@@ -476,7 +482,7 @@ All are kept in the client folder. Until `books-and-records-sop.md` sets the fir
 
 **Measures.** The COO reviews these each quarter:
 
-- EBSs more than 12 months old, or with an event outstanding for more than 30 days. The target is none.
+- EBSs more than 12 months old, or with an event outstanding past its limit under P9. The target is none.
 - The share that pass independent review the first time.
 - Corrections issued to clients. The target is none.
 
@@ -486,15 +492,15 @@ The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/bean
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | Not yet filed |
-| A5 | Skill, Phase 0 | Partial | The preflight takes net worth as of today even when given an earlier as-of date. Use the dated balance sheet. | Not yet filed |
-| B1, B3 | Skill, Phase 1 | Partial | It does not ask whether income is after tax, or warn that the automatic estimate can include investment income and loan interest. Use the questions in B1 and the checks in B3, and enter amounts. | Not yet filed |
-| B2 | Skill, Phase 1 | Partial | It asks for income growth and inflation on the same basis, but not the discount rate. Follow P4. One rate applies to every line, so test lower income instead. | Not yet filed |
-| B4 | Skill, Phase 2 | Aligned | Two earners share one income line. Combine them, and keep each person's schedule in the note. | None needed |
-| B5, B6 | Skill, Phase 3 | Partial | It does not vary dated schedules, so income, spending and retirement date go untested. Build the scenarios as documents. | Not yet filed |
-| B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | Not yet filed |
+| A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | [beans#53](https://github.com/rtrimble13/beans/issues/53) |
+| A5 | Skill, Phase 0 | Partial | The preflight takes net worth as of today even when given an earlier as-of date. Use the dated balance sheet. | [beans#48](https://github.com/rtrimble13/beans/issues/48) |
+| B1, B3 | Skill, Phase 1 | Partial | It does not ask whether income is after tax, or warn that the automatic estimate can include investment income and loan interest. Use the questions in B1 and the checks in B3, and enter amounts. | [beans#47](https://github.com/rtrimble13/beans/issues/47) |
+| B2 | Skill, Phase 1 | Partial | It asks for income growth and inflation on the same basis, but not the discount rate. Follow P4. One rate applies to every line, so test lower income instead. | [beans#46](https://github.com/rtrimble13/beans/issues/46), [beans#54](https://github.com/rtrimble13/beans/issues/54) |
+| B4 | Skill, Phase 2 | Partial | Two earners share one income line. Combine them, and keep each person's schedule in the note. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
+| B5, B6 | Skill, Phase 3 | Partial | It does not vary dated schedules, so income, spending and retirement date go untested. Build the scenarios as documents. | [beans#45](https://github.com/rtrimble13/beans/issues/45), [beans#50](https://github.com/rtrimble13/beans/issues/50) |
+| B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | [beans#52](https://github.com/rtrimble13/beans/issues/52) |
 | D1 | `beans backup` | Aligned | | None needed |
-| F2, F4 | Skill, Phase 3 | Partial | It has no roll-forward, and its comparison leaves out debts. Follow F2 and F4. | Not yet filed |
+| F2, F4 | Skill, Phase 3 | Partial | It has no roll-forward, and its comparison leaves out debts. Follow F2 and F4. | [beans#49](https://github.com/rtrimble13/beans/issues/49), [beans#51](https://github.com/rtrimble13/beans/issues/51) |
 | A1, A2, C1, C2, D2, D3, E1 | None | Manual | People do these. | None needed |
 
 An agent running the skill follows the skill's own rules as well: it never writes to the ledger, never overwrites a client's document, and never invents a fact. The operator makes the entries in A3.
@@ -504,6 +510,7 @@ An agent running the skill follows the skill's own rules as well: it never write
 - **Regulation:**
   - [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B: a reasonable understanding of a retail client's financial situation, updated as circumstances change, and monitoring over the relationship
   - Advisers Act Rule 204-2: books and records
+- **Assumptions:** [2026 OASDI Trustees Report](https://www.ssa.gov/OACT/TR/2026/II_E_conclu.html), conclusion: the retirement trust fund's projected depletion in 2032, and 78% of benefits payable after it
 - **Professional standards:** CFA Institute Standards of Professional Conduct III(C) Suitability, V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention
 - **Concepts:**
   - CFA Program, Level III, risk management for individuals: human capital and the economic (holistic) balance sheet
@@ -518,3 +525,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-23 | Claude, for the owner | Recommended answers to the open decisions: why the TIPS yield and not the portfolio's return (P5); a scenario for lower benefits, and the loss of each earner (P7, B5); one extension after an event (P9); the market's rate shown apart in an update (F4). Issues linked in section 8. |
