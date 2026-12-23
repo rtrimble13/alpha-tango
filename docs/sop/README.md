@@ -75,7 +75,7 @@ Two consequences:
 
 | Order | SOP file | Covers | Tools and skills | Tool support | Status |
 |---|---|---|---|---|---|
-| 1 | `economic-balance-sheet-sop.md` | Building the client's EBS, testing its assumptions, updating it | beans, `beans-economic` | Good | Planned |
+| 1 | [`economic-balance-sheet-sop.md`](economic-balance-sheet-sop.md) | Building the client's EBS, testing its assumptions, updating it | beans, `beans-economic` | Partial | Draft |
 | 2 | `financial-plan-sop.md` | Goals, cash flow, funding, protection, tax and estate topics; the written plan; its periodic update | beans, `ouch` (tax estimates), the EBS | Partial | Planned |
 | 3 | `investment-policy-statement-sop.md` | Developing, approving, reviewing and amending the IPS | `investment-policy` | Good | Planned |
 | 4 | `asset-allocation-sop.md` | Producing the SAA for an IPS, deciding tactical tilts, monitoring drift, periodic reassessment | `portfolio-optimization`, `investment-policy`, `po`, `risky` | Good | Planned |
@@ -109,7 +109,7 @@ Two consequences:
 | Later | `client-privacy-and-incident-response-sop.md` | Protecting client data, use of AI agents with it, responding to a breach | None | Manual | Planned |
 | Later | `business-continuity-sop.md` | Backup, recovery and succession | fafnir's backups, file copies | Partial | Planned |
 
-**Why this order.** The first four follow the chain above, so each SOP can cite the outputs of the one before. The EBS comes first because nothing else in the chain feeds it and its tool and skill already exist.
+**Why this order.** The first four follow the chain above, so each SOP can cite the outputs of the one before. The EBS comes first because the plan and the IPS both draw on it, and its tool and skill already exist.
 
 **Boundary between the IPS and allocation SOPs.** The IPS SOP covers the policy document and the client's approval of it. The allocation SOP covers how the SAA is produced and measured, tactical decisions within the ranges, and drift.
 

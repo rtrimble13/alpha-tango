@@ -1,0 +1,520 @@
+# Economic balance sheet SOP
+
+> **Draft: not in force.**
+>
+> Open before approval, all firm decisions:
+>
+> - TODO(question): Is the 20-year TIPS yield the right basis for the discount rate (P5)?
+> - TODO(question): Are the standard scenarios, and their sizes, the right ones (P7)?
+> - TODO(question): Are 12 months between updates and 30 days after an event the right limits (P9)?
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Version** | 0.1 |
+| **Effective date** | Not yet in force |
+| **Owner** | Adviser |
+| **Approved by** | COO and CCO: pending |
+| **Next review** | Within 12 months of approval |
+| **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
+
+## 1. Summary
+
+An ordinary balance sheet shows what a household owns and owes today. It leaves out what is often the largest asset, the income its members will earn, and the largest commitment, the cost of living for the rest of their lives. The economic balance sheet (EBS) adds both, along with pensions, benefits and other commitments, all stated at their value today.
+
+The firm prepares one for each client before giving planning or portfolio advice. It answers three questions:
+
+- What does the household have and owe, over a lifetime rather than on one day?
+- Which assumptions does that answer depend on most?
+- What would a change cost, such as retiring five years early or losing an income?
+
+**What you provide:** account and loan statements, a picture of your income and spending, benefit statements, and your expectations: when work might stop, what you plan to spend, what you owe or hope to leave to others.
+
+**What you receive:** a short report with the balance sheet, the assumptions behind it, a range of results under different conditions, and a list of anything left out. You confirm the facts and assumptions before the firm relies on them.
+
+It is updated at least once a year, and sooner if your life changes. It is a planning estimate. It is not a statement of net worth for a lender, and not a prediction.
+
+## 2. Concept
+
+### What it measures
+
+> Economic net worth = accounting net worth + human capital + pensions, benefits and expected inheritance − future consumption − bequests and other obligations
+
+**Accounting net worth** comes from records. Everything else is a present value: a future amount converted to what it is worth today, using a discount rate. The terms are defined in the [terminology](sop-terminology.md#the-economic-balance-sheet).
+
+An invented household shows the idea. Two earners, aged 45 and 43, plan to stop work in 20 years, and the plan runs until the younger is 95. Amounts are in thousands of today's dollars, rounded.
+
+| Has | | Owes | |
+|---|---:|---|---:|
+| Cash, investments and home | 1,610 | Mortgage and car loan | 295 |
+| Human capital: future pay after tax | 2,589 | Future consumption | 2,804 |
+| Social Security | 656 | College, and tax due on retirement accounts | 272 |
+| **Total** | **4,855** | **Total** | **3,371** |
+
+Accounting net worth is 1,315. Economic net worth is about 1,483. More than half of what this household has is income not yet earned, which no account statement shows.
+
+### Why a range and not a number
+
+Only the first line comes from records. The rest depends on beliefs about the future, so the same household has many possible answers:
+
+| If this changes | Economic net worth |
+|---|---:|
+| Base case | 1,483 |
+| Income is 20% lower | 966 |
+| Work stops five years early | 946 |
+| Spending is 10% higher | 1,203 |
+| They live five years longer than planned | 1,437 |
+| The discount rate is one point lower, or one point higher | 1,350, or 1,563 |
+| The higher earner's income is lost now, and spending and benefits fall as a result | −157 |
+
+The last line is the useful one here. This household is comfortable on paper and exposed to the loss of one income, which leads to a question about insurance and not about investments. The firm's report always gives the range and says which assumptions matter most.
+
+### Real and nominal amounts
+
+Every amount is in today's dollars, and every rate excludes inflation. Mixing the two is the easiest way to get a wrong answer that looks right. For the household above, putting every rate and amount in future dollars, with 2% inflation, gives about the same result: 1,492. Adding that inflation to spending alone, and to nothing else, gives −49.
+
+### Where it fits
+
+The EBS is the first link in the [chain of advice](README.md#how-the-processes-fit-together). It gives the **financial plan** its starting point: resources, commitments, and the risks worth insuring. It gives the **investment policy statement** evidence about ability to take risk, because a household with stable future income can bear more investment risk than one living on its portfolio.
+
+### What it does not do
+
+- It does not show that a goal can be met. A positive economic net worth can still leave a shortfall in a given year. The financial plan tests that.
+- It does not weigh the odds of living to each age. It uses a stated planning age, and tests a longer one.
+- It uses one discount rate for everything. In principle uncertain pay deserves a higher rate than a guaranteed pension. The firm reflects that risk by testing lower income, not by changing the rate.
+- It counts a home at market value, although many clients do not intend to sell. The report shows such assets separately.
+
+## 3. Policy
+
+| # | Policy | Basis |
+|---|---|---|
+| P1 | The EBS must cover the whole household: every asset, debt, source of income and known commitment. Anything left out must be named in the report, with the reason. | SEC Release IA-5248 (reasonable understanding of the client's situation); CFA Institute Standard III(C) |
+| P2 | Assets and debts must agree with statements dated within 31 days of the as-of date. Investment accounts the firm manages must agree with the book of record, and the difference must be no more than $1 per account. | Firm policy |
+| P3 | Each assumption must come from the client or a named, dated source. The firm must not fill a gap with a guess. The client must confirm the facts and assumptions in writing before any other advice relies on them. | IA-5248; Standard V(A); firm policy |
+| P4 | Every amount must be in today's dollars, and every rate must exclude inflation. A benefit that does not rise with prices must be shown as shrinking in real terms. | Firm policy |
+| P5 | The discount rate must be the yield on 20-year Treasury inflation-protected securities (TIPS) nearest the as-of date, rounded to the nearest quarter point, with its source and date. The adviser may use another rate with a written reason. | Firm policy |
+| P6 | Nothing may be counted twice. Income is pay from work after tax, without investment income. Spending leaves out retirement saving, tax on pay, and payments on debts already on the balance sheet. Material tax due on retirement accounts or unrealized gains must be shown as an obligation. | Firm policy |
+| P7 | A result must never be given alone. The report must show the range from the [standard scenarios](#b5-prepare-the-scenarios), the assumptions that matter most, and which figures are records and which are estimates. | Standard V(B); firm policy |
+| P8 | An expected inheritance must be left out of the base case. It may be shown as a scenario. | Firm policy |
+| P9 | The EBS must be updated at least every 12 months, and within 30 days of the firm learning of an event in [stage E](#e-monitor). A plan or IPS must not rely on one that is older or has an event outstanding. | IA-5248 (updating the client's profile); Standard III(C); the intervals are firm policy |
+| P10 | A second person must review every EBS before the client sees it, as the guidelines on [independent review](sop-guidelines.md#independent-review) describe. | Firm policy |
+| P11 | An issued EBS must never be changed. A correction or update is a new one, and its report must explain what moved since the last. | Firm policy; Advisers Act Rule 204-2 |
+
+## 4. Process at a glance
+
+```mermaid
+flowchart LR
+    A["A. Prepare<br/>facts and books"] --> B["B. Produce<br/>assumptions, base case,<br/>scenarios, report"]
+    B --> C["C. Review and approve<br/>second person,<br/>then the client"]
+    C -->|"corrections"| B
+    C --> D["D. Put into use<br/>file it; feed the plan<br/>and the IPS"]
+    D --> E["E. Monitor<br/>watch for events"]
+    E -->|"12 months, or an event"| F["F. Update<br/>refresh, roll forward,<br/>explain the change"]
+    F --> C
+```
+
+### Roles
+
+| Role | Responsible for |
+|---|---|
+| Client | Providing documents and expectations; confirming the facts and assumptions |
+| Adviser | The interview, the judgments, the report and the client meeting. Accountable for the EBS. |
+| Operator | The books, the files, the calculations and the records. May use an agent. |
+| Reviewer | The independent check |
+
+### Preconditions
+
+- The client has signed an advisory agreement that covers this work.
+- A private client folder exists.
+- beans and the `beans-economic` skill are installed, and the operator has recorded their versions.
+
+### Inputs
+
+| Input | Form and home | Comes from |
+|---|---|---|
+| Account, loan and property statements | Documents in the client folder | Client, custodian, lenders |
+| Investment account values | The client's `.port` file, for accounts the firm manages | Book of record |
+| Income and spending | Pay statements, latest tax return, a budget or the client's own records | Client |
+| Benefits | Pension statements; Social Security Statements | Client |
+| Expectations | Interview notes | Client |
+| Discount rate | A yield with its source and date | FRED series [DFII20](https://fred.stlouisfed.org/series/DFII20) |
+| The previous EBS, for an update | The client folder | This SOP |
+
+### Outputs
+
+Kept in the client folder under `ebs/<as-of date>/`, dates as `YYYY-MM-DD`.
+
+| Output | Form and home | Goes to |
+|---|---|---|
+| EBS report | `ebs-<date>-report.md` | Client; financial plan; IPS |
+| Base-case assumptions | `ebs-<date>-base.md` | Financial plan; the next update |
+| Scenario assumptions | `ebs-<date>-<scenario>.md`, one each | Financial plan |
+| Copy of the books | `ledger-<date>.db` | Records |
+
+### Postconditions
+
+- The client has confirmed the facts and assumptions in writing.
+- The report shows a range, its main drivers, and everything left out.
+- Rerunning the filed assumptions on the filed books gives the reported figures.
+- The next update is on the calendar.
+
+## 5. Procedure
+
+### A. Prepare
+
+#### A1. Set the as-of date
+
+Choose one date for the whole document, normally the latest month-end for which statements are available.
+
+- **Who:** Adviser
+- **Check:** One date is recorded, and every later step uses it.
+- **If not:** Wait for the statements.
+- **Meets:** P2
+
+#### A2. Collect the documents
+
+Ask for a statement for every account, loan and property, pay statements, the latest tax return, benefit statements for each adult, and insurance summaries. For a home or other property, record how its value was estimated.
+
+- **Who:** Operator
+- **With:** A checklist of the items above, each marked received, not applicable or outstanding
+- **Check:** No item is unmarked.
+- **If not:** X1
+- **Meets:** P1, P2
+
+#### A3. Bring the client's books up to date [Critical]
+
+- **New client without household books:** create a ledger, add an account for each asset and debt, and enter the balances in one opening entry dated the as-of date.
+- **Client with a ledger:** post the entries through the as-of date. Where only balances are kept, post the changes against an equity account such as `Equity:Balance Updates`, never against income.
+
+Use the `.port` value for every investment account the firm manages, and the custodian's statement for the rest.
+
+- **Who:** Operator
+- **With:** `beans init`, `beans account add`, `beans tx add`; `pt holdings` for the `.port`
+- **Check:** `beans report balance --date <date>` lists every asset and debt on the checklist.
+- **If not:** Correct the entry. If a statement is missing, X1.
+- **Meets:** P1, P2
+
+#### A4. Agree the books to the statements [Critical]
+
+Compare each balance with its statement, and each managed account with the `.port` file.
+
+- **Who:** Operator
+- **Check:** Statement dates and differences are within P2, and the comparison is filed.
+- **If not:** X2
+- **Meets:** P2
+
+#### A5. Run the preflight
+
+It reports how much history stands behind the books and whether income or spending has been moving. Take the net worth from step A3's balance sheet and not from the preflight, which may include later entries.
+
+- **Who:** Operator
+- **With:** `beans-economic` skill, Phase 0
+- **Check:** No blocker. Each warning is noted for the report.
+- **If not:** Resolve the blocker before going on.
+- **Meets:** P7
+
+### B. Produce
+
+#### B1. Interview the client
+
+Cover all six lines, and record the answers in the client's words. "I don't know" is an answer, and it is written down as one.
+
+| Line | Ask | Record |
+|---|---|---|
+| Income from work | What each person takes home after tax, plus what they save for retirement from pay. How it might change. When each expects to stop. | Each person's amount, dates and growth, then the combined schedule |
+| Spending | What the household spends now, and how that changes when a loan ends, children leave or work stops | Amounts by period, leaving out loan payments, tax on pay and saving |
+| Pensions and benefits | Who receives what, from when, whether it rises with prices, and what a survivor would receive | Amounts in today's dollars, and the statement used |
+| Inheritance | Whether one is expected | For a scenario only |
+| Bequests | Any specific amount they intend to leave | Amount and date, or "none intended" |
+| Other obligations | College, care for a relative, a large repair, tax due on retirement accounts | Amount and date for each |
+
+- **Who:** Adviser
+- **With:** `beans-economic` skill, Phase 1
+- **Check:** Every line has an answer, or a reason for having none.
+- **If not:** X3
+- **Meets:** P1, P3, P8
+
+#### B2. Set the discount rate and the planning age
+
+Take the TIPS yield for the as-of date, or the last business day before it. Agree a planning age with the client for the younger adult: an age they have a real chance of reaching, not an average. The horizon is the number of years from the as-of date to that age.
+
+- **Who:** Adviser
+- **With:** `dismal fred data DFII20`
+- **Check:** The rate, its source and date, and the planning age are in the notes.
+- **If not:** Use the last published yield, and record its date.
+- **Meets:** P4, P5
+
+#### B3. Check for mixed amounts and double counting [Critical]
+
+Before anything is calculated, confirm each point:
+
+- Every amount is in today's dollars, and no rate includes inflation.
+- A pension that does not rise with prices has its starting amount converted to today's dollars, and negative growth equal to assumed inflation, with that assumption recorded.
+- Income contains no interest, dividends or gains. The investments that produce them are already on the balance sheet.
+- Spending contains no mortgage or loan payments, interest included. The debt is already on the balance sheet.
+- Tax on pay is taken off income, and appears nowhere else.
+- Tax due on retirement accounts and unrealized gains is estimated and listed as an obligation, or noted as immaterial with the reason.
+
+Enter amounts from the interview instead of the tool's automatic estimate. That estimate uses every income and expense account in the books, so it can include dividends, interest and loan interest.
+
+- **Who:** Operator, with the adviser
+- **Check:** Each point is initialed in the notes.
+- **If not:** Correct the figure, and return to the client if the correction changes what they said.
+- **Meets:** P4, P6
+
+#### B4. Prepare the base case
+
+Write the answers into the skill's form and build the document. Use dated schedules, so that a retirement date is visible. Give every line a note, including the lines left out.
+
+- **Who:** Operator
+- **With:** `beans-economic` skill, Phase 2
+- **Check:** `ebs-<date>-base.md` is built without error, and a reader can match each entry to the notes.
+- **If not:** Correct the entry the tool names. Never edit the built document by hand.
+- **Meets:** P1, P3
+
+#### B5. Prepare the scenarios
+
+Build one document for each scenario that applies, changing only what the table says.
+
+| Scenario | Change from the base case | Applies |
+|---|---|---|
+| Lower income | Income from work is 20% lower throughout | Anyone is working |
+| Early stop | Work ends five years sooner, or now if fewer than five years remain. Spending and benefits change to match. | Anyone is working |
+| Higher spending | Spending is 10% higher throughout | Always |
+| Loss of an earner | The higher earner's income ends now. Spending and benefits become the survivor's. | Anyone depends on that income |
+| Longer life | The horizon is five years longer | Always; no separate document |
+| Discount rate | One point lower, and one point higher | Always; no separate document |
+| The client's own question | As asked, such as an inheritance or moving house | On request |
+
+- **Who:** Operator
+- **With:** `beans-economic` skill, Phase 2; for the last two standard scenarios, `beans economic npv` with `--live-years` or `--rate`
+- **Check:** Comparing each document with the base case shows only the intended change.
+- **If not:** Rebuild the scenario.
+- **Meets:** P7, P8
+
+#### B6. Calculate
+
+Produce the base-case statement, the result of each scenario, and the skill's sensitivity report. Rank the assumptions by the scenario results. The sensitivity report cannot vary income, spending or a retirement date entered as dated schedules, and lists them as `inert`. That means not tested, not safe.
+
+- **Who:** Operator
+- **With:** `beans economic bs --file`; `beans-economic` skill, Phase 3, with `--compare` for each scenario
+- **Check:** Economic net worth equals accounting net worth plus and minus the other lines, and accounting net worth equals step A3's.
+- **If not:** X4
+- **Meets:** P7
+
+#### B7. Write the report
+
+At most three pages, in this order:
+
+1. The base-case statement, with records and estimates marked, and assets the client does not intend to sell shown separately.
+2. The assumptions: rate, planning age, and each line's amount, dates and source.
+3. The scenario table, with the assumptions that matter most named first.
+4. What was left out, and why.
+5. For an update, what changed since the last one (step F4).
+6. What the results raise for the financial plan and the IPS, as questions and not as recommendations.
+7. The as-of date, the SOP, skill and tool versions, and the statement that this is an estimate and not a prediction.
+
+- **Who:** Adviser, from the operator's draft
+- **With:** `beans-economic` skill, Phase 4
+- **Check:** Every figure matches a filed output.
+- **If not:** Correct the report, never the output.
+- **Meets:** P1, P7
+
+### C. Review and approve
+
+#### C1. Review independently [Critical]
+
+The reviewer agrees three balances to their statements, repeats the checks in step B3, reruns the base case from the filed documents, and asks whether each assumption is reasonable for this client.
+
+- **Who:** Reviewer
+- **Check:** The review is dated, and each finding is resolved or answered in writing.
+- **If not:** Return to the step the finding names.
+- **Meets:** P10
+
+#### C2. Confirm with the client [Critical]
+
+Walk through the assumptions first, then the results. Read out what was left out, and ask whether that is right. Record any change.
+
+- **Who:** Adviser
+- **Check:** The client confirms the facts and assumptions in writing.
+- **If not:** Return to stage B with the corrections, then repeat C1 for what changed. If the client will not confirm, X5.
+- **Meets:** P3
+
+### D. Put into use
+
+#### D1. File the record
+
+Copy the ledger with `beans backup`, and file it with the documents in [section 7](#7-records).
+
+- **Who:** Operator
+- **With:** `beans backup <client folder>/ebs/<date>/ledger-<date>.db`
+- **Check:** The base case run on the filed copy gives the reported economic net worth.
+- **If not:** X4
+- **Meets:** P11
+
+#### D2. Hand over
+
+| To | Hand over |
+|---|---|
+| Financial plan | The report, the base case and the scenarios; the questions raised |
+| Investment policy statement | Income stability and human capital, needs for cash in the next three years, and assets and debts outside the portfolio, as evidence for ability to take risk |
+
+- **Who:** Adviser
+- **Check:** The receiving document names the EBS by its as-of date.
+- **If not:** Correct the reference before that document is approved.
+- **Meets:** P9
+
+#### D3. Schedule the next update
+
+- **Who:** Operator
+- **Check:** The calendar shows a date no more than 12 months after the as-of date.
+- **If not:** Add it now.
+- **Meets:** P9
+
+### E. Monitor
+
+#### E1. Watch for events
+
+At every client contact, ask whether anything has changed. These events call for an update:
+
+- marriage, divorce, birth, adoption or death in the household;
+- a new job, a lost job, retirement, or a change in annual income of 10% or more;
+- a serious change in health or the need for care;
+- buying or selling a home or business, or taking on or repaying a major debt;
+- an inheritance, settlement or other sum over 5% of the household's assets;
+- a new or changed goal that costs more than a year's spending;
+- a change in tax or benefit law that affects an assumption.
+
+A fall in markets is not on the list. It is handled by portfolio monitoring, and reaches the EBS at the next update.
+
+- **Who:** Adviser
+- **Check:** Each contact note records the question and the answer. An event starts stage F, with its date.
+- **If not:** If an event is found late, X6.
+- **Meets:** P9
+
+### F. Update
+
+The **periodic** update repeats everything. An **event** update may keep balances and answers the event did not touch, if they are less than 12 months old and the client confirms them. The report says which were kept.
+
+#### F1. Refresh the facts
+
+Repeat stage A with a new as-of date.
+
+- **Who:** Operator
+- **Check:** Stage A's checks.
+- **If not:** As in stage A.
+- **Meets:** P1, P2
+
+#### F2. Roll the old assumptions forward
+
+Copy the last base case. Change its `as_of` to the new date, and shorten `live_years` by the years elapsed, so that the planning age stays the same. Change nothing else. This shows where the household would stand if nothing but time and its balances had changed.
+
+- **Who:** Operator
+- **With:** A copy named `ebs-<new date>-rollforward.md`, the one document edited by hand
+- **Check:** The new date plus the horizon gives the same planning age as before.
+- **If not:** Correct the horizon.
+- **Meets:** P11
+
+#### F3. Set the new assumptions
+
+Repeat stage B, starting from last year's answers. Ask the client to confirm or change each one.
+
+- **Who:** Adviser and operator
+- **Check:** Stage B's checks.
+- **If not:** As in stage B.
+- **Meets:** P3 to P8
+
+#### F4. Explain the change
+
+Split the change in economic net worth into two parts:
+
+1. **Time and balances:** the last base case against the roll-forward.
+2. **New facts and assumptions:** the roll-forward against the new base case.
+
+Take the change in debts from the two balance sheets. The skill's comparison leaves it out.
+
+- **Who:** Operator, reviewed by the adviser
+- **With:** `beans-economic` skill, Phase 3, `--compare`
+- **Check:** The parts, with the change in debts, add up to the whole.
+- **If not:** X4
+- **Meets:** P11
+
+#### F5. Review, confirm and file
+
+Repeat stages C and D.
+
+- **Who:** As in stages C and D
+- **Check:** The new EBS replaces the old one as the current version. The old one stays on file, unchanged.
+- **If not:** The old one stays current until this is done. If it is over 12 months old, P9 applies.
+- **Meets:** P9, P10, P11
+
+## 6. Exceptions
+
+| # | What happened | Do now | Who decides | Recorded in |
+|---|---|---|---|---|
+| X1 | A document is missing | Use the client's written estimate, marked as an estimate. If the item could exceed 5% of total assets, wait for the document. | Adviser | Checklist; the report's list of estimates |
+| X2 | A balance does not agree | Find the cause. Never post an entry only to make it agree. A difference in a managed account goes to the book-of-record process. | Operator; adviser if unresolved after 5 business days | Balance comparison |
+| X3 | The client cannot or will not answer | Leave the line out of the base case and say so, or show it as a scenario. Never supply an answer. | Adviser | Interview notes; the report |
+| X4 | The figures do not add up, or cannot be reproduced | Stop. Do not issue the report. Rerun from the filed inputs, and report a suspected tool fault to its repository without client data. | Operator; COO if a tool fault is suspected | Review record |
+| X5 | The client will not confirm the assumptions | Do not use the EBS for the plan or the IPS. Agree what must change. | Adviser; CCO if the client asks for advice without it | Client file |
+| X6 | An update is late | Update now. List any plan, IPS or trade that relied on the old one, and review each. | Adviser; CCO is told | Exception log |
+| X7 | An error is found after issue | Issue a corrected EBS, tell the client what changed, and review what relied on it. | Adviser; CCO is told | Both versions; exception log |
+
+## 7. Records
+
+All are kept in the client folder. Until `books-and-records-sop.md` sets the firm's period, none is destroyed.
+
+| Record | Shows | Home | Kept by |
+|---|---|---|---|
+| Statements and document checklist | Where the balances came from | `ebs/<date>/sources/` | Operator |
+| Balance comparison | The books agreed with the statements | `ebs/<date>/` | Operator |
+| Interview notes, with the step B3 checks | What the client said, and who checked it | `ebs/<date>/` | Adviser |
+| Ledger copy; base, scenario and roll-forward documents; tool outputs | The figures can be reproduced | `ebs/<date>/` | Operator |
+| Report as issued | What the client was told | `ebs/<date>/` | Adviser |
+| Review record | A second person checked it | `ebs/<date>/` | Reviewer |
+| Client confirmation | The client agreed to the facts and assumptions | `ebs/<date>/` | Adviser |
+
+**Measures.** The COO reviews these each quarter:
+
+- EBSs more than 12 months old, or with an event outstanding for more than 30 days. The target is none.
+- The share that pass independent review the first time.
+- Corrections issued to clients. The target is none.
+
+## 8. Skills and tools
+
+The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 on 2026-12-23, on the invented household in section 2.
+
+| Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
+|---|---|---|---|---|
+| A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | Not yet filed |
+| A5 | Skill, Phase 0 | Partial | The preflight takes net worth as of today even when given an earlier as-of date. Use the dated balance sheet. | Not yet filed |
+| B1, B3 | Skill, Phase 1 | Partial | It does not ask whether income is after tax, or warn that the automatic estimate can include investment income and loan interest. Use the questions in B1 and the checks in B3, and enter amounts. | Not yet filed |
+| B2 | Skill, Phase 1 | Partial | It asks for income growth and inflation on the same basis, but not the discount rate. Follow P4. One rate applies to every line, so test lower income instead. | Not yet filed |
+| B4 | Skill, Phase 2 | Aligned | Two earners share one income line. Combine them, and keep each person's schedule in the note. | None needed |
+| B5, B6 | Skill, Phase 3 | Partial | It does not vary dated schedules, so income, spending and retirement date go untested. Build the scenarios as documents. | Not yet filed |
+| B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | Not yet filed |
+| D1 | `beans backup` | Aligned | | None needed |
+| F2, F4 | Skill, Phase 3 | Partial | It has no roll-forward, and its comparison leaves out debts. Follow F2 and F4. | Not yet filed |
+| A1, A2, C1, C2, D2, D3, E1 | None | Manual | People do these. | None needed |
+
+An agent running the skill follows the skill's own rules as well: it never writes to the ledger, never overwrites a client's document, and never invents a fact. The operator makes the entries in A3.
+
+## 9. References
+
+- **Regulation:**
+  - [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B: a reasonable understanding of a retail client's financial situation, updated as circumstances change, and monitoring over the relationship
+  - Advisers Act Rule 204-2: books and records
+- **Professional standards:** CFA Institute Standards of Professional Conduct III(C) Suitability, V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention
+- **Concepts:**
+  - CFA Program, Level III, risk management for individuals: human capital and the economic (holistic) balance sheet
+  - Ibbotson, Milevsky, Chen and Zhu (2007), [*Lifetime Financial Advice: Human Capital, Asset Allocation, and Insurance*](https://rpc.cfainstitute.org/research/foundation/2007/lifetime-financial-advice-human-capital-asset-allocation-and-insurance), CFA Institute Research Foundation
+- **Methods in the codebases:**
+  - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"; [worked example](https://github.com/rtrimble13/beans/blob/main/docs/vignettes/06-economic-balance-sheet.md); the skill's [interview](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/interview.md) and [sensitivity](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/sensitivity.md) guides; the [evaluation](https://github.com/rtrimble13/beans/blob/main/docs/economic_skill_evaluation_20260904.md) that records the single-rate limit
+  - fafnir: [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), LP-3 (a yearly schedule from the EBS, in today's dollars) and LP-R5 (nothing counted twice)
+- **Related SOPs:** `financial-plan-sop.md`, `investment-policy-statement-sop.md`, `book-of-record-sop.md` and `books-and-records-sop.md` (all planned)
+
+## 10. Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-23 | Claude, for the owner | First draft |
