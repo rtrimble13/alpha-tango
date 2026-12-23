@@ -4,6 +4,16 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+The IPS file's schema is now `ips/1.1`. A 1.0 file still reads, without the new fields. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `[[risk.questionnaires]]`: each owner's score on the Grable and Lytton risk-tolerance scale, taken on the University of Missouri's site. It informs willingness and sets nothing. Section I.6 gives the bands, the margin of error and the terms of use.
+- `[risk.loss]`: the loss the owner accepts, the loss the core goals can absorb (`financial-plan` 0.2.0, `capacity`) and the SAA's worst past fall, all in dollars, in T-4. Derivation D5.
+- Rules V21 (the questionnaire) and V22 (the three losses).
+
 ## [0.3.0] - 2026-12-15
 
 Task 3, checking the book against the IPS. portable requirements unchanged (0.34.0 or later).

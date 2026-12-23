@@ -51,7 +51,7 @@ def test_the_sample_is_valid(doc):
 
 
 def test_the_published_schema_is_the_scripts_own():
-    published = json.loads((SKILL / "assets" / "ips-1.0.schema.json").read_text(encoding="utf-8"))
+    published = json.loads((SKILL / "assets" / "ips-1.1.schema.json").read_text(encoding="utf-8"))
     assert published == ips.json_schema()
 
 
@@ -184,6 +184,79 @@ def test_v16_an_optimized_saa_cites_its_run(doc):
     doc["allocation"]["method"] = "mean_variance"
     doc["allocation"]["evidence"] = [e for e in doc["allocation"]["evidence"] if e["kind"] != "po_frontier"]
     assert has(problems(doc), "V16")
+
+
+def _losses(doc: dict, **change) -> dict:
+    """The SAA once fell 27% of 1,000,000: 270,000."""
+    doc["schema"] = "ips/1.1"
+    doc["risk"]["loss"] = {
+        "accepted": "300000",
+        "accepted_on": ips.dt.date(2025, 12, 1),
+        "capacity_base": "600000",
+        "capacity_hardest": "280000",
+        "hardest_case": "Early stop",
+        "capacity_source": "plan_tool.py capacity",
+        "worst_fall": "0.27",
+        "fall_period": "2007-10 to 2009-02",
+        "fall_source": "three fictional funds",
+        **change,
+    }
+    return doc
+
+
+def _scored(doc: dict, score: int, taken_on: tuple = (2025, 12, 1)) -> dict:
+    doc["schema"] = "ips/1.1"
+    doc["risk"]["questionnaires"] = [
+        {
+            "person": "Owner A",
+            "instrument": "grable_lytton_13",
+            "score": score,
+            "taken_on": ips.dt.date(*taken_on),
+        }
+    ]
+    return doc
+
+
+@pytest.mark.parametrize(
+    "score, band",
+    [(13, "below_average"), (24, "below_average"), (25, "average"), (30, "average"), (31, "above_average")],
+)
+def test_the_bands_are_half_a_deviation_either_side_of_the_mean(score, band):
+    assert ips.score_band(score) == band
+
+
+def test_v21_a_score_is_on_the_scale_recent_and_explained(doc):
+    assert problems(_scored(doc, 27)) == []
+    for score in (12, 48):
+        assert has(problems(_scored(doc, score)), "V21")
+    assert has(problems(_scored(doc, 27, (2024, 6, 1))), "V21")
+    assert has(problems(_scored(doc, 27, (2026, 1, 1))), "V21")
+    assert any("Owner A" in p for p in problems(_scored(doc, 40)))
+    doc["risk"]["questionnaire_note"] = "Sold in 2020; past behaviour weighs more."
+    assert problems(doc) == []
+
+
+def test_v22_the_three_losses(doc):
+    assert problems(_losses(doc)) == []
+    assert problems(_losses(doc, accepted="270000")) == []  # equal is within
+    assert any("accepted" in p for p in problems(_losses(doc, accepted="269999")))
+    over = problems(_losses(doc, capacity_base="269999", capacity_hardest="0", decision="Goes ahead"))
+    assert any("core goals can absorb" in p for p in over)  # no decision allows this one
+    assert any("Early stop" in p for p in problems(_losses(doc, capacity_hardest="100000")))
+    assert problems(_losses(doc, capacity_hardest="100000", decision="Accepted on 2025-12-10")) == []
+    assert any("more than capacity_base" in p for p in problems(_losses(doc, capacity_hardest="700000")))
+
+
+def test_the_new_risk_fields_need_schema_1_1(doc):
+    assert doc["schema"] == "ips/1.0"  # a file from an earlier version still reads
+    _losses(doc)["schema"] = "ips/1.0"
+    assert has(problems(doc), "V21")
+
+
+def test_t4_shows_the_score_and_the_losses(doc):
+    rows = {r[0]: r for r in ips.risk_rows(_losses(_scored(doc, 27)))}
+    assert rows["Questionnaire: Owner A"][1] == "27 of 47, average"
+    assert rows["Worst past fall of the strategic allocation"][1].startswith(ips.money("270000"))
 
 
 def test_v18_held_and_excluded(doc):

@@ -14,6 +14,7 @@ Part of the `financial-plan` skill ([SKILL.md](../SKILL.md)). What `plan_tool.py
 - [M.8 The reserve](#m8-the-reserve)
 - [M.9 The rules](#m9-the-rules)
 - [M.10 Limits of the method](#m10-limits-of-the-method)
+- [M.11 Capacity for loss](#m11-capacity-for-loss)
 
 ### M.1 Three market figures
 
@@ -122,3 +123,18 @@ The standard is a number of months of living costs and debt payments: 3 with two
 - Tax on retirement withdrawals is the single amount in the balance sheet, not a yearly calculation.
 - Early-withdrawal exceptions are ignored, which is cautious.
 - With several restricted accounts, saving is modelled into the last to open.
+
+### M.11 Capacity for loss
+
+`capacity` finds how much the household could lose today, for good, and still pay for its core goals. The answer is in dollars, for the IPS to set beside the loss the client says they could live with and the worst past fall of the mix.
+
+- **Core goals:** the second level, needs and the wants in the balance sheet. `--level` chooses another. A goal added later, such as stopping sooner, can be given up after a loss, so it is not protected.
+- **Growth:** the discount rate less the advisory fee and fund costs. The loss is not recovered. This is stricter than history, where falls have recovered in time.
+- **Cases:** the base case and every scenario except the poor start, which is a fall itself. Usable and restricted money lose the same share. Each answer is rounded down to the thousand.
+
+| Figure | Meaning |
+|---|---|
+| `base` | The largest loss if everything else goes to plan. A mix that has fallen further than this could cost the client a core goal by itself |
+| `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
+
+`paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.

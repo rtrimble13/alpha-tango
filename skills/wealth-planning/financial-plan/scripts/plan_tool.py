@@ -3,6 +3,7 @@
 
   validate   check a plan file against the rules V1 to V14
   fall       the worst fall of a mix in price history, for the poor start
+  capacity   the largest loss today that still leaves the client's core goals paid for
   project    project every goal level and scenario, and give each goal its result
   reconcile  set the projection beside `beans economic npv --json`
   handover   write the goals and flows the investment-policy skill reads
@@ -33,6 +34,7 @@ except ModuleNotFoundError:  # pragma: no cover
 
 SCHEMA = "plan/1.0"
 OUTPUT_SCHEMA = "plan-results/1.0"
+CAPACITY_SCHEMA = "plan-capacity/1.0"
 EXIT_OK, EXIT_USAGE, EXIT_VALIDATION = 0, 2, 4
 D0, D1 = Decimal(0), Decimal(1)
 CENT = Decimal("0.01")
@@ -932,6 +934,67 @@ def worst_fall(mix: list[tuple[dict[str, Decimal], Decimal]]) -> dict[str, Any]:
     }
 
 
+def capacity(doc: dict[str, Any], level_number: int = 2) -> dict[str, Any]:
+    """The largest loss today that leaves a goal level paid for, in the base case and each scenario.
+
+    The money earns the discount rate after the advisory fee and fund costs, and the loss is never
+    recovered (M.11). Restricted and usable money lose the same share.
+    """
+    found = levels(doc)
+    if not 1 <= level_number <= len(found):
+        raise PlanError(f"--level must be from 1 to {len(found)}")
+    r = doc["rates"]
+    missing = [k for k in ("advisory_fee", "fund_costs") if k not in r]
+    if missing:
+        raise PlanError(
+            f"rates.{missing[0]} is needed: the loss is measured after the firm's fee and fund costs"
+        )
+    rate = dec(r["discount"]) - dec(r["advisory_fee"]) - dec(r["fund_costs"])
+    level = found[level_number - 1]
+    with localcontext() as ctx:
+        ctx.prec = 28
+        ctx.rounding = ROUND_HALF_EVEN
+        cases = {"Base case": Case(doc, level)}
+        for key, name in SCENARIOS.items():
+            if key in doc["scenarios"] and key != "poor_start_fall":
+                value = doc["scenarios"][key]
+                cases[name] = Case(doc, level, **{key: value if key.endswith("_years") else dec(value)})
+        base = cases["Base case"]
+        invested = base.start_usable + sum((a for _, a in base.buckets), D0)
+        losses = {name: _largest_loss(case, rate, invested) for name, case in cases.items()}
+    hardest = min(losses, key=lambda n: losses[n]["amount"])
+    return {
+        "level": level["name"],
+        "invested": invested,
+        "rate": rate,
+        "base": losses["Base case"],
+        "hardest": {"scenario": hardest, **losses[hardest]},
+        "cases": losses,
+    }
+
+
+def _largest_loss(case: Case, rate: Decimal, invested: Decimal) -> dict[str, Any]:
+    """Rounded down to the thousand. Zero, with `paid` false, when the goals fail before any loss."""
+    usable, buckets = case.start_usable, case.buckets
+
+    def paid(loss: Decimal) -> bool:
+        keep = D1 - loss / invested if invested else D1
+        case.start_usable, case.buckets = usable * keep, [(k, a * keep) for k, a in buckets]
+        try:
+            return bool(case.project(rate)["paid"])
+        finally:
+            case.start_usable, case.buckets = usable, buckets
+
+    if not paid(D0):
+        return {"amount": D0, "share": D0, "paid": False}
+    low, high = 0, int(invested // 1000)
+    while low < high:
+        middle = (low + high + 1) // 2
+        low, high = (middle, high) if paid(Decimal(middle * 1000)) else (low, middle - 1)
+    amount = Decimal(low * 1000)
+    return {"amount": amount, "share": amount / invested if invested else D0, "paid": True}
+
+
 # ── reconcile and handover ──────────────────────────────────────────────────────────────────
 
 
@@ -1493,6 +1556,12 @@ def cmd_project(args: argparse.Namespace) -> None:
     )
 
 
+def cmd_capacity(args: argparse.Namespace) -> None:
+    doc, sha = load_valid(args.plan)
+    head = {"schema": CAPACITY_SCHEMA, "plan_sha256": sha, "as_of": str(doc["document"]["as_of"])}
+    print(json.dumps({**head, **to_json(capacity(doc, args.level))}, indent=2))
+
+
 def cmd_reconcile(args: argparse.Namespace) -> None:
     doc, _ = load_valid(args.plan)
     try:
@@ -1535,6 +1604,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = {
         "validate": (cmd_validate, "check the plan file"),
         "fall": (cmd_fall, "the worst fall of a mix in price history"),
+        "capacity": (cmd_capacity, "the largest loss the core goals survive, as JSON"),
         "project": (cmd_project, "project every level and scenario, as JSON"),
         "reconcile": (cmd_reconcile, "set the projection beside the EBS"),
         "handover": (cmd_handover, "write the goals and flows for ips.toml"),
@@ -1547,6 +1617,10 @@ def main(argv: list[str] | None = None) -> int:
             s.add_argument("--mix", action="append", required=True, metavar="PRICES.csv=WEIGHT")
             continue
         s.add_argument("plan", type=Path, help="the plan file, plan.toml")
+        if name == "capacity":
+            s.add_argument(
+                "--level", type=int, default=2, help="the goal level to protect, from 1 (default 2)"
+            )
         if name == "project":
             s.add_argument("--csv", type=Path, help="also write year-end balances here")
         if name == "reconcile":

@@ -36,8 +36,8 @@ Nothing takes effect until you approve it in writing. The firm checks your portf
 
 | Question | Where the answer comes from |
 |---|---|
-| **Ability:** how much loss could your finances absorb? | Time until the money is needed, how well the needs are covered, how steady your income is |
-| **Willingness:** how much loss could you live through without changing course? | What you say, and what you did in past falls |
+| **Ability:** how much loss could your finances absorb? | Your financial plan: the largest loss that still leaves your core goals paid for, and how steady your income is |
+| **Willingness:** how much loss could you live through without changing course? | What you say, what you did in past falls, and a standard questionnaire |
 | **Need:** how much risk do your goals require? | The return that would pay for them |
 
 The lower of ability and willingness is your **risk tolerance**, and it is the ceiling. Need is a different kind of limit. If your goals can be paid for with less risk than you could tolerate, the firm shows you that choice first. Taking more is allowed. It should be a decision, with its reason written down.
@@ -49,6 +49,20 @@ If the goals need more risk than you can tolerate, the IPS does not stretch the 
 People find it hard to say how they feel about "12% volatility". They can say how they would feel about losing 250,000. The firm therefore asks for the largest fall in dollars, and compares it with what each mix would have lost in the worst fall in its price history.
 
 That history includes 2007 to 2009. A future fall could be larger. The comparison tests the mix against something that has happened. It does not promise a floor.
+
+### Three losses, side by side
+
+The firm sets three figures beside each other, all in dollars:
+
+- **The loss you accept:** what you say you could live with.
+- **The loss your goals can absorb:** calculated from your financial plan, as if the money never came back. There are two answers: one if everything else goes to plan, and a smaller one if the hardest setback the plan tests happens too, such as having to stop work early. "Core goals" are your needs and the wants already in your economic balance sheet.
+- **The mix's worst past fall.**
+
+The mix's fall must be no larger than the loss you accept, and no larger than the first of the two answers. If it is larger than the second, the firm explains what that means, and you decide.
+
+### What the questionnaire is for
+
+You answer 13 published questions, the same ones every client answers. The score helps the firm notice a disagreement, for example between a high score and having sold in 2020. It is an input to a conversation. It does not choose your investments, and a high score alone never raises your risk tolerance.
 
 ### An example
 
@@ -63,7 +77,9 @@ This is the invented household from the [financial plan SOP](financial-plan-sop.
 
 The growth figures are invented, and are after costs, tax and inflation. The falls are measured from the month-end prices of three funds.
 
-The first mix is enough. The household chose the second, because the extra growth would help if their pay disappoints, and the IPS records that reason. The financial plan had assumed 60% in stocks, so its market-fall test is run again with the mix they chose.
+The first mix is enough. The household chose the second, because the extra growth would help if their pay disappoints, and the IPS records that reason. Their core goals could absorb a lasting loss of 636 thousand if everything else goes to plan, but only 129 thousand if they also have to stop work five years early. The second mix once fell by 259, which is between the two. The adviser explained that a fall like that, together with an early stop, could cost them a core goal unless prices recovered. They went ahead, and the IPS records that too.
+
+The financial plan had assumed 60% in stocks, so its market-fall test is run again with the mix they chose.
 
 ### Targets, ranges and corridors
 
@@ -110,6 +126,8 @@ The IPS is the third link in the [chain of advice](README.md#how-the-processes-f
 | P20 | An approved IPS must never be edited. A change is a new version that states what changed and why. | Firm policy; Advisers Act Rule 204-2 |
 | P21 | An IPS, its estimates or its comparisons of mixes must not be shown to a prospective client as evidence of results without the CCO's written approval. | Advisers Act Rule 206(4)-1 (hypothetical performance) |
 | P22 † | The firm must accept reasonable restrictions the client sets on their account. At least once a quarter it must ask the client in writing to say if their finances, their objectives or those restrictions have changed, and how to reach the firm. | Investment Company Act Rule 3a-4 (a safe harbor for discretionary programs, not a requirement); firm policy |
+| P23 | Each owner must be asked to take the firm's published risk questionnaire before seeing any mix. It measures willingness only. It must not set a mix, and a high score alone must not raise the risk tolerance. A score that disagrees with the client's words or past behavior must be discussed, and the outcome recorded. An owner may decline. | CFA Institute Research Foundation, on tested questionnaires; firm policy |
+| P24 | The loss the core goals can absorb must be calculated from the plan, after the firm's fee and fund costs, and must not be taken from a questionnaire. The SAA's worst fall must not be larger than that loss with everything else going to plan. If it is larger than that loss in the hardest scenario, the client must decide with the figures in view, and the IPS must record it. | Firm policy |
 
 ## 4. Process at a glance
 
@@ -211,13 +229,13 @@ Take the goals and flows for the goal level the client kept. Calculate the requi
 
 #### B2. Assess ability to take risk
 
-Score time horizon, cover of the needs, income, cash needed in the next three years, and other resources.
+Score time horizon, cover of the needs, income, cash needed in the next three years, and other resources. Then calculate the largest lasting loss the core goals can absorb, with everything else going to plan and in the hardest scenario.
 
 - **Who:** Adviser
-- **With:** The skill's ability rubric; the plan's results and reserve
-- **Check:** Each factor has a score and a fact behind it.
-- **If not:** Return to the plan for the missing fact.
-- **Meets:** P5
+- **With:** The skill's ability rubric; the plan's results and reserve; `plan_tool.py capacity`
+- **Check:** Each factor has a score and a fact behind it. Both losses are in the IPS file, with the plan's date.
+- **If not:** Return to the plan for the missing fact. If the core goals fail before any loss, return to the plan.
+- **Meets:** P5, P24
 
 #### B3. Assess willingness to take risk
 
@@ -230,12 +248,22 @@ Ask before showing any mix or return:
 | Would you rather have a steadier path or a higher expected end? | Their words |
 | What would make you call us and ask to sell? | Their words |
 
+Then ask each owner to take the [Grable and Lytton questionnaire](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/), alone, on the University of Missouri's page. Tell them first that the university keeps the answers anonymously for research, that they should enter nothing that identifies them, and that they may decline. The client sends the firm the score. The firm links to the questions and does not copy them.
+
+| Score, 13 to 47 | Reads as |
+|---|---|
+| 24 or less | Below average |
+| 25 to 30 | Average |
+| 31 or more | Above average |
+
+A score is good to about 5 points either way.
+
 If two people own the money, ask each one. Use the smaller loss unless they agree another figure. Where words and past behavior disagree, behavior weighs more.
 
 - **Who:** Adviser
-- **Check:** The loss is an amount in dollars, in the client's words, with the date. The tolerance is the lower of ability and willingness.
+- **Check:** The loss is an amount in dollars, in the client's words, with the date. Each owner's score is recorded, or that they declined. If a score's band is not the willingness recorded, the notes say what was discussed. The tolerance is the lower of ability and willingness.
 - **If not:** Do not choose for them. Ask again with an example in dollars.
-- **Meets:** P5, P6
+- **Meets:** P5, P6, P23
 
 #### B4. Prepare the candidate mixes
 
@@ -252,9 +280,9 @@ Choose at least three mixes across the range the tolerance allows. For each, fin
 Show the mixes side by side, the worst fall in dollars first. Say which is the least risky that reaches the required return. The client chooses.
 
 - **Who:** Adviser
-- **Check:** The chosen mix's worst fall is no larger than the loss from step B3. If it is riskier than needed, the client's reason is written down.
+- **Check:** The chosen mix's worst fall is no larger than the loss from step B3, or than the first loss from step B2. If it is larger than the second, the client's decision is written down. If it is riskier than needed, the client's reason is written down.
 - **If not:** Choose again, or return to step B3 if the client has reconsidered with the figures in view. Record both answers.
-- **Meets:** P6, P7
+- **Meets:** P6, P7, P24
 
 #### B6. Set limits, ranges and guidelines
 
@@ -437,7 +465,7 @@ The **periodic** review repeats everything after the plan is updated. An **event
 Ask before reading out last year's answers.
 
 - **Who:** Adviser
-- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the acceptable loss has a reason.
+- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the acceptable loss, or of 8 points or more in a questionnaire score, has a reason. A smaller change in score may be chance.
 - **If not:** Ask what changed.
 - **Meets:** P5, P6, P19
 
@@ -478,7 +506,8 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 | Record | Shows | Home | Kept by |
 |---|---|---|---|
-| Risk interview notes | What the client said about loss, in their words, and when | `ips/<version>/` | Adviser |
+| Risk interview notes, with each questionnaire score | What the client said about loss, in their words, and when | `ips/<version>/` | Adviser |
+| Capacity for loss | What the core goals can absorb, and the plan it came from | `ips/<version>/` | Operator |
 | Candidate mixes, with their measurements | The client had a real choice, and what it rested on | `ips/<version>/` | Portfolio manager |
 | `ips.toml`, its rendered copies and evidence | The policy, and that it can be reproduced | `ips/<version>/` | Operator |
 | Repeat of the plan's test with the chosen mix | The plan and the policy agree | `ips/<version>/` | Operator |
@@ -496,13 +525,13 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-Checked on 2026-12-23 with `investment-policy` 0.3.0, `financial-plan` 0.1.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1, B4, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
+Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1, B2, B4, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
 | B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Partial | The figures agree. Goals, inflation and costs are pasted from the plan by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
-| B2, B3 | `investment-policy`, its interview | Partial | It asks for the loss in dollars and has no field for it. Write it in the willingness evidence. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
+| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview; the university's page | Partial | `validate` compares the three losses and the score when they are in the file. It does not yet refuse a final IPS that leaves them out, so the reviewer checks. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
 | B4, B5 | `po frontier`; `plan_tool.py fall` | Partial | No tool puts the mixes side by side. Build a benchmark file for each one, and the table by hand. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
 | B4, B9 | `duk forecast cma` | Manual | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Then make the file `po` reads by hand, after the plan's costs. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16), [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
@@ -522,6 +551,10 @@ Checked on 2026-12-23 with `investment-policy` 0.3.0, `financial-plan` 0.1.0 and
   - Advisers Act Rule 204-2: books and records
   - Investment Company Act [Rule 3a-4](https://www.govinfo.gov/content/pkg/CFR-2025-title17-vol5/xml/CFR-2025-title17-vol5-sec270-3a-4.xml): a safe harbor for discretionary advisory programs. It describes managing each account to the client's situation, reasonable restrictions, yearly contact and a quarterly written notice. Whether the firm needs it is a question for the CCO or counsel.
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c), V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention
+- **Risk questionnaire:**
+  - The [questionnaire](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/), by John Grable and Ruth Lytton, on the University of Missouri's site. Its page presents it for use alone or in consultation with a professional.
+  - Kuzniak, Rabbani, Heo, Ruiz-Menjivar and Grable, [The Grable and Lytton risk-tolerance scale: a 15-year retrospective](https://openjournals.libs.uga.edu/fsr/article/view/3240), Financial Services Review, 2015: 160,279 answers, mean 27.53, standard deviation 5.48, reliability 0.77. The bands in step B3 are the firm's, about half a standard deviation either side of the mean. The article may be copied for non-commercial use only.
+  - CFA Institute Research Foundation, [risk profiling briefs](https://www.cfainstitute.org/-/media/documents/book/rf-publication/2018/risk_compilation_2018.pdf), 2018: use a questionnaire with a reliability of at least 0.70, keep questions about capacity out of it, and treat the score as a starting point. Questionnaires typically explain less than 15% of the differences in risk between portfolios.
 - **Concepts:** CFA Program, Level III: the investment policy statement; ability, willingness and need to take risk; asset allocation and rebalancing; benchmark selection
 - **Decisions and methods in the codebases:**
   - alpha-tango: [ADR 0007](../adr/0007-investment-policy-skill.md), the IPS file and what computes each figure; [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), the required return, limits and corridors; [interview](../../skills/portfolio-management/investment-policy/references/02-interview.md), the ability rubric

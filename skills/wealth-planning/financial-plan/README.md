@@ -50,6 +50,7 @@ You can also run the script yourself:
 cp assets/plan-template.toml plan.toml          # fill it in
 python scripts/plan_tool.py validate plan.toml
 python scripts/plan_tool.py project plan.toml
+python scripts/plan_tool.py capacity plan.toml
 python scripts/plan_tool.py render plan.toml --out plan/
 ```
 
@@ -96,10 +97,10 @@ financial-plan/
 ├── SKILL.md                    Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md         Section I: goals, their order, the eight subjects
-│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V14
+│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V14, capacity for loss
 │   └── 04-report.md            Section R: the plan, language, quality checklist
 ├── scripts/
-│   └── plan_tool.py            validate, fall, project, reconcile, handover, render
+│   └── plan_tool.py            validate, fall, project, capacity, reconcile, handover, render
 ├── assets/
 │   └── plan-template.toml      The blank plan file
 ├── README.md                   This guide (not shipped in release packages)

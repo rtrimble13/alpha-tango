@@ -66,17 +66,33 @@ Score each factor, then take the overall ability as the level most factors suppo
 | Liquidity needs over the next 3 years, as a share of the portfolio | Over 15% | 5% to 15% | Under 5% |
 | Other resources (pension, other assets, insurance) | None | Some | Substantial |
 
+**Capacity for loss, in dollars.** Where there is a `financial-plan` file, run its `plan_tool.py capacity`. It gives the largest permanent loss that leaves the core goals paid for: `base`, if all else goes to plan, and `hardest`, if the hardest scenario also happens. Record both in `[risk.loss]` and cite them in `ability_evidence`. Never ask an owner to estimate this, and never take it from a questionnaire.
+
 The funded ratio is the owner's estimate or a figure they give; the skill does not compute it beyond D1. A high required return against a low ability is itself a finding: the goals may need to change.
 
 ### I.6 Willingness to bear risk
 
 Ask, and record the answers verbatim:
 
-1. "In a bad year, how large a loss in the portfolio could you live with without changing course?" Ask in dollars as well as percent; people answer differently.
+1. "In a bad year, how large a loss in the portfolio could you live with without changing course?" Ask in dollars as well as percent; people answer differently. Record it in `[risk.loss]` as `accepted`.
 2. "What did you do in early 2020, and in 2022?" (and in 2008, for an investor active then). Selling near a low says more than any stated tolerance.
 3. "Would you rather have a steadier path or a higher expected end value?"
 4. "How often do you look at the portfolio, and what do you do when it is down?"
 5. "Have you ever sold an investment because of its losses and regretted it?"
+
+**The questionnaire.** Ask each owner to take the Grable and Lytton risk-tolerance scale, alone and before seeing any mix, on the [University of Missouri's page](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/). It has 13 questions and is free. Record the score in `[[risk.questionnaires]]`.
+
+| Score | Band |
+|---|---|
+| 13 to 24 | Below average |
+| 25 to 30 | Average |
+| 31 to 47 | Above average |
+
+The bands are this skill's: about half a standard deviation (5.48) either side of the mean (27.53) of 160,279 people ([Kuzniak and others, 2015](https://openjournals.libs.uga.edu/fsr/article/view/3240)). Reliability is 0.77, so a score is good to about 5 points either way, and a change of less than 8 points between two years may be chance.
+
+- **It is one input.** It measures willingness only. It never sets a mix, and a high score never raises the tolerance by itself.
+- **A score that disagrees** with the answers above, or with the other owner's, is a question to discuss. Record the outcome in `questionnaire_note` (V21).
+- **Link to it; never copy it.** The article that prints the questions allows non-commercial use only. Tell the owner that the university keeps the answers anonymously for research, and that they may decline. If they do, use questions 1 to 5.
 
 Score willingness below average, average or above average from the answers taken together, citing them. Where stated tolerance and past behaviour disagree, behaviour weighs more.
 

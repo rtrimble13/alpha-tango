@@ -355,6 +355,45 @@ def test_render_writes_the_plan_and_its_worksheet(tmp_path):
     assert len(list(csv.reader(io.StringIO(sheet)))) > 4 * 7 * 52
 
 
+# ── capacity for loss, M.11 ─────────────────────────────────────────────────────────────────
+
+
+def test_capacity_by_hand():
+    """10,000 a month out and 5,000 in for a year needs 60,000; 100,000 can lose 40,000."""
+    small = flat("5000", "10000", [{"name": "Cash", "kind": "usable", "amount": "100000"}])
+    small["rates"] |= {"discount": "0", "advisory_fee": "0", "fund_costs": "0"}
+    small["scenarios"] = {"spending_rise": "0.10"}
+    got = plan.capacity(small, 1)
+    assert got["base"]["amount"] == 40000
+    assert got["hardest"] == {"scenario": "Higher spending", **got["cases"]["Higher spending"]}
+    assert got["hardest"]["amount"] == 28000  # 12,000 more spent
+    small["balances"][0]["amount"] = "50000"
+    assert plan.capacity(small, 1)["base"] == {"amount": 0, "share": 0, "paid": False}
+
+
+def test_capacity_is_the_edge_of_the_projection(doc):
+    got = plan.capacity(doc)
+    assert got["rate"] == Decimal("0.018")  # after the fee and fund costs
+    assert (got["base"]["amount"], got["hardest"]["amount"]) == (636000, 129000)
+    assert got["hardest"]["scenario"] == "Early stop"
+    assert "Poor start" not in got["cases"]
+    for extra, paid in ((0, True), (1000, False)):
+        keep = 1 - (got["base"]["amount"] + extra) / got["invested"]
+        cut = copy.deepcopy(doc)
+        for b in cut["balances"]:
+            if b["kind"] != "kept":
+                b["amount"] = str(Decimal(b["amount"]) * keep)
+        assert plan.Case(cut, plan.levels(cut)[1]).project(got["rate"])["paid"] is paid
+
+
+def test_capacity_refuses_a_missing_fee_or_level(doc):
+    with pytest.raises(plan.PlanError, match="level"):
+        plan.capacity(doc, 9)
+    del doc["rates"]["advisory_fee"]
+    with pytest.raises(plan.PlanError, match="advisory_fee"):
+        plan.capacity(doc)
+
+
 def test_the_commands_answer_and_refuse(tmp_path, capsys):
     assert plan.main(["validate", str(SAMPLE)]) == 0
     assert plan.main(["reconcile", str(SAMPLE), "--npv", str(FIX / "ebs-npv.json")]) == 0
@@ -363,6 +402,8 @@ def test_the_commands_answer_and_refuse(tmp_path, capsys):
     assert plan.main(["project", str(SAMPLE)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["schema"] == "plan-results/1.0"
+    assert plan.main(["capacity", str(SAMPLE)]) == 0
+    assert json.loads(capsys.readouterr().out)["schema"] == "plan-capacity/1.0"
     bad = tmp_path / "bad.toml"
     bad.write_text(SAMPLE.read_text(encoding="utf-8").replace('"0.025"', '"0.075"'), encoding="utf-8")
     assert plan.main(["validate", str(bad)]) == plan.EXIT_VALIDATION

@@ -4,6 +4,12 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- `plan_tool.py capacity` (`plan-capacity/1.0`): the largest permanent loss, in dollars, that still leaves the core goals paid for, in the base case and in each scenario, after the advisory fee and fund costs. Section M.11. The plan file is unchanged.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

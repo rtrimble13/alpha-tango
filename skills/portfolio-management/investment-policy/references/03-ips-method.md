@@ -12,12 +12,12 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.6 Constraints and guidelines](#m6-constraints-and-guidelines)
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
-- [M.9 The rules V1 to V20](#m9-the-rules-v1-to-v20)
-- [M.10 The derivations D1 to D4](#m10-the-derivations-d1-to-d4)
+- [M.9 The rules V1 to V22](#m9-the-rules-v1-to-v22)
+- [M.10 The derivations D1 to D5](#m10-the-derivations-d1-to-d5)
 
 ### M.1 The IPS's parts
 
-The CFA Program's IPS, as `ips/1.0` holds it: scope and governance (`[document]`), the investor (`[investor]`, `[[goals]]`), the objectives (`[return_objective]`, `[risk]`), the constraints (`[constraints]`), the guidelines (`[guidelines]`), the strategic allocation (`[[saa]]`, `[allocation]`), the benchmark (`[benchmark]`), rebalancing (`[rebalancing]`), monitoring (`[monitoring]`), and the owner's preferences for the optimizer (`[implementation]`, optional). `[provenance]` records who decided each section, and when.
+The CFA Program's IPS, as `ips/1.1` holds it: scope and governance (`[document]`), the investor (`[investor]`, `[[goals]]`), the objectives (`[return_objective]`, `[risk]`), the constraints (`[constraints]`), the guidelines (`[guidelines]`), the strategic allocation (`[[saa]]`, `[allocation]`), the benchmark (`[benchmark]`), rebalancing (`[rebalancing]`), monitoring (`[monitoring]`), and the owner's preferences for the optimizer (`[implementation]`, optional). `[provenance]` records who decided each section, and when.
 
 ### M.2 The return objective
 
@@ -45,6 +45,13 @@ The goals method solves by bisection on [−50%, 100%] to 1e-12 and refuses when
 - **Ability** (capacity) from the rubric in I.5; **willingness** from the answers in I.6.
 - **The lower governs.** Where willingness exceeds ability, the IPS follows ability, and the owner is told why. Where ability exceeds willingness, the IPS follows willingness, and the gap is recorded for review: education may narrow it, but the IPS never assumes it will (V7).
 - Overall tolerance is one of below average, average, above average, and is then **quantified** as limits (M.5). A word alone sets no limit.
+- **Three losses in dollars** (`[risk.loss]`): what the owner accepts (I.6), what the core goals can absorb (I.5), and the SAA's worst past fall, from `financial-plan`'s `plan_tool.py fall` on the SAA's funds and weights. V22 compares them. The fall is history, not a forecast or a floor.
+
+| The worst past fall is | Then |
+|---|---|
+| More than the owner accepts, or more than the core goals can absorb (`capacity_base`) | Refused. Choose a mix with less risk, or change the goals |
+| Between `capacity_hardest` and `capacity_base` | Allowed once the owner has discussed it. `decision` records what they chose |
+| No more than `capacity_hardest` | Allowed |
 
 ### M.5 Risk limits and their conventions
 
@@ -97,7 +104,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 - **Rebalancing method**: calendar, corridor, or a calendar review with corridor triggers (the usual proposal: quarterly review). Rebalance back to target, to the corridor's edge, or halfway: to the edge costs least, to target removes the drift; halfway is a common middle. Use contributions and withdrawals first, and rebalance tax-aware.
 - **Policy benchmark**: the SAA's proxies at its weights, total return (V11), rebalanced as stated. Check the SAMURAI criteria: specified in advance, appropriate, measurable, unambiguous, reflective of current investment opinions, accountable, investable. A criterion not met is disclosed.
 
-### M.9 The rules V1 to V20
+### M.9 The rules V1 to V22
 
 `validate` refuses a file that breaks any of these, naming the rule and the element. The structure is checked first: every required key, every value's type, and **no unknown key** (a misspelt key would drop a limit without a word).
 
@@ -123,8 +130,10 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V18 | No position is both held and excluded |
 | V19 | Known withdrawals and contributions fall on or after the effective date |
 | V20 | Supplied expected returns name their file |
+| V21 | A questionnaire score is on the scale, taken in the year before `prepared_on`, and explained when its band is not the willingness recorded |
+| V22 | The SAA's worst past fall (D5) is no larger than the loss accepted or `capacity_base`; if it is larger than `capacity_hardest`, `decision` records what the owner chose |
 
-### M.10 The derivations D1 to D4
+### M.10 The derivations D1 to D5
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -134,3 +143,4 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D2 | Each limit compared with the SAA's figure from the cited run, when the run measures it in the limit's convention; otherwise "not measured" | T-12 |
 | D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |
 | D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |
+| D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |

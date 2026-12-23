@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Validate, compute, render and translate an investment policy statement kept as `ips.toml`.
 
-Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.0`; every other
+Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.1`; every other
 output is generated from it. Subcommands:
 
-  validate         check the file's structure and the cross-field rules V1 to V20 (Section M.9),
+  validate         check the file's structure and the cross-field rules V1 to V22 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
   render           write ips.md and ips.html, and ips.pdf where a PDF engine is found
@@ -14,7 +14,7 @@ output is generated from it. Subcommands:
   collect          run portable's read-only commands on the .port as of one date, for check
   check            set the .port and the book against the IPS: its policy, allocation, benchmark,
                    accounts, guidelines and risk limits (Task 3)
-  schema           print the JSON Schema of ips/1.0 (assets/ips-1.0.schema.json is this output)
+  schema           print the JSON Schema of ips/1.1 (assets/ips-1.1.schema.json is this output)
 
 The script computes one figure, the required return (D1). The SAA's expected return and risk are
 read from the po and risky answers the IPS cites, each checked against its SHA-256; the rest is
@@ -52,7 +52,8 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     sys.exit("ips_tool.py needs Python 3.11 or later (tomllib)")
 
-SCHEMA = "ips/1.0"
+SCHEMA = "ips/1.1"
+SCHEMAS = ("ips/1.0", SCHEMA)  # 1.1 adds risk.questionnaires and risk.loss; a 1.0 file still reads
 # The file derive writes for portfolio-optimization 0.2.0 and later (its plan's `ips_file`).
 OPTIMIZATION_FORMAT = "optimization-ips/1.0"
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -106,6 +107,12 @@ def opt(kind: str, **kw: Any) -> dict[str, Any]:
     return _f(kind, False, **kw)
 
 
+# The Grable and Lytton risk-tolerance scale: scores from 13 to 47. The bands are the firm's, half a
+# standard deviation (5.48) either side of the published mean (27.53). I.6 gives the source.
+GRABLE_LYTTON = "grable_lytton_13"
+SCORES = (13, 47)
+AVERAGE_SCORES = (25, 30)
+
 BASIS = {"real": req("bool"), "after_tax": req("bool"), "net_of_fees": req("bool")}
 # Expected returns fed to po are arithmetic: mean-variance needs the arithmetic mean (M.6).
 EXPECTED_BASIS = {**BASIS, "compounding": req("enum", values=["arithmetic"])}
@@ -124,7 +131,7 @@ OWNER_VALUE = {"value": req("decimal"), "source": req("str"), "on": req("date")}
 EVIDENCE_KINDS = ["po_frontier", "risky_vol", "risky_var"]
 
 SPEC: dict[str, Any] = {
-    "schema": req("const", value=SCHEMA),
+    "schema": req("enum", values=list(SCHEMAS)),
     "document": req(
         "table",
         of={
@@ -183,6 +190,31 @@ SPEC: dict[str, Any] = {
             "overall": req("enum", values=list(RISK_LEVELS)),
             "gap_note": opt("str"),
             "narrative": req("str"),
+            "questionnaires": opt(
+                "array",
+                of={
+                    "person": req("str"),
+                    "instrument": req("enum", values=[GRABLE_LYTTON]),
+                    "score": req("int"),
+                    "taken_on": req("date"),
+                },
+            ),
+            "questionnaire_note": opt("str"),
+            "loss": opt(
+                "table",
+                of={
+                    "accepted": req("amount"),
+                    "accepted_on": req("date"),
+                    "capacity_base": req("amount"),
+                    "capacity_hardest": req("amount"),
+                    "hardest_case": req("str"),
+                    "capacity_source": req("str"),
+                    "worst_fall": req("fraction"),
+                    "fall_period": req("str"),
+                    "fall_source": req("str"),
+                    "decision": opt("str"),
+                },
+            ),
             "limits": req(
                 "array",
                 min=1,
@@ -616,7 +648,7 @@ def strings(node: Any, where: str = "") -> list[tuple[str, str]]:
 
 
 def rules(doc: dict[str, Any], base: Path) -> list[str]:
-    """V1 to V20 (Section M.9). Run only on a structurally valid document."""
+    """V1 to V22 (Section M.9). Run only on a structurally valid document."""
     p: list[str] = []
     saa = doc["saa"]
     classes = [row["class"] for row in saa]
@@ -747,7 +779,96 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     exp = doc.get("implementation", {}).get("expected_returns")
     if exp and exp["source"] == "supplied" and "file" not in exp:
         p.append("V20 implementation.expected_returns.file: supplied expected returns name their file")
+    # V21 and V22 came with ips/1.1.
+    if doc["schema"] == SCHEMAS[0]:
+        p.extend(f"V21 risk.{k}: needs schema {SCHEMA}" for k in RISK_1_1 if k in r)
+    p.extend(questionnaire_problems(r, d["prepared_on"]))
+    p.extend(loss_problems(doc))
     return p
+
+
+RISK_1_1 = ("questionnaires", "questionnaire_note", "loss")
+
+
+def score_band(score: int) -> str:
+    low, high = AVERAGE_SCORES
+    return RISK_LEVELS[0] if score < low else RISK_LEVELS[1] if score <= high else RISK_LEVELS[2]
+
+
+def questionnaire_problems(r: dict[str, Any], prepared_on: dt.date) -> list[str]:
+    """V21: a score is on the scale and recent, and one that disagrees with `willingness` is explained."""
+    p, differ = [], []
+    for i, row in enumerate(r.get("questionnaires", [])):
+        where = f"V21 risk.questionnaires[{i}]"
+        if not SCORES[0] <= row["score"] <= SCORES[1]:
+            p.append(f"{where}.score: must be from {SCORES[0]} to {SCORES[1]}")
+        elif score_band(row["score"]) != r["willingness"]:
+            differ.append(row["person"])
+        if not 0 <= (prepared_on - row["taken_on"]).days <= 366:
+            p.append(f"{where}.taken_on: must be in the year before document.prepared_on")
+    if differ and not r.get("questionnaire_note"):
+        p.append(
+            f"V21 risk.questionnaire_note: the score of {' and '.join(differ)} does not match willingness; "
+            "say what was discussed and why willingness is right"
+        )
+    return p
+
+
+def loss_amount(doc: dict[str, Any]) -> Decimal:
+    """D5: the SAA's worst past fall, in dollars, on the value the required return starts from."""
+    value = dec(doc["return_objective"]["derivation"]["portfolio_value"])
+    return dec(doc["risk"]["loss"]["worst_fall"]) * value
+
+
+def loss_problems(doc: dict[str, Any]) -> list[str]:
+    """V22: the SAA's worst past fall against what the client accepts and what the plan can absorb."""
+    x = doc["risk"].get("loss")
+    if x is None:
+        return []
+    p, fall = [], loss_amount(doc)
+    if dec(x["capacity_hardest"]) > dec(x["capacity_base"]):
+        p.append("V22 risk.loss.capacity_hardest: cannot be more than capacity_base")
+    if fall > dec(x["accepted"]):
+        p.append(
+            f"V22 risk.loss: the SAA once fell {money(fall)}, more than the {money(x['accepted'])} accepted"
+        )
+    if fall > dec(x["capacity_base"]):
+        p.append(
+            f"V22 risk.loss: the SAA once fell {money(fall)}, more than the {money(x['capacity_base'])} "
+            "the core goals can absorb"
+        )
+    elif fall > dec(x["capacity_hardest"]) and not x.get("decision"):
+        p.append(
+            f"V22 risk.loss.decision: the SAA once fell {money(fall)}, more than the "
+            f"{money(x['capacity_hardest'])} the core goals can absorb if {x['hardest_case']} also happens; "
+            "record what the client decided"
+        )
+    return p
+
+
+def risk_rows(doc: dict[str, Any]) -> list[list[str]]:
+    """T-4's rows for the questionnaire and for the three losses in dollars."""
+    r = doc["risk"]
+    rows = [
+        [
+            f"Questionnaire: {row['person']}",
+            f"{row['score']} of {SCORES[1]}, {lab(score_band(row['score'])).lower()}",
+            f"Grable and Lytton scale, {iso(row['taken_on'])}. An input to willingness; it decides nothing",
+        ]
+        for row in r.get("questionnaires", [])
+    ]
+    if x := r.get("loss"):
+        rows += [
+            ["Largest loss the client accepts", money(x["accepted"]), f"Stated on {iso(x['accepted_on'])}"],
+            ["Largest loss the core goals can absorb", money(x["capacity_base"]), x["capacity_source"]],
+            [f"The same, if {x['hardest_case']} also happens", money(x["capacity_hardest"]), "As above"],
+            [
+                "Worst past fall of the strategic allocation",
+                f"{money(loss_amount(doc))} ({pct(x['worst_fall'], 1)})",
+                f"{x['fall_period']}; {x['fall_source']}. History, not a forecast or a floor",
+            ],
+        ]
+    return rows
 
 
 def limit_problems(i: int, lim: dict[str, Any]) -> list[str]:
@@ -1212,11 +1333,16 @@ def build_model(
                     "; ".join(risk["willingness_evidence"]),
                 ],
                 ["Overall tolerance", lab(risk["overall"]), "The lower of ability and willingness governs"],
+                *risk_rows(doc),
             ],
         )
     )
     if risk.get("gap_note"):
         m.append(("p", f"Ability and willingness differ. {risk['gap_note']}"))
+    if risk.get("questionnaire_note"):
+        m.append(("p", f"On the questionnaire: {risk['questionnaire_note']}"))
+    if risk.get("loss", {}).get("decision"):
+        m.append(("p", f"On the losses: {risk['loss']['decision']}"))
     rows = []
     for i, lim in enumerate(risk["limits"]):
         key = (lim["measure"], lim["view"], lim["tool"])
@@ -1745,7 +1871,7 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
             "file": name,
             "sha256": sha,
             "version": d["version"],
-            "schema": SCHEMA,
+            "schema": doc["schema"],
             "status": d["status"],
             "effective_from": iso(d["effective_from"]),
         },
@@ -2004,12 +2130,12 @@ def json_schema() -> dict[str, Any]:
     root = object_schema(SPEC)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "ips-1.0.schema.json",
+        "$id": "ips-1.1.schema.json",
         "title": SCHEMA,
         "description": (
             "An investment policy statement, as the investment-policy skill writes it in TOML. "
             "Dates are TOML dates (strings in ips.json). The structure only: the cross-field "
-            "rules V1 to V20 are ips_tool.py validate's."
+            "rules V1 to V22 are ips_tool.py validate's."
         ),
         **root,
     }
@@ -2030,7 +2156,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
     doc, sha = _load_valid(args.ips)
     if args.json_out:
         args.json_out.write_text(canonical(doc, sha, args.ips.name), encoding="utf-8")
-    print(json.dumps({"valid": True, "schema": SCHEMA, "sha256": sha, "status": doc["document"]["status"]}))
+    print(
+        json.dumps(
+            {"valid": True, "schema": doc["schema"], "sha256": sha, "status": doc["document"]["status"]}
+        )
+    )
     return 0
 
 
