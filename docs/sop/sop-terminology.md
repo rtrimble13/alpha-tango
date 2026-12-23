@@ -38,6 +38,9 @@ The tools were written for one person managing their own money, so some of their
 | **Discount rate** | The annual rate that turns a future amount into a present value. |
 | **Real, nominal** | Real amounts and rates exclude inflation; nominal ones include it. Every rate and every future amount says which it is, and one calculation never mixes them. |
 | **Sensitivity** | How far a result moves when one assumption changes. |
+| **Base case** | The set of assumptions the client confirms as the most reasonable. |
+| **Scenario** | The base case with one stated change. |
+| **Planning age** | The age to which spending is planned: one the client has a real chance of reaching, not a life expectancy. |
 
 ## Objectives and risk
 

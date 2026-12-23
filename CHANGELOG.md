@@ -6,7 +6,8 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
-- The foundation for standard operating procedures in `docs/sop/`: an [index](docs/sop/README.md) with the operating model and the planned SOPs, [authoring guidelines](docs/sop/sop-guidelines.md) and a shared [terminology](docs/sop/sop-terminology.md), with a template in `templates/sop/`. No SOP is written yet.
+- The foundation for standard operating procedures in `docs/sop/`: an [index](docs/sop/README.md) with the operating model and the planned SOPs, [authoring guidelines](docs/sop/sop-guidelines.md) and a shared [terminology](docs/sop/sop-terminology.md), with a template in `templates/sop/`.
+- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 0.1, a draft that is not in force: building the economic balance sheet with beans, testing it with standard scenarios, and updating it, with the gaps found in the `beans-economic` skill.
 - [ADR 0008](docs/adr/0008-standard-operating-procedures.md), proposed: SOPs set policy, sequence and approvals, skills implement them, and tools define their figures.
 
 ### Changed
