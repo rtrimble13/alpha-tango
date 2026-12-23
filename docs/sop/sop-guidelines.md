@@ -110,13 +110,28 @@ The person who prepares a client document or a trade does not review it. In a fi
 
 An agent's check helps the reviewer and does not replace them. The agent that prepared the work is never the only check on it.
 
+### When one person holds the senior roles
+
+The SOPs [assume](README.md#what-the-sops-assume) that one person is CEO, COO and CCO. The SEC expected this in small firms: its [release adopting the compliance rule](https://www.sec.gov/files/rules/final/ia-2204.htm) (IA-2204) says many small advisers will name a principal as CCO. It still removes a check, so each control that would rest on a second person works as follows:
+
+| Control | How it works with one person |
+|---|---|
+| Approving an SOP | One approval for each role, recorded separately. The CCO's review is on a later day than the COO's approval. |
+| Waiving a critical step, or extending a deadline | Written before it is used, with the reason and an end date, and entered in the exception log |
+| Telling the CCO | An entry in the exception log on the day it is found |
+| Looking back | The COO reads the exception log each quarter. The annual compliance review reads all of it. |
+
+The **exception log** is one dated list, kept in the firm's private files. It names each exception, waiver and extension, who decided, and why.
+
+These controls slow a decision down and leave a record of it. They are weaker than a second person, and an SOP that relies on them tells the client so.
+
 ## References
 
 Cite what a reader would need to verify the SOP. Give the exact paragraph, and read the source itself before citing it.
 
 | Kind | How to cite |
 |---|---|
-| Law and regulation | The rule and paragraph, such as "Advisers Act Rule 204-2(a)(17)". SEC rules are the baseline. A state-registered adviser follows its state's rules, and the CCO confirms which apply. |
+| Law and regulation | The rule and paragraph, such as "Advisers Act Rule 204-2(a)(17)". SEC rules are the baseline, because the SOPs [assume](README.md#what-the-sops-assume) SEC registration. |
 | Professional standards | CFA Institute's Code and Standards, by standard, such as "Standard III(C), Suitability"; the CFP Board's Practice Standards for financial planning |
 | Concepts | The CFA Program curriculum by topic and level, or a named text or paper |
 | Decisions in the codebases | Repository, ADR number and title, linked to the file on `main`, such as [portable ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md) |
@@ -174,7 +189,7 @@ A conflict is never settled quietly while the work is being done. It becomes an 
 | **Retired** | No longer in force. The file stays, with a link to what replaced it. |
 
 - Versions are `MAJOR.MINOR`. Drafts are `0.x`, and the first approved version is `1.0`. A change to a policy statement, a role or an approval is MAJOR. A change to steps, tools or wording is MINOR.
-- The COO approves every SOP. The CCO also approves its policy, records and regulatory references. The approvals are recorded on the pull request that sets the status to Approved.
+- The COO approves every SOP. The CCO also approves its policy, records and regulatory references, on a later day if one person holds both roles. The approvals are recorded on the pull request that sets the status to Approved.
 - Every approved SOP is reviewed at least once every 12 months. It is reviewed sooner after a change in the law, a tool or a skill it depends on, or an exception that shows it does not work.
 - An approved SOP is changed only by pull request. Git keeps every version, and the revision history says what changed and why.
 

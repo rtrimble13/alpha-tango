@@ -1,14 +1,14 @@
 # Economic balance sheet SOP
 
-> **Draft: not in force.** The owner approved its policies on 2026-12-23. It becomes version 1.0, in force, when the CCO approves its policy, records and regulatory content, and confirms whether SEC or state rules apply. If one person is both COO and CCO, that second review is done on a later day.
+> **Draft: not in force.** The owner approved its policies on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content. The SOPs [assume](README.md#what-the-sops-assume) that the firm is registered with the SEC and that one person is both chief operating officer (COO) and CCO, so that second approval is given on a later day than the first.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.4 |
+| **Version** | 0.5 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: approved 2026-12-23. CCO: pending. |
+| **Approved by** | COO: the policies on 2026-12-23, as they stood in 0.3; the changes in 0.5 are pending. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -92,8 +92,8 @@ The EBS is the first link in the [chain of advice](README.md#how-the-processes-f
 | P6 | Nothing may be counted twice. Income is pay from work after tax, without investment income. Spending leaves out retirement saving, tax on pay, and payments on debts already on the balance sheet. Material tax due on retirement accounts or unrealized gains must be shown as an obligation. | Firm policy |
 | P7 | A result must never be given alone. The report must show the range from every [standard scenario](#b5-prepare-the-scenarios) that applies, name any not run, and show the assumptions that matter most and which figures are records and which are estimates. | Standard V(B); firm policy |
 | P8 | An expected inheritance must be left out of the base case. It may be shown as a scenario. | Firm policy |
-| P9 | The EBS must be updated at least every 12 months, and within 30 days of the firm learning of an event in [stage E](#e-monitor). Where the facts are not yet settled, as after a death or a divorce, the CCO may extend the 30 days once, in writing, to no more than 90. A plan or IPS must not rely on an EBS that is older or has an event outstanding, extended or not. | IA-5248 (updating the client's profile); Standard III(C); the intervals are firm policy |
-| P10 | A second person must review every EBS before the client sees it, as the guidelines on [independent review](sop-guidelines.md#independent-review) describe. | Firm policy |
+| P9 | The EBS must be updated at least every 12 months, and within 30 days of the firm learning of an event in [stage E](#e-monitor). Where the facts are not yet settled, as after a death or a divorce, the CCO may extend the 30 days once, in writing and with the reason, to no more than 90. A plan or IPS must not rely on an EBS that is older or has an event outstanding, extended or not. | IA-5248 (updating the client's profile); Standard III(C); the intervals are firm policy |
+| P10 | Every EBS must be reviewed before the client sees it, by someone who did not prepare it. If the firm has no such person, the preparer must review it on a later day, against the checks in step C1, and the report must say that it was reviewed this way. The guidelines on [independent review](sop-guidelines.md#independent-review) explain why. | Firm policy |
 | P11 | An issued EBS must never be changed. A correction or update is a new one, and its report must explain what moved since the last. | Firm policy; Advisers Act Rule 204-2 |
 
 ## 4. Process at a glance
@@ -101,7 +101,7 @@ The EBS is the first link in the [chain of advice](README.md#how-the-processes-f
 ```mermaid
 flowchart LR
     A["A. Prepare<br/>facts and books"] --> B["B. Produce<br/>assumptions, base case,<br/>scenarios, report"]
-    B --> C["C. Review and approve<br/>second person,<br/>then the client"]
+    B --> C["C. Review and approve<br/>independent review,<br/>then the client"]
     C -->|"corrections"| B
     C --> D["D. Put into use<br/>file it; feed the plan<br/>and the IPS"]
     D --> E["E. Monitor<br/>watch for events"]
@@ -116,7 +116,9 @@ flowchart LR
 | Client | Providing documents and expectations; confirming the facts and assumptions |
 | Adviser | The interview, the judgments, the report and the client meeting. Accountable for the EBS. |
 | Operator | The books, the files, the calculations and the records. May use an agent. |
-| Reviewer | The independent check |
+| Reviewer | The independent check. Not the preparer, unless P10's later-day review applies. |
+| CCO | Extensions under P9, and the exception log |
+| COO | The quarterly measures |
 
 ### Preconditions
 
@@ -309,7 +311,7 @@ At most three pages, in this order:
 4. What was left out, and why.
 5. For an update, what changed since the last one (step F4).
 6. What the results raise for the financial plan and the IPS, as questions and not as recommendations.
-7. The as-of date, the SOP, skill and tool versions, and the statement that this is an estimate and not a prediction.
+7. The as-of date, the SOP, skill and tool versions, how the EBS is independently reviewed (P10), and the statement that this is an estimate and not a prediction.
 
 - **Who:** Adviser, from the operator's draft
 - **With:** `beans-economic` skill, Phase 4
@@ -323,8 +325,10 @@ At most three pages, in this order:
 
 The reviewer agrees three balances to their statements, repeats the checks in step B3, reruns the base case from the filed documents, and asks whether each assumption is reasonable for this client.
 
+If the preparer is also the reviewer, do this on a later day, working from the filed documents and not from memory. An agent may repeat the calculations, but the reviewer makes the judgments.
+
 - **Who:** Reviewer
-- **Check:** The review is dated, and each finding is resolved or answered in writing.
+- **Check:** The review names the preparer and the reviewer, with the date of each one's work. Each finding is resolved or answered in writing.
 - **If not:** Return to the step the finding names.
 - **Meets:** P10
 
@@ -457,12 +461,12 @@ Repeat stages C and D.
 | X3 | The client cannot or will not answer | Leave the line out of the base case and say so, or show it as a scenario. Never supply an answer. | Adviser | Interview notes; the report |
 | X4 | The figures do not add up, or cannot be reproduced | Stop. Do not issue the report. Rerun from the filed inputs, and report a suspected tool fault to its repository without client data. | Operator; COO if a tool fault is suspected | Review record |
 | X5 | The client will not confirm the assumptions | Do not use the EBS for the plan or the IPS. Agree what must change. | Adviser; CCO if the client asks for advice without it | Client file |
-| X6 | An update is late, and was not extended under P9 | Update now. List any plan, IPS or trade that relied on the old one, and review each. | Adviser; CCO is told | Exception log |
-| X7 | An error is found after issue | Issue a corrected EBS, tell the client what changed, and review what relied on it. | Adviser; CCO is told | Both versions; exception log |
+| X6 | An update is late, and was not extended under P9 | Update now. List any plan, IPS or trade that relied on the old one, and review each. | Adviser, with an entry for the CCO | Exception log |
+| X7 | An error is found after issue | Issue a corrected EBS, tell the client what changed, and review what relied on it. | Adviser, with an entry for the CCO | Both versions; exception log |
 
 ## 7. Records
 
-All are kept in the client folder. Until `books-and-records-sop.md` sets the firm's period, none is destroyed.
+All are kept in the client folder, except the exception log. Until `books-and-records-sop.md` sets the firm's period, none is destroyed.
 
 | Record | Shows | Home | Kept by |
 |---|---|---|---|
@@ -471,10 +475,11 @@ All are kept in the client folder. Until `books-and-records-sop.md` sets the fir
 | Interview notes, with the step B3 checks | What the client said, and who checked it | `ebs/<date>/` | Adviser |
 | Ledger copy; base, scenario and roll-forward documents; tool outputs | The figures can be reproduced | `ebs/<date>/` | Operator |
 | Report as issued | What the client was told | `ebs/<date>/` | Adviser |
-| Review record | A second person checked it | `ebs/<date>/` | Reviewer |
+| Review record | Who prepared it, who reviewed it, when, and what they found | `ebs/<date>/` | Reviewer |
 | Client confirmation | The client agreed to the facts and assumptions | `ebs/<date>/` | Adviser |
+| Exception log | Each extension, late update and correction: the reason, who decided, and when | The firm's private files | CCO |
 
-**Measures.** The COO reviews these each quarter:
+**Measures.** The COO reviews these each quarter, with the exception log:
 
 - EBSs more than 12 months old, or with an event outstanding past its limit under P9. The target is none.
 - The share that pass independent review the first time.
@@ -522,3 +527,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.2 | 2026-12-23 | Claude, for the owner | Recommended answers to the open decisions: why the TIPS yield and not the portfolio's return (P5); a scenario for lower benefits, and the loss of each earner (P7, B5); one extension after an event (P9); the market's rate shown apart in an update (F4). Issues linked in section 8. |
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner approved the recommendations of 0.2 as written. The open questions are closed. CCO approval remains. |
 | 0.4 | 2026-12-23 | Claude, for the owner | Steps B4 and B6 use what beans#55 added: one stated basis, and sensitivity tests of dated schedules. |
+| 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. |
