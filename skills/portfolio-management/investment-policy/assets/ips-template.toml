@@ -51,13 +51,14 @@ willingness = "average"
 willingness_evidence = ["REPLACE: stated loss tolerance and past behaviour"]
 overall = "average"                       # the lower of the two (V7)
 narrative = "REPLACE: the risk objective in words"
-# questionnaire_note = "Why willingness is right although a score's band differs (V21)"
+# questionnaire_note = "What was discussed about the scores, and why willingness is right (V21)"
 
 [[risk.questionnaires]]                   # one for each owner (I.6); delete if they decline
 person = "REPLACE"
-instrument = "grable_lytton_13"
-score = 13                                # set: 13 to 47
+version = "1.0"                           # of the firm's questionnaire
 taken_on = 2026-01-01                     # set
+investments = "0"                         # set: the amount the questions were shown with
+answers = "REPLACE: 7 C C A C C C C B B C B"  # in order; the tool scores them
 
 [risk.loss]                               # dollars; V22 compares them
 accepted = "0"                            # set: the loss the owner says they could live with (I.6)

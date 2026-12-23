@@ -204,36 +204,110 @@ def _losses(doc: dict, **change) -> dict:
     return doc
 
 
-def _scored(doc: dict, score: int, taken_on: tuple = (2025, 12, 1)) -> dict:
+# National10 and eleven letters: 21 + 20 + 20 + 0 + 20 + 20 + 20 + 20 + 10 + 10 + 20 + 10 = 191 of 360.
+ANSWERS = "7 C C A C C C C B B C B"
+
+
+def _scored(doc: dict, answers: str = ANSWERS, taken_on: tuple = (2025, 12, 1), **change) -> dict:
     doc["schema"] = "ips/1.1"
     doc["risk"]["questionnaires"] = [
         {
             "person": "Owner A",
-            "instrument": "grable_lytton_13",
-            "score": score,
+            "version": "1.0",
             "taken_on": ips.dt.date(*taken_on),
+            "investments": "960000",
+            "answers": answers,
+            **change,
         }
     ]
     return doc
 
 
+@pytest.fixture(scope="module")
+def form() -> dict:
+    return ips.load_questionnaire(ips.QUESTIONNAIRE)
+
+
+def test_the_questionnaire_file_adds_up(form):
+    ids = [x["id"] for x in form["questions"]]
+    assert len(ids) == len(set(ids)) == 12
+    for x in form["questions"]:
+        if "scale" in x:
+            assert (x["scale"]["to"] - x["scale"]["from"]) * x["scale"]["points_each"] == 30
+        else:
+            assert [o["points"] for o in x["options"]] == [0, 10, 20, 30]
+    assert form["score"]["max_points"] == 30 * len(ids)
+    edges = [(b["name"], b["from"], b["to"]) for b in form["score"]["bands"]]
+    assert edges == [("below_average", 0, 39), ("average", 40, 60), ("above_average", 61, 100)]
+    assert tuple(e[0] for e in edges) == ips.RISK_LEVELS
+    assert len(form["compare"]["percent_lower"]) == 11
+    for when in (w for f in form["flags"] for w in f["when"]):
+        assert set(when) <= {"answers", "score", "bolder"} and set(when.get("answers", {})) <= set(ids)
+
+
 @pytest.mark.parametrize(
-    "score, band",
-    [(13, "below_average"), (24, "below_average"), (25, "average"), (30, "average"), (31, "above_average")],
+    "answers, score, band",
+    [
+        ("0" + " A" * 11, 0, "below_average"),
+        ("10" + " D" * 11, 100, "above_average"),
+        ("5" + " B" * 11, 35, "below_average"),  # 125 of 360 is 34.7
+        ("5" + " C" * 11, 65, "above_average"),  # 235 of 360 is 65.3
+        ("3" + " A" * 11, 3, "below_average"),  # 9 of 360 is 2.5, which rounds up
+        ("7,c,c,a,c,c,c,c,b,b,c,b", 53, "average"),
+    ],
 )
-def test_the_bands_are_half_a_deviation_either_side_of_the_mean(score, band):
-    assert ips.score_band(score) == band
+def test_the_score_by_hand(form, answers, score, band):
+    got = ips.score_questionnaire(form, answers)
+    assert (got["score"], got["band"]) == (score, band)
 
 
-def test_v21_a_score_is_on_the_scale_recent_and_explained(doc):
-    assert problems(_scored(doc, 27)) == []
-    for score in (12, 48):
-        assert has(problems(_scored(doc, score)), "V21")
-    assert has(problems(_scored(doc, 27, (2024, 6, 1))), "V21")
-    assert has(problems(_scored(doc, 27, (2026, 1, 1))), "V21")
-    assert any("Owner A" in p for p in problems(_scored(doc, 40)))
+def test_the_answers_to_discuss(form):
+    def discuss(answers: str) -> list[str]:
+        return ips.score_questionnaire(form, answers)["discuss"]
+
+    assert discuss(ANSWERS) == ["Would sell everything after a fall, but the score is not low."]
+    assert discuss("5" + " B" * 11) == []
+    assert any("first two answers disagree" in x for x in discuss("9 A" + " C" * 10))
+    assert any("Bolder about gains" in x for x in discuss("5 B D B D D D D B B B D"))
+    assert any("Calmer about losses" in x for x in discuss("5 B A D A A A A D D D A"))
+
+
+@pytest.mark.parametrize("answers", ["7 C C", "11" + " A" * 11, "7" + " E" * 11, "x" + " A" * 11])
+def test_answers_that_cannot_be_read_get_no_score(form, answers):
+    with pytest.raises(ValueError):
+        ips.score_questionnaire(form, answers)
+
+
+def test_the_dollars_follow_the_clients_investments():
+    assert ips.question_text("{0.25} or {1:3}", Decimal(960_000)) == "$240,000 or $960,000"
+    assert ips.question_text("{0.25} or {1:3}", Decimal(2_543_000)) == "$640,000 or $2,540,000"
+    assert ips.question_text("{0.004:3}", Decimal(1000)) == "$4"
+
+
+def test_v21_the_answers_are_readable_recent_and_discussed(doc):
+    calm = "5" + " B" * 6 + " C" * 5  # 175 of 360 is 49, average, with nothing to discuss
+    assert problems(_scored(doc, calm)) == []
+    assert has(problems(_scored(doc, "5 B B")), "V21")
+    assert has(problems(_scored(doc, calm, version="9.9")), "V21")
+    assert has(problems(_scored(doc, calm, version="../1.0")), "V21")
+    assert has(problems(_scored(doc, calm, investments="0")), "V21")
+    assert has(problems(_scored(doc, calm, (2024, 6, 1))), "V21")
+    assert has(problems(_scored(doc, calm, (2026, 1, 1))), "V21")
+    assert any("Owner A: Would sell" in p for p in problems(_scored(doc)))
+    assert any("The score, 100, is above average" in p for p in problems(_scored(doc, "10" + " D" * 11)))
     doc["risk"]["questionnaire_note"] = "Sold in 2020; past behaviour weighs more."
     assert problems(doc) == []
+
+
+def test_the_questionnaire_and_score_commands(tmp_path, capsys):
+    assert ips.main(["questionnaire", "--investments", "960,000", "--out", str(tmp_path)]) == 0
+    text = (tmp_path / "risk-questionnaire.md").read_text(encoding="utf-8")
+    assert "your investments lose $240,000" in text and "12: ____" in text
+    assert "points" not in text and "{" not in text  # the client sees no scoring
+    capsys.readouterr()
+    assert ips.main(["score", "--answers", ANSWERS]) == 0
+    assert json.loads(capsys.readouterr().out)["score"] == 53
+    assert ips.main(["score", "--answers", "7 C"]) != 0
 
 
 def test_v22_the_three_losses(doc):
@@ -254,8 +328,8 @@ def test_the_new_risk_fields_need_schema_1_1(doc):
 
 
 def test_t4_shows_the_score_and_the_losses(doc):
-    rows = {r[0]: r for r in ips.risk_rows(_losses(_scored(doc, 27)))}
-    assert rows["Questionnaire: Owner A"][1] == "27 of 47, average"
+    rows = {r[0]: r for r in ips.risk_rows(_losses(_scored(doc)))}
+    assert rows["Questionnaire: Owner A"][1] == "53 of 100, average"
     assert rows["Worst past fall of the strategic allocation"][1].startswith(ips.money("270000"))
 
 

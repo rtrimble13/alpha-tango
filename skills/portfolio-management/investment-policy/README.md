@@ -150,6 +150,7 @@ investment-policy/
 ├── assets/
 │   ├── ips-template.toml            The blank IPS
 │   ├── ips-1.1.schema.json          Its JSON Schema
+│   ├── risk-questionnaire-1.0.json  The firm's risk questions, points, bands and flags
 │   └── ips.css                      The print stylesheet
 ├── README.md                        This guide (not shipped in release packages)
 └── CHANGELOG.md                     Version history (not shipped in release packages)

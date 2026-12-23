@@ -130,7 +130,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V18 | No position is both held and excluded |
 | V19 | Known withdrawals and contributions fall on or after the effective date |
 | V20 | Supplied expected returns name their file |
-| V21 | A questionnaire score is on the scale, taken in the year before `prepared_on`, and explained when its band is not the willingness recorded |
+| V21 | Questionnaire answers can be scored, by a version that exists, and were given in the year before `prepared_on`. What the score raises, and a band that is not the willingness recorded, are explained in `questionnaire_note` |
 | V22 | The SAA's worst past fall (D5) is no larger than the loss accepted or `capacity_base`; if it is larger than `capacity_hardest`, `decision` records what the owner chose |
 
 ### M.10 The derivations D1 to D5

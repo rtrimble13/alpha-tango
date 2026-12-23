@@ -1,0 +1,427 @@
+{
+  "id": "firm-risk-questionnaire",
+  "version": "1.0",
+  "status": "not yet tested",
+  "title": "How do you feel about investment risk?",
+  "intro": "Twelve questions, about five minutes. There are no right or wrong answers. Answer for yourself, and assume you will not need this money for many years.",
+  "notes": {
+    "amounts": "{share} is the client's investments times that share, in dollars, rounded half up to 2 significant digits. {share:3} is rounded to 3.",
+    "answers": "One entry for each question, in order: the number on the scale, or the option's letter from A. Example: 7 C C A C C C C B B C B.",
+    "score": "Add the points, multiply by 100, divide by max_points and round half up. A blank answer gives no score.",
+    "flags": "A flag is raised when every condition in any one of its `when` entries holds. `answers` lists the answers that count: the number, or the option's place from 0. `score` is the range that counts. `bolder` compares average points for each question about gains and about losses.",
+    "changes": "A change to a question, its points, a band or a flag is a new file with a new version. Keep the old file: past answers are scored by the version the client took."
+  },
+  "questions": [
+    {
+      "id": "national10",
+      "about": "both",
+      "text": "Some people are fully prepared to take financial risks when they save or make investments, while others try to avoid taking financial risks. On a scale from zero to ten, what number would you be?",
+      "scale": {
+        "from": 0,
+        "to": 10,
+        "low": "Not at all willing",
+        "high": "Very willing",
+        "points_each": 3
+      },
+      "source": "Federal Reserve Board, Survey of Consumer Finances, question X7557, lightly adapted. Public domain."
+    },
+    {
+      "id": "national4",
+      "about": "both",
+      "text": "Which statement comes closest to the amount of financial risk that you are willing to take when you save or make investments?",
+      "options": [
+        {
+          "text": "Not willing to take any financial risks",
+          "points": 0
+        },
+        {
+          "text": "Take average financial risks expecting to earn average returns",
+          "points": 10
+        },
+        {
+          "text": "Take above average financial risks expecting to earn above average returns",
+          "points": 20
+        },
+        {
+          "text": "Take substantial financial risks expecting to earn substantial returns",
+          "points": 30
+        }
+      ],
+      "source": "Federal Reserve Board, Survey of Consumer Finances, question X3014, lightly adapted. Public domain."
+    },
+    {
+      "id": "swings",
+      "about": "gain",
+      "text": "Your investments go up and down from month to month. Which is closest to how you feel?",
+      "options": [
+        {
+          "text": "I would rather they hardly moved, even if they grew slowly",
+          "points": 0
+        },
+        {
+          "text": "Small moves are fine",
+          "points": 10
+        },
+        {
+          "text": "Large moves are fine if I expect to end up with more",
+          "points": 20
+        },
+        {
+          "text": "I rarely think about the moves",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "fall",
+      "about": "loss",
+      "text": "Over six months, prices fall and your investments lose {0.25}. Nothing else in your life has changed. What would you most likely do?",
+      "options": [
+        {
+          "text": "Sell everything and wait",
+          "points": 0
+        },
+        {
+          "text": "Sell some of it",
+          "points": 10
+        },
+        {
+          "text": "Leave it alone",
+          "points": 20
+        },
+        {
+          "text": "Invest more",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "ranges",
+      "about": "gain",
+      "text": "You invest {1:3} today and leave it for five years. Which of these four investments would you choose?",
+      "options": [
+        {
+          "text": "Worth {1.08:3} in a poor case, {1.12:3} most likely, {1.16:3} in a good case",
+          "points": 0
+        },
+        {
+          "text": "Worth {0.95:3} in a poor case, {1.25:3} most likely, {1.5:3} in a good case",
+          "points": 10
+        },
+        {
+          "text": "Worth {0.8:3} in a poor case, {1.38:3} most likely, {1.9:3} in a good case",
+          "points": 20
+        },
+        {
+          "text": "Worth {0.6:3} in a poor case, {1.5:3} most likely, {2.5:3} in a good case",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "pay",
+      "about": "gain",
+      "text": "You are offered the same job on four pay plans. Which would you take?",
+      "options": [
+        {
+          "text": "$100,000, guaranteed",
+          "points": 0
+        },
+        {
+          "text": "$90,000, plus a bonus of up to $30,000",
+          "points": 10
+        },
+        {
+          "text": "$75,000, plus a bonus of up to $70,000",
+          "points": 20
+        },
+        {
+          "text": "$50,000, plus a bonus of up to $150,000",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "share",
+      "about": "gain",
+      "text": "A fund has grown well over long periods, but in its worst year it lost a third of its value. How much of your investments would you put in it?",
+      "options": [
+        {
+          "text": "None",
+          "points": 0
+        },
+        {
+          "text": "Up to a quarter",
+          "points": 10
+        },
+        {
+          "text": "Between a quarter and a half",
+          "points": 20
+        },
+        {
+          "text": "More than half",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "ticket",
+      "about": "gain",
+      "text": "You hold a ticket with an even chance of paying {0.02:3} or nothing. What is the lowest price you would sell it for today?",
+      "options": [
+        {
+          "text": "{0.004:3} or less",
+          "points": 0
+        },
+        {
+          "text": "About {0.007:3}",
+          "points": 10
+        },
+        {
+          "text": "About {0.01:3}",
+          "points": 20
+        },
+        {
+          "text": "More than {0.01:3}",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "insure",
+      "about": "loss",
+      "text": "You face an even chance of losing {0.02:3} or losing nothing. What is the most you would pay to be rid of the risk?",
+      "options": [
+        {
+          "text": "More than {0.01:3}",
+          "points": 0
+        },
+        {
+          "text": "About {0.01:3}",
+          "points": 10
+        },
+        {
+          "text": "About {0.005:3}",
+          "points": 20
+        },
+        {
+          "text": "Nothing. I would take my chances",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "regret",
+      "about": "loss",
+      "text": "Imagine two mistakes. In the first, you took a risk and lost {0.1}. In the second, you played it safe and missed out on a gain of {0.1}. Which would you regret more?",
+      "options": [
+        {
+          "text": "Losing the money, much more",
+          "points": 0
+        },
+        {
+          "text": "Losing the money, a little more",
+          "points": 10
+        },
+        {
+          "text": "Missing the gain, a little more",
+          "points": 20
+        },
+        {
+          "text": "Missing the gain, much more",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "wait",
+      "about": "loss",
+      "text": "Your investments are worth less than you put in. You do not need the money. How long could you leave them before you would want to change course?",
+      "options": [
+        {
+          "text": "A few months",
+          "points": 0
+        },
+        {
+          "text": "About a year",
+          "points": 10
+        },
+        {
+          "text": "About three years",
+          "points": 20
+        },
+        {
+          "text": "Five years or more",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    },
+    {
+      "id": "spare",
+      "about": "gain",
+      "text": "You have {0.02} that you could lose without any effect on your life. What would you do with it?",
+      "options": [
+        {
+          "text": "Keep it in the bank",
+          "points": 0
+        },
+        {
+          "text": "Put it in a broad fund of many companies",
+          "points": 10
+        },
+        {
+          "text": "Buy shares in two or three companies I like",
+          "points": 20
+        },
+        {
+          "text": "Back one new business that could fail or grow many times over",
+          "points": 30
+        }
+      ],
+      "source": "The firm's own wording."
+    }
+  ],
+  "score": {
+    "max_points": 360,
+    "bands": [
+      {
+        "name": "below_average",
+        "from": 0,
+        "to": 39
+      },
+      {
+        "name": "average",
+        "from": 40,
+        "to": 60
+      },
+      {
+        "name": "above_average",
+        "from": 61,
+        "to": 100
+      }
+    ],
+    "basis": "On the two Federal Reserve questions, scored this way, US households with $500,000 or more in financial assets averaged 50 in 2022, with a standard deviation of 19. The average band is about half of that either side. It assumes that the ten firm questions behave the same way, which is not yet known."
+  },
+  "compare": {
+    "question": "national10",
+    "percent_lower": [
+      0,
+      2,
+      3,
+      7,
+      17,
+      24,
+      46,
+      63,
+      81,
+      93,
+      96
+    ],
+    "group": "US households with $500,000 or more in financial assets",
+    "source": "Survey of Consumer Finances, 2022, the firm's calculation from the public data"
+  },
+  "flags": [
+    {
+      "id": "sells",
+      "text": "Would sell everything after a fall, but the score is not low.",
+      "when": [
+        {
+          "answers": {
+            "fall": [
+              0
+            ]
+          },
+          "score": [
+            40,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "buys",
+      "text": "Would invest more after a fall, but the score is low.",
+      "when": [
+        {
+          "answers": {
+            "fall": [
+              3
+            ]
+          },
+          "score": [
+            0,
+            39
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disagree",
+      "text": "The first two answers disagree about how much risk is acceptable.",
+      "when": [
+        {
+          "answers": {
+            "national10": [
+              7,
+              8,
+              9,
+              10
+            ],
+            "national4": [
+              0
+            ]
+          }
+        },
+        {
+          "answers": {
+            "national10": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "national4": [
+              2,
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "gains",
+      "text": "Bolder about gains than about losses. Talk through a loss in dollars.",
+      "when": [
+        {
+          "bolder": {
+            "about": "gain",
+            "than": "loss",
+            "by": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "losses",
+      "text": "Calmer about losses than keen on gains. Ask about past falls.",
+      "when": [
+        {
+          "bolder": {
+            "about": "loss",
+            "than": "gain",
+            "by": 10
+          }
+        }
+      ]
+    }
+  ]
+}

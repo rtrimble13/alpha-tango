@@ -8,7 +8,12 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ### Added
 
-- `plan_tool.py capacity` (`plan-capacity/1.0`): the largest permanent loss, in dollars, that still leaves the core goals paid for, in the base case and in each scenario, after the advisory fee and fund costs. Section M.11. The plan file is unchanged.
+- `plan_tool.py capacity` (`plan-capacity/1.0`): the largest permanent loss, in dollars, that still leaves the core goals paid for, in the base case and in each scenario. Section M.11.
+
+### Changed
+
+- Secure, the scenarios, the cover for each earner and capacity use the **cautious return**: the discount rate less the advisory fee and fund costs (Section M.1). Version 0.1.0 used the discount rate with nothing taken off, which was slightly generous. `reconcile` still uses the discount rate, because the balance sheet does.
+- `rates.advisory_fee` and `rates.fund_costs` are now required in every plan file, even as 0. `project` reports `cautious` in place of `discount`.
 
 ## [0.1.0] - 2026-12-23
 

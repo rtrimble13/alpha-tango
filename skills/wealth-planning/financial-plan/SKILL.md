@@ -47,7 +47,7 @@ python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.t
 
 1. **The client decides.** Never add, drop, price or rerank a goal. Record the client's words. A goal without an amount or a date is "Not yet priced", never estimated for them.
 2. **Start from a confirmed economic balance sheet.** Same as-of date, base case, discount rate and horizon. Without one, stop and hand over to `beans-economic`.
-3. **Three market figures, kept apart** (M.1). The discount rate is an inflation-protected Treasury yield. The planning return is fafnir's approved assumptions. The size of the fall is market history. Never use one in place of another, and never supply one from memory.
+3. **Three market figures, kept apart** (M.1). The discount rate is an inflation-protected Treasury yield; less the advisory fee and fund costs, it is the cautious return that tests for Secure. The planning return is fafnir's approved assumptions. The size of the fall is market history. Never use one in place of another, and never supply one from memory.
 4. **No probability of success**, in any words. Name what fails, and when (V12).
 5. **Count only money the household can use at the time.** A plan that is short in one month is short.
 6. **Every need must be Secure, or page 1 says it is not**, with at least two ways to close the gap (V14). A higher investment return is never one of them. If the only fault is a scenario that was not run, page 1 names it instead.

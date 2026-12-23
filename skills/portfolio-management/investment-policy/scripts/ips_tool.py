@@ -14,11 +14,14 @@ output is generated from it. Subcommands:
   collect          run portable's read-only commands on the .port as of one date, for check
   check            set the .port and the book against the IPS: its policy, allocation, benchmark,
                    accounts, guidelines and risk limits (Task 3)
+  questionnaire    write the firm's risk questionnaire for a client to fill in
+  score            score a client's answers to it, and list what to discuss (Section I.6)
   schema           print the JSON Schema of ips/1.1 (assets/ips-1.1.schema.json is this output)
 
-The script computes one figure, the required return (D1). The SAA's expected return and risk are
-read from the po and risky answers the IPS cites, each checked against its SHA-256; the rest is
-checks (D2), one named approximation (D3) and formatting. Standard library only; Python 3.11+.
+The script computes two figures, the required return (D1) and the questionnaire's score. The SAA's
+expected return and risk are read from the po and risky answers the IPS cites, each checked against
+its SHA-256; the rest is checks (D2), one named approximation (D3) and formatting. Standard
+library only; Python 3.11+.
 
   python scripts/ips_tool.py validate ips.toml --json-out ips.json
   python scripts/ips_tool.py required-return ips.toml
@@ -28,6 +31,8 @@ checks (D2), one named approximation (D3) and formatting. Standard library only;
   python scripts/ips_tool.py collect ips.toml --port household.port --as-of 2026-06-30 --out run/ \\
       [--history history.bmk --riskless-rate 0.04]
   python scripts/ips_tool.py check ips.toml --in run/ --out check/
+  python scripts/ips_tool.py questionnaire --investments 960000 --out form/ [--pdf]
+  python scripts/ips_tool.py score --answers "7 C C A C C C C B B C B"
 """
 
 from __future__ import annotations
@@ -43,7 +48,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +60,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 SCHEMA = "ips/1.1"
 SCHEMAS = ("ips/1.0", SCHEMA)  # 1.1 adds risk.questionnaires and risk.loss; a 1.0 file still reads
+QUESTIONNAIRE = "1.0"  # the version of the firm's risk questionnaire in use (I.6)
 # The file derive writes for portfolio-optimization 0.2.0 and later (its plan's `ips_file`).
 OPTIMIZATION_FORMAT = "optimization-ips/1.0"
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -106,12 +113,6 @@ def req(kind: str, **kw: Any) -> dict[str, Any]:
 def opt(kind: str, **kw: Any) -> dict[str, Any]:
     return _f(kind, False, **kw)
 
-
-# The Grable and Lytton risk-tolerance scale: scores from 13 to 47. The bands are the firm's, half a
-# standard deviation (5.48) either side of the published mean (27.53). I.6 gives the source.
-GRABLE_LYTTON = "grable_lytton_13"
-SCORES = (13, 47)
-AVERAGE_SCORES = (25, 30)
 
 BASIS = {"real": req("bool"), "after_tax": req("bool"), "net_of_fees": req("bool")}
 # Expected returns fed to po are arithmetic: mean-variance needs the arithmetic mean (M.6).
@@ -194,9 +195,10 @@ SPEC: dict[str, Any] = {
                 "array",
                 of={
                     "person": req("str"),
-                    "instrument": req("enum", values=[GRABLE_LYTTON]),
-                    "score": req("int"),
+                    "version": req("str"),
                     "taken_on": req("date"),
+                    "investments": req("amount"),
+                    "answers": req("str"),
                 },
             ),
             "questionnaire_note": opt("str"),
@@ -790,26 +792,134 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
 RISK_1_1 = ("questionnaires", "questionnaire_note", "loss")
 
 
-def score_band(score: int) -> str:
-    low, high = AVERAGE_SCORES
-    return RISK_LEVELS[0] if score < low else RISK_LEVELS[1] if score <= high else RISK_LEVELS[2]
+def load_questionnaire(version: str) -> dict[str, Any]:
+    """The firm's questions and scoring: assets/risk-questionnaire-VERSION.json, for a website to read too."""
+    path = SKILL_DIR / "assets" / f"risk-questionnaire-{version}.json"
+    if not re.fullmatch(r"\d+\.\d+", version) or not path.is_file():
+        raise ValueError(f"there is no questionnaire version {version!r}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def question_text(text: str, investments: Decimal) -> str:
+    """Put the dollars in: {0.25} is a quarter of the investments, to 2 significant digits; {1:3} is to 3."""
+
+    def amount(found: re.Match[str]) -> str:
+        value = Decimal(found[1]) * investments
+        step = Decimal(1).scaleb(max(value.adjusted() - int(found[2] or 2) + 1, 0))
+        return f"${int((value / step).quantize(Decimal(1), ROUND_HALF_UP) * step):,}"
+
+    return re.sub(r"\{([\d.]+)(?::(\d))?\}", amount, text)
+
+
+def read_answers(questions: list[dict[str, Any]], text: str) -> dict[str, int]:
+    """Each answer by question: the number on a scale, or the option's place from 0."""
+    given = text.replace(",", " ").upper().split()
+    if len(given) != len(questions):
+        raise ValueError(f"needs {len(questions)} answers, and has {len(given)}")
+    out = {}
+    for i, (question, one) in enumerate(zip(questions, given, strict=True), 1):
+        if scale := question.get("scale"):
+            allowed = {str(n): n for n in range(scale["from"], scale["to"] + 1)}
+        else:
+            allowed = {chr(65 + n): n for n in range(len(question["options"]))}
+        if one not in allowed:
+            raise ValueError(f"question {i} must be from {next(iter(allowed))} to {list(allowed)[-1]}")
+        out[question["id"]] = allowed[one]
+    return out
+
+
+def score_questionnaire(form: dict[str, Any], text: str) -> dict[str, Any]:
+    """The score from 0 to 100, its band, the national comparison and the answers to discuss."""
+    answers = read_answers(form["questions"], text)
+    points = {
+        question["id"]: answers[question["id"]] * question["scale"]["points_each"]
+        if "scale" in question
+        else question["options"][answers[question["id"]]]["points"]
+        for question in form["questions"]
+    }
+    most = form["score"]["max_points"]
+    score = (200 * sum(points.values()) + most) // (2 * most)  # rounds half up, in whole numbers
+    band = next(b["name"] for b in form["score"]["bands"] if b["from"] <= score <= b["to"])
+
+    def average(about: str) -> Fraction:
+        ids = [question["id"] for question in form["questions"] if question["about"] == about]
+        return Fraction(sum(points[i] for i in ids), len(ids))
+
+    def holds(when: dict[str, Any]) -> bool:
+        low, high = when.get("score", (0, 100))
+        gap = when.get("bolder")
+        return (
+            low <= score <= high
+            and all(answers[i] in chosen for i, chosen in when.get("answers", {}).items())
+            and (gap is None or average(gap["about"]) - average(gap["than"]) >= gap["by"])
+        )
+
+    compare = form["compare"]
+    return {
+        "version": form["version"],
+        "status": form["status"],
+        "score": score,
+        "band": band,
+        "percent_lower": compare["percent_lower"][answers[compare["question"]]],
+        "percent_lower_of": compare["group"],
+        "discuss": [flag["text"] for flag in form["flags"] if any(holds(w) for w in flag["when"])],
+    }
+
+
+def questionnaire_model(form: dict[str, Any], investments: Decimal) -> list[tuple[Any, ...]]:
+    """The form a client fills in. It shows no points and no score."""
+    model: list[tuple[Any, ...]] = [
+        ("title", form["title"]),
+        ("p", form["intro"]),
+        ("p", "Your name: ______________________________    Date: ____________________"),
+    ]
+    for i, question in enumerate(form["questions"], 1):
+        model.append(("h3", f"{i}. {question_text(question['text'], investments)}"))
+        if scale := question.get("scale"):
+            ends = f"{scale['from']} is {scale['low'].lower()}. {scale['to']} is {scale['high'].lower()}."
+            model.append(("p", f"{ends} Your number: ______"))
+        else:
+            options = [question_text(o["text"], investments) for o in question["options"]]
+            model.append(("list", [f"{chr(65 + n)}. {text}" for n, text in enumerate(options)]))
+    blanks = ", ".join(f"{i}: ____" for i in range(1, len(form["questions"]) + 1))
+    model.append(("h3", "Your answers: a number for question 1, then a letter for each"))
+    model.append(("p", blanks))
+    model.append(
+        (
+            "p",
+            "You may decline to answer. Your answers help your adviser understand how you feel about risk. "
+            f"They do not choose your investments. Questionnaire version {form['version']}.",
+        )
+    )
+    return model
 
 
 def questionnaire_problems(r: dict[str, Any], prepared_on: dt.date) -> list[str]:
-    """V21: a score is on the scale and recent, and one that disagrees with `willingness` is explained."""
-    p, differ = [], []
+    """V21: the answers can be scored and are recent, and what they raise was discussed."""
+    p, discuss = [], []
     for i, row in enumerate(r.get("questionnaires", [])):
         where = f"V21 risk.questionnaires[{i}]"
-        if not SCORES[0] <= row["score"] <= SCORES[1]:
-            p.append(f"{where}.score: must be from {SCORES[0]} to {SCORES[1]}")
-        elif score_band(row["score"]) != r["willingness"]:
-            differ.append(row["person"])
         if not 0 <= (prepared_on - row["taken_on"]).days <= 366:
             p.append(f"{where}.taken_on: must be in the year before document.prepared_on")
-    if differ and not r.get("questionnaire_note"):
+        if dec(row["investments"]) < 1000:
+            p.append(f"{where}.investments: must be the amount the questions were shown with, 1000 or more")
+        try:
+            form = load_questionnaire(row["version"])
+        except ValueError as exc:
+            p.append(f"{where}.version: {exc}")
+            continue
+        try:
+            got = score_questionnaire(form, row["answers"])
+        except ValueError as exc:
+            p.append(f"{where}.answers: {exc}")
+            continue
+        if got["band"] != r["willingness"]:
+            got["discuss"].insert(0, f"The score, {got['score']}, is {lab(got['band']).lower()}.")
+        discuss += [f"{row['person']}: {text}" for text in got["discuss"]]
+    if discuss and not r.get("questionnaire_note"):
         p.append(
-            f"V21 risk.questionnaire_note: the score of {' and '.join(differ)} does not match willingness; "
-            "say what was discussed and why willingness is right"
+            "V21 risk.questionnaire_note: say what was discussed, and why willingness is right. "
+            + " ".join(discuss)
         )
     return p
 
@@ -849,14 +959,17 @@ def loss_problems(doc: dict[str, Any]) -> list[str]:
 def risk_rows(doc: dict[str, Any]) -> list[list[str]]:
     """T-4's rows for the questionnaire and for the three losses in dollars."""
     r = doc["risk"]
-    rows = [
-        [
-            f"Questionnaire: {row['person']}",
-            f"{row['score']} of {SCORES[1]}, {lab(score_band(row['score'])).lower()}",
-            f"Grable and Lytton scale, {iso(row['taken_on'])}. An input to willingness; it decides nothing",
-        ]
-        for row in r.get("questionnaires", [])
-    ]
+    rows = []
+    for row in r.get("questionnaires", []):
+        got = score_questionnaire(load_questionnaire(row["version"]), row["answers"])
+        rows.append(
+            [
+                f"Questionnaire: {row['person']}",
+                f"{got['score']} of 100, {lab(got['band']).lower()}",
+                f"The firm's questionnaire {got['version']} ({got['status']}), {iso(row['taken_on'])}. "
+                "An input to willingness; it decides nothing",
+            ]
+        )
     if x := r.get("loss"):
         rows += [
             ["Largest loss the client accepts", money(x["accepted"]), f"Stated on {iso(x['accepted_on'])}"],
@@ -2216,6 +2329,32 @@ def cmd_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_questionnaire(args: argparse.Namespace) -> int:
+    if args.investments < 1000:
+        raise IpsError("--investments must be 1000 or more")
+    try:
+        model = questionnaire_model(load_questionnaire(args.version), args.investments)
+    except ValueError as exc:
+        raise IpsError(str(exc)) from exc
+    args.out.mkdir(parents=True, exist_ok=True)
+    written = ["risk-questionnaire.md", "risk-questionnaire.html"]
+    (args.out / written[0]).write_text(to_markdown(model), encoding="utf-8")
+    (args.out / written[1]).write_text(to_html(model), encoding="utf-8")
+    if args.pdf:
+        write_pdf(args.out / written[1], args.out / "risk-questionnaire.pdf")
+        written.append("risk-questionnaire.pdf")
+    print(json.dumps({"written": written, "version": args.version, "investments": str(args.investments)}))
+    return 0
+
+
+def cmd_score(args: argparse.Namespace) -> int:
+    try:
+        print(json.dumps(score_questionnaire(load_questionnaire(args.version), args.answers), indent=2))
+    except ValueError as exc:
+        raise IpsError(str(exc)) from exc
+    return 0
+
+
 def cmd_schema(args: argparse.Namespace) -> int:
     print(json.dumps(json_schema(), indent=2))
     return 0
@@ -2869,6 +3008,13 @@ def _date(text: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"{text!r} is not YYYY-MM-DD") from exc
 
 
+def _amount(text: str) -> Decimal:
+    try:
+        return dec(text.replace(",", ""))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{text!r} is not an amount") from exc
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ips_tool.py", description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -2922,6 +3068,16 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--in", dest="inp", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
     s.set_defaults(func=cmd_check)
+    s = sub.add_parser("questionnaire", help="write the risk questionnaire for a client to fill in")
+    s.add_argument("--investments", type=_amount, required=True, help="the client's investments, in dollars")
+    s.add_argument("--version", default=QUESTIONNAIRE)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--pdf", action="store_true", help="also print it as a PDF")
+    s.set_defaults(func=cmd_questionnaire)
+    s = sub.add_parser("score", help="score a client's answers and list what to discuss")
+    s.add_argument("--answers", required=True, help='in order, such as "7 C C A C C C C B B C B"')
+    s.add_argument("--version", default=QUESTIONNAIRE)
+    s.set_defaults(func=cmd_score)
     s = sub.add_parser("schema", help="print the JSON Schema")
     s.set_defaults(func=cmd_schema)
     return p

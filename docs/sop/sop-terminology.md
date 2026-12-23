@@ -49,6 +49,7 @@ The tools were written for one person managing their own money, so some of their
 |---|---|
 | **Goal level** | A set of goals tested together: the needs; the needs and wants; then each further goal in the client's order. |
 | **Secure, Conditional, Not funded** | The three results a goal can have, defined in the [financial plan SOP](financial-plan-sop.md#three-results-instead-of-one-probability). |
+| **Cautious return** | The discount rate less the firm's fee and fund costs. The return a goal is tested at before it can be called Secure. |
 | **Planning return** | The return the plan expects from the client's investments, after fees, tax and inflation, from a dated source. An estimate, and never the basis for calling a goal Secure. |
 | **Planning worksheet** | The year-by-year projection of the client's money for each goal level. |
 | **Usable money** | Money the client can spend at the time without a penalty. |

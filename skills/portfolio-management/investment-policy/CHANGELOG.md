@@ -10,9 +10,10 @@ The IPS file's schema is now `ips/1.1`. A 1.0 file still reads, without the new 
 
 ### Added
 
-- `[[risk.questionnaires]]`: each owner's score on the Grable and Lytton risk-tolerance scale, taken on the University of Missouri's site. It informs willingness and sets nothing. Section I.6 gives the bands, the margin of error and the terms of use.
+- The firm's risk questionnaire, version 1.0, in `assets/risk-questionnaire-1.0.json`: 12 questions, their points, the bands and the answers to discuss, in one file that a website can read too. `ips_tool.py questionnaire` writes the form for a client, and `score` scores the answers. It informs willingness and sets nothing. It is not yet tested (Section I.6).
+- `[[risk.questionnaires]]`: each owner's answers. The score is always worked out from them.
 - `[risk.loss]`: the loss the owner accepts, the loss the core goals can absorb (`financial-plan` 0.2.0, `capacity`) and the SAA's worst past fall, all in dollars, in T-4. Derivation D5.
-- Rules V21 (the questionnaire) and V22 (the three losses).
+- Rules V21 (the questionnaire's answers, and what they raise) and V22 (the three losses).
 
 ## [0.3.0] - 2026-12-15
 

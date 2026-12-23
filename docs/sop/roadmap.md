@@ -63,6 +63,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P1 | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) The candidate mixes side by side, and refusing a final IPS without the three losses. The comparison itself is built, in `investment-policy` 0.4.0 | The reviewer, and a table made by hand from `po frontier` and `plan_tool.py fall` |
 | P2 | [alpha-tango#37](https://github.com/rtrimble13/alpha-tango/issues/37) The preparer, the reviewer and the SOP version in the IPS file | The review record |
 | P2 | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) Shared figures between the plan and the IPS | Copy by hand, and compare in the review |
+| P2 | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) The risk questionnaire on the firm's website, and its test after about 100 answers | The form `ips_tool.py questionnaire` writes, and a score that only starts a conversation |
 
 **Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Until then an IPS says that its return was not tested.
 

@@ -1,14 +1,14 @@
 # Financial plan SOP
 
-> **Draft: not in force.** The chief operating officer (COO) approved it on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The chief operating officer (COO) approved version 0.4 and the change in 0.5 on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.4 |
+| **Version** | 0.5 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: version 0.4, on 2026-12-23. CCO: pending, on a later day. |
+| **Approved by** | COO: version 0.4 and the change in 0.5, on 2026-12-23. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -47,7 +47,7 @@ The **base case** is the set of assumptions the client has confirmed. A **standa
 
 | Result | Meaning |
 |---|---|
-| **Secure** | Paid for in full and on time if investments earn only what inflation-protected government bonds pay, in the base case and in every standard scenario. It also survives a sharp fall in investments just as work stops. |
+| **Secure** | Paid for in full and on time if investments earn only what inflation-protected government bonds pay, less the firm's fee and fund costs, in the base case and in every standard scenario. It also survives a sharp fall in investments just as work stops. |
 | **Conditional** | Paid for in the base case, but not Secure. It needs a higher return, or fails in a scenario that the plan names. |
 | **Not funded** | Not paid for in the base case, even at the return the plan expects from investments |
 
@@ -55,11 +55,12 @@ Many plans give a probability of success, such as 85%. The number looks precise,
 
 ### Where markets come in
 
-The economic balance sheet has no market in it. Its scenarios change the household's own future: pay, spending, benefits and lifespan. The plan adds markets in two places, and keeps three figures apart:
+The economic balance sheet has no market in it. Its scenarios change the household's own future: pay, spending, benefits and lifespan. The plan adds markets in two places, and keeps four figures apart:
 
 | Figure | What it is | Used for |
 |---|---|---|
-| **Yield on inflation-protected government bonds** | A return that can be locked in today | The economic balance sheet, and the test for Secure |
+| **Yield on inflation-protected government bonds** | A return that can be locked in today | The economic balance sheet |
+| **Cautious return** | That yield, less the firm's fee and fund costs. In the example below, 2.5% less 0.7% is 1.8%. | The test for Secure |
 | **Planning return** | The firm's estimate of what the client's investments may earn | Telling Conditional from Not funded, and the years before and after the fall in the poor start. Never enough to make a goal Secure. |
 | **Market history** | What markets have done | The size of the fall in the poor-start scenario |
 
@@ -67,24 +68,24 @@ A poor start matters because an average return hides its order. A large fall jus
 
 ### An example
 
-This is the invented household from the economic balance sheet SOP: two earners, aged 45 and 43, who plan to stop work in 20 years. Amounts are in thousands of today's dollars, over their lifetimes, after setting aside the value of the home, which they do not intend to sell.
+This is the invented household from the economic balance sheet SOP: two earners, aged 45 and 43, who plan to stop work in 20 years. Amounts are in thousands of today's dollars, over their lifetimes, at the cautious return of 1.8%, after setting aside the value of the home, which they do not intend to sell.
 
 | The plan includes | Left over, base case | Income 20% lower | Spending 10% higher | Social Security 22% lower | Result |
 |---|---:|---:|---:|---:|---|
-| **Needs:** basic living costs, debts, taxes | 1,736 | 1,219 | 1,526 | 1,592 | Secure |
-| **And wants:** college for two children, a fuller lifestyle | 833 | 316 | 553 | 689 | Secure |
-| **And a want:** both stop work five years sooner | 296 | −107 | 19 | 151 | Conditional |
-| **And a wish:** a cabin for 250 in 2036 | 99 | −304 | −178 | −46 | Conditional |
+| **Needs:** basic living costs, debts, taxes | 1,766 | 1,211 | 1,522 | 1,580 | Secure |
+| **And wants:** college for two children, a fuller lifestyle | 738 | 184 | 414 | 553 | Secure |
+| **And a want:** both stop work five years sooner | 130 | −294 | −191 | −56 | Conditional |
+| **And a wish:** a cabin for 250 in 2036 | −81 | −505 | −402 | −267 | Conditional |
 
-They can afford all of it if everything goes as expected. They cannot afford all of it if their pay disappoints. The decision for them is whether to give up the cabin, or to keep both plans open and decide about the early stop later, when they know how their careers went.
+They can afford their needs and wants even if their pay disappoints. They can also stop work five years sooner if everything goes as expected, but not if one of these setbacks happens. The cabin needs more than the cautious return: 2.1% a year, after costs, tax and inflation. The plan expects their mix to earn 3.5%, an invented figure, so the cabin is Conditional. The decision for them is whether to give up the cabin, or to keep both plans open and decide about the early stop later, when they know how their careers went.
 
 ### Why the years matter as well as the total
 
-A lifetime total can be positive while a single year is short. If this household's income were 20% lower and they still bought the cabin in 2036, their available savings would run out that spring, about 130 short, although they would hold about 800 in retirement accounts. Money in those accounts generally cannot be used before age 59½ without an extra tax. The plan therefore checks each year, and counts only money the household can use at the time.
+A lifetime total can be positive while a single year is short. If this household's income were 20% lower and they still bought the cabin in 2036, their available savings would run out that spring, about 135 short, although they would hold about 760 in retirement accounts. Money in those accounts generally cannot be used before age 59½ without an extra tax. The plan therefore checks each year, and counts only money the household can use at the time.
 
 ### Protection
 
-The same test shows how much insurance a household needs. If the higher earner's income stopped now, and spending fell by a tenth, this household would need about 13 more in cash to cover its needs, because much of its money is in retirement accounts it cannot use yet. To keep the wants in its base case as well, college included, it would need about 690. For the lower earner the figures are nothing and about 170. Existing cover is taken off these amounts, and the household chooses which level to protect.
+The same test shows how much insurance a household needs. If the higher earner's income stopped now, and spending fell by a tenth, this household would need about 28 more in cash to cover its needs, because much of its money is in retirement accounts it cannot use yet. To keep the wants in its base case as well, college included, it would need about 920. For the lower earner the figures are nothing and about 365. Existing cover is taken off these amounts, and the household chooses which level to protect.
 
 ### Where it fits
 
@@ -103,7 +104,7 @@ The plan is the second link in the [chain of advice](README.md#how-the-processes
 | P1 | The plan must cover every subject in [step B2](#b2-review-each-planning-subject), or name it as left out, with the reason. | SEC Release IA-5248 (reasonable inquiry for a comprehensive plan); CFP Board Practice Standards |
 | P2 | The plan must rest on a client-confirmed economic balance sheet (EBS) with the same as-of date, base case, discount rate and planning age. It must be presented within 90 days of that date, or its balances must be refreshed first. | IA-5248; the 90 days are firm policy |
 | P3 | Goals are the client's. Each must have an amount in today's dollars, a date and a priority, confirmed by the client in writing. The firm must not add, drop or rerank one. | CFP Board Practice Standards; firm policy |
-| P4 | Each goal must be reported as Secure, Conditional or Not funded, as section 2 defines them. A Conditional goal must name the scenario it fails or the return it needs. | Firm policy |
+| P4 | Each goal must be reported as Secure, Conditional or Not funded, as section 2 defines them. A Conditional goal must name the scenario it fails or the return it needs. The test for Secure must use the **cautious return**: the EBS discount rate less the firm's fee and fund costs. | Firm policy |
 | P5 | The **planning return** must come from the firm's own capital market assumptions, in the version the owner has approved, for the client's current or proposed mix of investments, after fees, tax and inflation. If none is approved, the plan has no planning return. It may be used to separate Conditional from Not funded. It must not be enough to call a goal Secure. | CFA Institute Standard V(A); firm policy |
 | P6 | Every need must be Secure. If one is not, the plan must say so on its first page and give the client at least two ways to close the gap. If the only reason is a scenario that could not be run, the first page must name it instead. | Firm policy |
 | P7 | A goal counts as paid for only if no period to the end of the plan is short of usable money. Money that cannot be used without a penalty does not count until it can. | Firm policy |
@@ -269,7 +270,7 @@ The weighted average is slightly low, because it leaves out the benefit of diver
 - **Who:** Operator, checked by the adviser
 - **With:** `duk forecast cma --horizon 10y`
 - **Check:** The model version, run, date, mix and each deduction are in the notes.
-- **If not:** Go on without it. A goal that is not paid for at the EBS discount rate is then Not funded, and the poor-start scenario is named as not run, so no goal can be called Secure.
+- **If not:** Go on without it. A goal that is not paid for at the cautious return is then Not funded, and the poor-start scenario is named as not run, so no goal can be called Secure.
 - **Meets:** P5
 
 #### B4. Build the worksheet [Critical]
@@ -283,7 +284,7 @@ Make one projection for each goal level: the needs; the needs and wants; then ea
 - **Draw** from usable money first. Draw on retirement accounts only from the age the rules allow.
 - **Tax on retirement withdrawals** appears once: as the obligation in the EBS, or in each year, never both.
 
-Run each level at two returns: the EBS discount rate, and the planning return.
+Run each level at two returns: the cautious return, and the planning return.
 
 - **Who:** Operator
 - **With:** The `financial-plan` skill: `plan_tool.py project`
@@ -293,7 +294,7 @@ Run each level at two returns: the EBS discount rate, and the planning return.
 
 #### B5. Agree the worksheet with the EBS [Critical]
 
-The two are independent calculations of the same thing. Take the level that matches the EBS base case, at the EBS discount rate. Its ending balance, discounted to the as-of date, should equal economic net worth less the assets left out in step B4.
+The two are independent calculations of the same thing. Take the level that matches the EBS base case, and run it once more at the EBS discount rate, with no costs taken off. Its ending balance, discounted to the as-of date, should equal economic net worth less the assets left out in step B4.
 
 - **Who:** Operator
 - **Check:** The difference is no more than 1% of the EBS's total economic liabilities, and its cause is known. Debts whose interest differs from the discount rate explain a small one.
@@ -310,7 +311,7 @@ Apply each [standard scenario](economic-balance-sheet-sop.md#b5-prepare-the-scen
 
 The worst fall is the largest drop from a month-end high, with the mix rebalanced monthly, on a history that includes 2007 to 2009. For example, 60% U.S. stocks (SPY) and 40% U.S. bonds (AGG) fell 32%, and 80% and 20% fell 42%.
 
-All others use the EBS discount rate. For each level, also find the **required return**: the one rate at which the ending balance is zero.
+All others use the cautious return. For each level, also find the **required return**: the one rate at which the ending balance is zero.
 
 - **Who:** Operator
 - **With:** The worksheet; `duk ph --adj --close -f month` for each fund
@@ -320,7 +321,7 @@ All others use the EBS discount rate. For each level, also find the **required r
 
 #### B7. Size the protection
 
-Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and the wants in the EBS base case. A goal to stop work sooner is left out, because the survivor would choose again. The cover required is the cash that, held on the day, leaves no period short. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs.
+Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and the wants in the EBS base case. A goal to stop work sooner is left out, because the survivor would choose again. The cover required is the cash that, held on the day and earning the cautious return, leaves no period short. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs.
 
 - **Who:** Operator, with the adviser
 - **Check:** Each earner has two figures for each event, before and after existing cover.
@@ -543,7 +544,7 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) skill runs stages B and D and the update in stage F. People still decide, review and approve. Checked on 2026-12-23 with `financial-plan` 0.1.0, beans 1.4.0, ouch 0.11.0 and `investment-policy` 0.3.0, on the invented household in section 2.
+The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) skill runs stages B and D and the update in stage F. People still decide, review and approve. Checked on 2026-12-23 with `financial-plan` 0.2.0, beans 1.4.0, ouch 0.11.0 and `investment-policy` 0.4.0, on the invented household in section 2.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
@@ -585,3 +586,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed how results are reported (P4, P8), the standard for needs (P6), the reserve (P10), no commissions or referral fees (P13), the timing (P2, P17, P18), and building the planning skill before the next SOP. P5 and the poor start in B6 remained open. Section 2 says where markets enter the plan. |
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner decided the last two: the planning return comes from fafnir's assumptions (P5, B3), and the poor start uses 30% or the mix's own worst fall if larger (B6). B7 counts only usable cash, which corrects the example. |
 | 0.4 | 2026-12-23 | Claude, for the owner | The `financial-plan` skill is built, and replaces the spreadsheet (B4, section 8). P6 separates a need that fails a scenario from one that could not be tested. B6 says the planning return applies before and after the fall. D2 passes debt payments on with the needs. Approved by the COO. |
+| 0.5 | 2026-12-23 | Claude, for the owner | The test for Secure takes off the firm's fee and fund costs (P4, section 2, B3, B4, B6, B7). It used the full bond yield before, which was slightly generous. No result in the example changes. The owner agreed the change. |

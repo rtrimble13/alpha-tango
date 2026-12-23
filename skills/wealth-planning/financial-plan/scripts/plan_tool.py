@@ -105,8 +105,8 @@ SPEC: dict[str, Any] = {
             "discount_on": req("date"),
             "inflation": req("dec"),
             "inflation_source": req("str"),
-            "advisory_fee": opt("dec"),
-            "fund_costs": opt("dec"),
+            "advisory_fee": req("dec"),
+            "fund_costs": req("dec"),
             "tax_drag": opt("dec"),
             "planning": opt(
                 "table",
@@ -553,6 +553,12 @@ def levels(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def cautious_return(doc: dict[str, Any]) -> Decimal:
+    """The discount rate less the advisory fee and fund costs: what a locked-in yield leaves (M.1)."""
+    r = doc["rates"]
+    return dec(r["discount"]) - dec(r["advisory_fee"]) - dec(r["fund_costs"])
+
+
 def planning_return(doc: dict[str, Any]) -> Decimal | None:
     """fafnir's class returns at the mix's weights, after fees, fund costs, tax and inflation (M.2)."""
     r = doc["rates"]
@@ -582,12 +588,12 @@ def run(doc: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run(doc: dict[str, Any]) -> dict[str, Any]:
-    discount, planning = dec(doc["rates"]["discount"]), planning_return(doc)
+    cautious, planning = cautious_return(doc), planning_return(doc)
     sc = doc["scenarios"]
     out_levels, not_run = [], []
     for level in levels(doc):
         base = Case(doc, level)
-        at_discount = base.project(discount)
+        at_cautious = base.project(cautious)
         at_planning = base.project(planning) if planning is not None else None
         tests: dict[str, dict[str, Any]] = {}
         for key, name in SCENARIOS.items():
@@ -601,21 +607,21 @@ def _run(doc: dict[str, Any]) -> dict[str, Any]:
                 tests[name] = base.project(planning, dec(sc[key]))
             else:
                 value = sc[key] if key.endswith("_years") else dec(sc[key])
-                tests[name] = Case(doc, level, **{key: value}).project(discount)
+                tests[name] = Case(doc, level, **{key: value}).project(cautious)
         fails = [name for name, t in tests.items() if not t["paid"]]
-        paid = at_discount["paid"] or bool(at_planning and at_planning["paid"])
-        untested = at_discount["paid"] and not fails and bool(not_run)  # no gap found, but a test is missing
+        paid = at_cautious["paid"] or bool(at_planning and at_planning["paid"])
+        untested = at_cautious["paid"] and not fails and bool(not_run)  # no gap found, but a test is missing
         if not paid:
-            result, why = "Not funded", _shortfall(at_planning or at_discount)
-        elif at_discount["paid"] and not fails and not not_run:
+            result, why = "Not funded", _shortfall(at_planning or at_cautious)
+        elif at_cautious["paid"] and not fails and not not_run:
             result, why = "Secure", "Paid for in the base case and every scenario"
         elif untested:
             result, why = "Conditional", f"passes every scenario that was run; not run: {', '.join(not_run)}"
         else:
             result = "Conditional"
             reasons = [f"fails: {', '.join(fails)}"] if fails else []
-            if not at_discount["paid"]:
-                reasons.insert(0, "needs investments to earn more than the discount rate")
+            if not at_cautious["paid"]:
+                reasons.insert(0, "needs investments to earn more than the cautious return")
             reasons += [f"not run: {', '.join(not_run)}"] if not_run else []
             why = "; ".join(reasons)
         out_levels.append(
@@ -626,17 +632,17 @@ def _run(doc: dict[str, Any]) -> dict[str, Any]:
                 "why": why,
                 "untested": untested,
                 "required": base.required_return(),
-                "base": at_discount,
+                "base": at_cautious,
                 "base_at_planning": at_planning,
                 "scenarios": tests,
             }
         )
     return {
-        "discount": discount,
+        "cautious": cautious,
         "planning": planning,
         "levels": out_levels,
         "not_run": not_run,
-        "protection": [_protect(doc, loss, discount) for loss in doc.get("loss", [])],
+        "protection": [_protect(doc, loss, cautious) for loss in doc.get("loss", [])],
         "reserve": _reserve(doc),
         "goals": _goal_results(doc, out_levels),
     }
@@ -666,7 +672,7 @@ def _goal_results(doc: dict[str, Any], results: list[dict[str, Any]]) -> list[di
     return sorted(rows, key=lambda r: order[r["priority"]])
 
 
-def _protect(doc: dict[str, Any], loss: dict[str, Any], discount: Decimal) -> dict[str, Any]:
+def _protect(doc: dict[str, Any], loss: dict[str, Any], rate: Decimal) -> dict[str, Any]:
     """The cash needed on the day an income stops, for the needs and for the wants in the EBS (M.6)."""
     out: dict[str, Any] = {"person": loss["person"]}
     for event in ("death", "disability"):
@@ -676,7 +682,7 @@ def _protect(doc: dict[str, Any], loss: dict[str, Any], discount: Decimal) -> di
             change["survivor_benefits"] = dec(loss["survivor_benefits"])
         have = loss.get("life_cover" if event == "death" else "disability_cover")
         for name, level in zip(("needs", "wants"), levels(doc)[:2], strict=True):
-            need = _cash_needed(doc, level, discount, change)
+            need = _cash_needed(doc, level, rate, change)
             out[f"{event}_{name}"] = {
                 "needed": need,
                 "existing": dec(have) if have is not None else None,
@@ -807,9 +813,8 @@ def validate(doc: dict[str, Any]) -> list[str]:
     if not Decimal("-0.02") <= dec(r["discount"]) <= Decimal("0.06"):
         p.append("V5 rates.discount: outside -2% to 6%; it must exclude inflation")
     if plan := r.get("planning"):
-        for key in ("advisory_fee", "fund_costs", "tax_drag"):
-            if key not in r:
-                p.append(f"V5 rates.{key}: required with a planning return; state it, even as 0")
+        if "tax_drag" not in r:
+            p.append("V5 rates.tax_drag: required with a planning return; state it, even as 0")
         if sum((dec(c["weight"]) for c in plan["classes"]), D0) != D1:
             p.append("V5 rates.planning.classes: the weights must sum to exactly 1")
         if any(dec(c["weight"]) < 0 for c in plan["classes"]):
@@ -937,19 +942,13 @@ def worst_fall(mix: list[tuple[dict[str, Decimal], Decimal]]) -> dict[str, Any]:
 def capacity(doc: dict[str, Any], level_number: int = 2) -> dict[str, Any]:
     """The largest loss today that leaves a goal level paid for, in the base case and each scenario.
 
-    The money earns the discount rate after the advisory fee and fund costs, and the loss is never
-    recovered (M.11). Restricted and usable money lose the same share.
+    The money earns the cautious return, and the loss is never recovered (M.11). Restricted and
+    usable money lose the same share.
     """
     found = levels(doc)
     if not 1 <= level_number <= len(found):
         raise PlanError(f"--level must be from 1 to {len(found)}")
-    r = doc["rates"]
-    missing = [k for k in ("advisory_fee", "fund_costs") if k not in r]
-    if missing:
-        raise PlanError(
-            f"rates.{missing[0]} is needed: the loss is measured after the firm's fee and fund costs"
-        )
-    rate = dec(r["discount"]) - dec(r["advisory_fee"]) - dec(r["fund_costs"])
+    rate = cautious_return(doc)
     level = found[level_number - 1]
     with localcontext() as ctx:
         ctx.prec = 28
@@ -1222,7 +1221,7 @@ def render(
             [[g["name"], g["priority"], f"**{g['result']}**", g["why"]] for g in res["goals"]],
         ),
         "",
-        "- **Secure:** paid for if investments earn only the discount rate, in the base case and every "
+        "- **Secure:** paid for if investments earn only the cautious return, in the base case and every "
         "scenario, and after a poor start.",
         "- **Conditional:** paid for in the base case, but not Secure.",
         "- **Not funded:** not paid for in the base case, even at the planning return.",
@@ -1281,8 +1280,8 @@ def render(
         ),
         "",
         ("Poor start uses the planning return before and after the fall. " if "Poor start" in names else "")
-        + f"{'Every other' if 'Poor start' in names else 'Every'} column uses the discount rate, "
-        f"{pct(res['discount'])}.",
+        + f"{'Every other' if 'Poor start' in names else 'Every'} column uses the cautious return, "
+        f"{pct(res['cautious'])}.",
         "",
         "**Closest call in the base case**",
         "",
@@ -1369,8 +1368,14 @@ def render(
             [
                 [
                     "Discount rate, after inflation",
-                    pct(res["discount"]),
+                    pct(dec(r["discount"])),
                     f"{r['discount_source']}, {r['discount_on']}",
+                ],
+                [
+                    "Cautious return, the test for Secure",
+                    pct(res["cautious"]),
+                    f"The discount rate less {pct(dec(r['advisory_fee']))} advisory fee and "
+                    f"{pct(dec(r['fund_costs']))} fund costs",
                 ],
                 ["Planning return, after inflation, fees and tax", pct(res["planning"]), _planning_source(r)],
                 [

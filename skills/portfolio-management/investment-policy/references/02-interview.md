@@ -80,19 +80,22 @@ Ask, and record the answers verbatim:
 4. "How often do you look at the portfolio, and what do you do when it is down?"
 5. "Have you ever sold an investment because of its losses and regretted it?"
 
-**The questionnaire.** Ask each owner to take the Grable and Lytton risk-tolerance scale, alone and before seeing any mix, on the [University of Missouri's page](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/). It has 13 questions and is free. Record the score in `[[risk.questionnaires]]`.
+**The questionnaire.** Ask each owner to answer the firm's 12 questions, alone and before seeing any mix. `ips_tool.py questionnaire --investments N --pdf` writes the form, with dollar amounts scaled to what they have invested. Record the answers, not a score, in `[[risk.questionnaires]]`: a number for question 1, then a letter for each. `score` works out the result, and `validate` and `render` do the same from the file.
 
-| Score | Band |
+| Score, 0 to 100 | Band |
 |---|---|
-| 13 to 24 | Below average |
-| 25 to 30 | Average |
-| 31 to 47 | Above average |
+| 39 or less | Below average |
+| 40 to 60 | Average |
+| 61 or more | Above average |
 
-The bands are this skill's: about half a standard deviation (5.48) either side of the mean (27.53) of 160,279 people ([Kuzniak and others, 2015](https://openjournals.libs.uga.edu/fsr/article/view/3240)). Reliability is 0.77, so a score is good to about 5 points either way, and a change of less than 8 points between two years may be chance.
+The questions, points, bands and the answers to raise are in `assets/risk-questionnaire-1.0.json`. A website that asks them must read that file, so that both give the same score. Each question gives up to 30 points and counts equally.
 
 - **It is one input.** It measures willingness only. It never sets a mix, and a high score never raises the tolerance by itself.
-- **A score that disagrees** with the answers above, or with the other owner's, is a question to discuss. Record the outcome in `questionnaire_note` (V21).
-- **Link to it; never copy it.** The article that prints the questions allows non-commercial use only. Tell the owner that the university keeps the answers anonymously for research, and that they may decline. If they do, use questions 1 to 5.
+- **Discuss what it raises.** `score` lists answers that disagree with each other or with the score. Those, and a band that is not the willingness recorded, need an outcome in `questionnaire_note` (V21). Compare the two owners as well.
+- **It is not yet tested.** Two questions come from the Federal Reserve's Survey of Consumer Finances. The other ten are the firm's own. The bands rest on the two: households with $500,000 or more in financial assets averaged 50 in 2022, with a standard deviation of 19. Never call the questionnaire validated until its reliability has been measured, on about 100 completed forms, at 0.70 or more.
+- **Treat small differences as chance.** Until it is measured, read a score as good to about 10 points either way, and a change of less than 15 points between two years as possibly chance. Both are estimates.
+- **An owner may decline.** Then use questions 1 to 5.
+- **Never edit a version in use.** A changed question, band or flag is a new file with a new version. Past answers are scored by the version the owner took.
 
 Score willingness below average, average or above average from the answers taken together, citing them. Where stated tolerance and past behaviour disagree, behaviour weighs more.
 

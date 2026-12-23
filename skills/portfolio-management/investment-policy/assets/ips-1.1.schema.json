@@ -427,27 +427,34 @@
             "additionalProperties": false,
             "required": [
               "person",
-              "instrument",
-              "score",
-              "taken_on"
+              "version",
+              "taken_on",
+              "investments",
+              "answers"
             ],
             "properties": {
               "person": {
                 "type": "string",
                 "minLength": 1
               },
-              "instrument": {
-                "enum": [
-                  "grable_lytton_13"
-                ]
-              },
-              "score": {
-                "type": "integer",
-                "minimum": 1
+              "version": {
+                "type": "string",
+                "minLength": 1
               },
               "taken_on": {
                 "type": "string",
                 "format": "date"
+              },
+              "investments": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "Dollars, not negative"
+              },
+              "answers": {
+                "type": "string",
+                "minLength": 1
               }
             }
           },

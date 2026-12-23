@@ -1,11 +1,11 @@
 # Investment policy statement SOP
 
-> **Draft: not in force.** The policies marked † are recommendations that the owner has not decided yet. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The owner has decided its policies. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -37,7 +37,7 @@ Nothing takes effect until you approve it in writing. The firm checks your portf
 | Question | Where the answer comes from |
 |---|---|
 | **Ability:** how much loss could your finances absorb? | Your financial plan: the largest loss that still leaves your core goals paid for, and how steady your income is |
-| **Willingness:** how much loss could you live through without changing course? | What you say, what you did in past falls, and a standard questionnaire |
+| **Willingness:** how much loss could you live through without changing course? | What you say, what you did in past falls, and a short questionnaire |
 | **Need:** how much risk do your goals require? | The return that would pay for them |
 
 The lower of ability and willingness is your **risk tolerance**, and it is the ceiling. Need is a different kind of limit. If your goals can be paid for with less risk than you could tolerate, the firm shows you that choice first. Taking more is allowed. It should be a decision, with its reason written down.
@@ -62,7 +62,9 @@ The mix's fall must be no larger than the loss you accept, and no larger than th
 
 ### What the questionnaire is for
 
-You answer 13 published questions, the same ones every client answers. The score helps the firm notice a disagreement, for example between a high score and having sold in 2020. It is an input to a conversation. It does not choose your investments, and a high score alone never raises your risk tolerance.
+You answer 12 questions, the same ones every client answers, with dollar amounts scaled to what you have invested. The score, from 0 to 100, helps the firm notice a disagreement, for example between a high score and having sold in 2020. It is an input to a conversation. It does not choose your investments, and a high score alone never raises your risk tolerance.
+
+Two of the questions come from the Federal Reserve's survey of US households, which gives the firm something to compare an answer with. The other ten are the firm's own and are new. Until about 100 people have answered them, nobody can say how reliable the score is, so the firm treats it as a way to start a conversation.
 
 ### An example
 
@@ -107,26 +109,26 @@ The IPS is the third link in the [chain of advice](README.md#how-the-processes-f
 | P1 | The firm must not buy, sell or recommend an investment for a client until an IPS is approved, except under X1. | CFA Institute Standard III(C); SEC Release IA-5248, section II.B (reasonable understanding of the client's objectives) |
 | P2 | One IPS must cover all the investments the firm advises on for the client, as one portfolio. It must name any account left out. | Standard III(C) (the total portfolio); firm policy |
 | P3 | The IPS must rest on a client-confirmed financial plan and use its goals, cash flows, inflation and costs. It must be approved within 90 days of the plan's as-of date, or the plan's balances are refreshed first. | Firm policy |
-| P4 † | The **required return** must be calculated for the goals the client chose to keep. The IPS must show beside it the return the needs alone require. It is never lowered to fit a mix. | Firm policy |
+| P4 | The **required return** must be calculated for the goals the client chose to keep. The IPS must show beside it the return the needs alone require. It is never lowered to fit a mix. | Firm policy |
 | P5 | Risk tolerance must be the lower of ability and willingness, each with its evidence. Where they differ, the IPS must say so. | CFA Program, Level III; firm policy |
-| P6 † | The client must state the largest fall they could live with, in dollars. The SAA's worst fall in price history that includes 2007 to 2009 must not be larger. | Firm policy |
-| P7 † | The client must be shown at least three mixes, including the least risky one tested that reaches the required return. If they choose a riskier one, the IPS must record their reason. | IA-5248 (best interest, given the client's objectives); firm policy |
-| P8 † | Expected returns must come from the firm's own capital market assumptions, in the version the owner has approved, after the same costs as the plan. If none is approved, the IPS must say on its first page that the return was not tested. It is then tested within 30 days of the first approval. | Standard V(A); firm policy |
+| P6 | The client must state the largest fall they could live with, in dollars. The SAA's worst fall in price history that includes 2007 to 2009 must not be larger. | Firm policy |
+| P7 | The client must be shown at least three mixes, including the least risky one tested that reaches the required return. If they choose a riskier one, the IPS must record their reason. | IA-5248 (best interest, given the client's objectives); firm policy |
+| P8 | Expected returns must come from the firm's own capital market assumptions, in the version the owner has approved, after the same costs as the plan. If none is approved, the IPS must say on its first page that the return was not tested. It is then tested within 30 days of the first approval. | Standard V(A); firm policy |
 | P9 | Every risk limit must state what is measured, how, over what period, and what happens if it is breached. Every IPS must have at least a volatility limit, a limit on losses in a bad month, and a limit on the actual fall from a high. | [ADR 0007](../adr/0007-investment-policy-skill.md); firm policy |
-| P10 † | Each asset class must have a target, a corridor and a range. Unless the client agrees otherwise, the corridor is 5 percentage points or a quarter of the target, whichever is smaller. The range is twice the corridor. | Firm policy |
-| P11 † | No single security may exceed 5% of the portfolio when bought, or 10% at any time. Diversified funds named in the IPS are exempt. A holding the client asks to keep is listed with the reason and a plan to reduce it. | Firm policy |
+| P10 | Each asset class must have a target, a corridor and a range. Unless the client agrees otherwise, the corridor is 5 percentage points or a quarter of the target, whichever is smaller. The range is twice the corridor. | Firm policy |
+| P11 | No single security may exceed 5% of the portfolio when bought, or 10% at any time. Diversified funds named in the IPS are exempt. A holding the client asks to keep is listed with the reason and a plan to reduce it. | Firm policy |
 | P12 | Borrowing to invest, short sales, written options, and investments that cannot be sold within a week must not be used unless the IPS permits them by name. | Firm policy |
 | P13 | The policy benchmark must be the SAA held in investable funds or indexes, chosen in advance, with income included. It must not change because results were poor. | CFA Program, Level III (benchmark criteria); [portable ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md) |
 | P14 | Every IPS must be reviewed before the client sees it, by someone who did not prepare it. If the firm has no such person, the preparer must review it on a later day, and the IPS must say so ([independent review](sop-guidelines.md#independent-review)). | Firm policy |
 | P15 | The client must approve the IPS in writing before it takes effect. So must every change to it. | Firm policy; the advisory agreement |
 | P16 | The portfolio must be checked against the IPS at least once a quarter, and after any trade. | IA-5248 (monitoring); firm policy |
-| P17 † | A breach caused by the firm must be corrected by the end of the next trading day, and the client must not bear the loss. A breach caused by markets or by the client's cash flows must be corrected within 10 trading days, or the client must agree in writing to leave it, with an end date. | Firm policy |
+| P17 | A breach caused by the firm must be corrected by the end of the next trading day, and the client must not bear the loss. A breach caused by markets or by the client's cash flows must be corrected within 10 trading days, or the client must agree in writing to leave it, with an end date. | Firm policy |
 | P18 | The IPS must be reviewed with the client at least every 12 months, and within 30 days of the plan update that an event requires. The CCO may extend the 30 days once, in writing and with the reason, to no more than 90. | Standard III(C), whose guidance says at least annually; IA-5248; the 30 and 90 days are firm policy |
 | P19 | If the client asks to change their risk tolerance after a market move of 10% or more, the adviser must first review with them what the IPS says and why. The firm still carries out a client's instruction to sell. | Firm policy |
 | P20 | An approved IPS must never be edited. A change is a new version that states what changed and why. | Firm policy; Advisers Act Rule 204-2 |
 | P21 | An IPS, its estimates or its comparisons of mixes must not be shown to a prospective client as evidence of results without the CCO's written approval. | Advisers Act Rule 206(4)-1 (hypothetical performance) |
-| P22 † | The firm must accept reasonable restrictions the client sets on their account. At least once a quarter it must ask the client in writing to say if their finances, their objectives or those restrictions have changed, and how to reach the firm. | Investment Company Act Rule 3a-4 (a safe harbor for discretionary programs, not a requirement); firm policy |
-| P23 | Each owner must be asked to take the firm's published risk questionnaire before seeing any mix. It measures willingness only. It must not set a mix, and a high score alone must not raise the risk tolerance. A score that disagrees with the client's words or past behavior must be discussed, and the outcome recorded. An owner may decline. | CFA Institute Research Foundation, on tested questionnaires; firm policy |
+| P22 | The firm must accept reasonable restrictions the client sets on their account. At least once a quarter it must ask the client in writing to say if their finances, their objectives or those restrictions have changed, and how to reach the firm. | Investment Company Act Rule 3a-4 (a safe harbor for discretionary programs, not a requirement); firm policy |
+| P23 | Each owner must be asked to answer the firm's risk questionnaire before seeing any mix. It measures willingness only. It must not set a mix, and a high score alone must not raise the risk tolerance. A score that disagrees with the client's words or past behavior, and answers that disagree with each other, must be discussed, and the outcome recorded. The firm must not call the questionnaire validated until its reliability is measured at 0.70 or more. An owner may decline. | CFA Institute Research Foundation, on questionnaires; firm policy |
 | P24 | The loss the core goals can absorb must be calculated from the plan, after the firm's fee and fund costs, and must not be taken from a questionnaire. The SAA's worst fall must not be larger than that loss with everything else going to plan. If it is larger than that loss in the hardest scenario, the client must decide with the figures in view, and the IPS must record it. | Firm policy |
 
 ## 4. Process at a glance
@@ -248,20 +250,21 @@ Ask before showing any mix or return:
 | Would you rather have a steadier path or a higher expected end? | Their words |
 | What would make you call us and ask to sell? | Their words |
 
-Then ask each owner to take the [Grable and Lytton questionnaire](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/), alone, on the University of Missouri's page. Tell them first that the university keeps the answers anonymously for research, that they should enter nothing that identifies them, and that they may decline. The client sends the firm the score. The firm links to the questions and does not copy them.
+Then ask each owner to answer the firm's 12-question risk questionnaire, alone. The operator prepares it with the dollar amounts scaled to what they have invested. Tell them that there are no right answers, that the score does not choose their investments, and that they may decline. The firm plans to ask these questions on its own website during intake ([alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40)). Until then the client fills in the form.
 
-| Score, 13 to 47 | Reads as |
+| Score, 0 to 100 | Reads as |
 |---|---|
-| 24 or less | Below average |
-| 25 to 30 | Average |
-| 31 or more | Above average |
+| 39 or less | Below average |
+| 40 to 60 | Average |
+| 61 or more | Above average |
 
-A score is good to about 5 points either way.
+The tool works out the score from the answers and lists any that disagree with each other or with the score. Discuss each one. The questionnaire is not yet tested, so read a score as good to about 10 points either way, and never call it validated.
 
 If two people own the money, ask each one. Use the smaller loss unless they agree another figure. Where words and past behavior disagree, behavior weighs more.
 
-- **Who:** Adviser
-- **Check:** The loss is an amount in dollars, in the client's words, with the date. Each owner's score is recorded, or that they declined. If a score's band is not the willingness recorded, the notes say what was discussed. The tolerance is the lower of ability and willingness.
+- **Who:** Adviser, with the operator
+- **With:** `ips_tool.py questionnaire` for the form, and `ips_tool.py score` for the result
+- **Check:** The loss is an amount in dollars, in the client's words, with the date. Each owner's answers are in the IPS file, or a note that they declined. If the tool lists something to discuss, or a score's band is not the willingness recorded, the notes say what was said. The tolerance is the lower of ability and willingness.
 - **If not:** Do not choose for them. Ask again with an example in dollars.
 - **Meets:** P5, P6, P23
 
@@ -465,7 +468,7 @@ The **periodic** review repeats everything after the plan is updated. An **event
 Ask before reading out last year's answers.
 
 - **Who:** Adviser
-- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the acceptable loss, or of 8 points or more in a questionnaire score, has a reason. A smaller change in score may be chance.
+- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the acceptable loss, or of 15 points or more in a questionnaire score, has a reason. A smaller change in score may be chance. If the questionnaire has a new version, compare answers and not scores.
 - **If not:** Ask what changed.
 - **Meets:** P5, P6, P19
 
@@ -506,7 +509,7 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 | Record | Shows | Home | Kept by |
 |---|---|---|---|
-| Risk interview notes, with each questionnaire score | What the client said about loss, in their words, and when | `ips/<version>/` | Adviser |
+| Risk interview notes, with each owner's questionnaire answers | What the client said about loss, in their words, and when | `ips/<version>/` | Adviser |
 | Capacity for loss | What the core goals can absorb, and the plan it came from | `ips/<version>/` | Operator |
 | Candidate mixes, with their measurements | The client had a real choice, and what it rested on | `ips/<version>/` | Portfolio manager |
 | `ips.toml`, its rendered copies and evidence | The policy, and that it can be reproduced | `ips/<version>/` | Operator |
@@ -531,7 +534,7 @@ Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
 | B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Partial | The figures agree. Goals, inflation and costs are pasted from the plan by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
-| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview; the university's page | Partial | `validate` compares the three losses and the score when they are in the file. It does not yet refuse a final IPS that leaves them out, so the reviewer checks. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
+| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers when they are in the file. It does not yet refuse a final IPS that leaves them out, so the reviewer checks. The client's answers are copied from the form by hand. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36), [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
 | B4, B5 | `po frontier`; `plan_tool.py fall` | Partial | No tool puts the mixes side by side. Build a benchmark file for each one, and the table by hand. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
 | B4, B9 | `duk forecast cma` | Manual | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Then make the file `po` reads by hand, after the plan's costs. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16), [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
@@ -552,8 +555,9 @@ Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and
   - Investment Company Act [Rule 3a-4](https://www.govinfo.gov/content/pkg/CFR-2025-title17-vol5/xml/CFR-2025-title17-vol5-sec270-3a-4.xml): a safe harbor for discretionary advisory programs. It describes managing each account to the client's situation, reasonable restrictions, yearly contact and a quarterly written notice. Whether the firm needs it is a question for the CCO or counsel.
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c), V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention
 - **Risk questionnaire:**
-  - The [questionnaire](https://cafnr.missouri.edu/divisions/division-of-applied-social-sciences/research/investment-risk-tolerance-assessment/), by John Grable and Ruth Lytton, on the University of Missouri's site. Its page presents it for use alone or in consultation with a professional.
-  - Kuzniak, Rabbani, Heo, Ruiz-Menjivar and Grable, [The Grable and Lytton risk-tolerance scale: a 15-year retrospective](https://openjournals.libs.uga.edu/fsr/article/view/3240), Financial Services Review, 2015: 160,279 answers, mean 27.53, standard deviation 5.48, reliability 0.77. The bands in step B3 are the firm's, about half a standard deviation either side of the mean. The article may be copied for non-commercial use only.
+  - The firm's [questionnaire, version 1.0](../../skills/portfolio-management/investment-policy/assets/risk-questionnaire-1.0.json): the questions, points, bands and flags. The [interview](../../skills/portfolio-management/investment-policy/references/02-interview.md), section I.6, says how to use it.
+  - Federal Reserve Board, [Survey of Consumer Finances](https://www.federalreserve.gov/econres/scfindex.htm), 2022: the source of the first two questions, lightly adapted. Households with $500,000 or more in financial assets averaged 50 on them, on a scale of 0 to 100, with a standard deviation of 19. This is the firm's calculation from the public data. The average band is about half a standard deviation either side.
+  - Kuzniak, Rabbani, Heo, Ruiz-Menjivar and Grable, [The Grable and Lytton risk-tolerance scale: a 15-year retrospective](https://openjournals.libs.uga.edu/fsr/article/view/3240), Financial Services Review, 2015: a tested questionnaire with a reliability of 0.77. The firm's covers similar themes in its own words. That result does not carry over to it.
   - CFA Institute Research Foundation, [risk profiling briefs](https://www.cfainstitute.org/-/media/documents/book/rf-publication/2018/risk_compilation_2018.pdf), 2018: use a questionnaire with a reliability of at least 0.70, keep questions about capacity out of it, and treat the score as a starting point. Questionnaires typically explain less than 15% of the differences in risk between portfolios.
 - **Concepts:** CFA Program, Level III: the investment policy statement; ability, willingness and need to take risk; asset allocation and rebalancing; benchmark selection
 - **Decisions and methods in the codebases:**
@@ -567,3 +571,4 @@ Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed the policies that were open: the goals that set the required return (P4), the loss in dollars (P6), the choice of mix (P7), untested returns (P8), drift (P10), single securities (P11), breaches (P17) and the quarterly notice (P22). The firm's own questionnaire replaces a published one on a university's site (P23, B3, F2). |

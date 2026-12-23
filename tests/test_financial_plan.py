@@ -144,9 +144,17 @@ BEANS = {
 }
 
 
+@pytest.fixture(scope="module")
+def before_costs() -> dict:
+    """The sample with no fee or fund costs, so that it runs at the rate beans uses."""
+    d = plan.load(SAMPLE)[0]
+    d["rates"] |= {"advisory_fee": "0", "fund_costs": "0"}
+    return plan.run(d)
+
+
 @pytest.mark.parametrize("scenario", BEANS)
-def test_every_level_and_scenario_is_near_beans(results, scenario):
-    for level, want in zip(results["levels"], BEANS[scenario], strict=True):
+def test_every_level_and_scenario_is_near_beans(before_costs, scenario):
+    for level, want in zip(before_costs["levels"], BEANS[scenario], strict=True):
         got = level["base"] if scenario == "Base case" else level["scenarios"][scenario]
         if want is None:  # beans's own total is negative
             assert not got["paid"]
@@ -185,12 +193,18 @@ def test_the_reference_results(results):
     assert results["levels"][3]["scenarios"]["Poor start"]["short"] == "2074-12"
 
 
+def test_secure_is_tested_after_the_fee_and_fund_costs(results, before_costs):
+    assert results["cautious"] == Decimal("0.018") and before_costs["cautious"] == Decimal("0.025")
+    assert before_costs["levels"][3]["base"]["paid"] and not results["levels"][3]["base"]["paid"]
+    assert "more than the cautious return" in results["levels"][3]["why"]
+
+
 def test_without_assumptions_nothing_is_secure_and_the_poor_start_is_not_run(doc):
     del doc["rates"]["planning"]
     assert plan.validate(doc) == []
     r = plan.run(doc)
     assert r["planning"] is None and r["not_run"] == ["Poor start"]
-    assert {lv["result"] for lv in r["levels"]} == {"Conditional"}
+    assert [lv["result"] for lv in r["levels"]] == ["Conditional"] * 3 + ["Not funded"]
     text = plan.render(doc, r, "0" * 64, None)["plan.md"]
     assert "**One test is missing:** Poor start" in text and "**Not every need is Secure:**" not in text
     assert plan.need_problems(doc, r) == []  # no gap was found, so none has to be closed
@@ -209,7 +223,7 @@ def test_a_goal_only_the_planning_return_pays_for_is_conditional(doc):
     doc["goals"][-1].update(amount="800000", date=dt.date(2060, 6, 1))
     last = plan.run(doc)["levels"][-1]
     assert not last["base"]["paid"] and last["base_at_planning"]["paid"]
-    assert last["result"] == "Conditional" and "more than the discount rate" in last["why"]
+    assert last["result"] == "Conditional" and "more than the cautious return" in last["why"]
 
 
 def test_a_goal_neither_return_pays_for_is_not_funded(doc):
@@ -231,8 +245,8 @@ def test_the_planning_return_uses_the_mix_and_every_deduction(doc):
 
 def test_cover_counts_only_usable_money(results):
     higher, lower = results["protection"]
-    assert 12_000 < higher["death_needs"]["needed"] < 13_500
-    assert 687_000 < higher["death_wants"]["needed"] < 689_000
+    assert 27_000 < higher["death_needs"]["needed"] < 28_500
+    assert 918_000 < higher["death_wants"]["needed"] < 921_000
     assert higher["death_wants"]["gap"] == higher["death_wants"]["needed"] - 250_000
     assert lower["death_needs"]["needed"] == 0
     assert higher["disability_wants"]["gap"] is None  # the policy was not received
@@ -310,9 +324,9 @@ def test_each_rule_refuses(doc, rule):
 
 
 @pytest.mark.parametrize("key", ["advisory_fee", "fund_costs", "tax_drag"])
-def test_v5_a_planning_return_states_every_deduction(doc, key):
+def test_every_deduction_is_stated(doc, key):
     del doc["rates"][key]
-    assert has(plan.validate(doc), "V5")
+    assert has(plan.validate(doc), "V5" if key == "tax_drag" else "V1")
 
 
 def test_v5_old_assumptions_are_refused(doc):
@@ -386,12 +400,9 @@ def test_capacity_is_the_edge_of_the_projection(doc):
         assert plan.Case(cut, plan.levels(cut)[1]).project(got["rate"])["paid"] is paid
 
 
-def test_capacity_refuses_a_missing_fee_or_level(doc):
+def test_capacity_refuses_a_level_that_does_not_exist(doc):
     with pytest.raises(plan.PlanError, match="level"):
         plan.capacity(doc, 9)
-    del doc["rates"]["advisory_fee"]
-    with pytest.raises(plan.PlanError, match="advisory_fee"):
-        plan.capacity(doc)
 
 
 def test_the_commands_answer_and_refuse(tmp_path, capsys):
