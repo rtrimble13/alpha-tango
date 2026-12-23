@@ -1,6 +1,6 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open.
+- Status (2026-12-23): **SOP-1 waits for approval, and SOP-2 is drafted.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open. The financial plan SOP is a draft, version 0.3. The owner agreed its policies on 2026-12-23. It waits for its planning skill and for fafnir's capital market assumptions, then for approval.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
 
@@ -14,7 +14,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 |---|---|---|---|
 | SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Done. The ADR was accepted on 2026-12-23. |
 | SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In progress |
-| SOP-2 | Financial plan | alpha-tango, beans, others once scoped | Not started |
+| SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | Drafted |
 | SOP-3 | Investment policy statement | alpha-tango, portable | Not started |
 | SOP-4 | Asset allocation, strategic and tactical | alpha-tango, portable | Not started |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
@@ -45,6 +45,16 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [beans#54](https://github.com/rtrimble13/beans/issues/54) A separate rate for income | Test lower income |
 
 **Dependencies.** Operation Longevity Planning's LP-3 also changes `beans economic`: a yearly schedule in today's dollars. beans#46 and beans#51 touch the same settings, so whichever is built second follows the first.
+
+## SOP-2: Financial plan
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [alpha-tango#33](https://github.com/rtrimble13/alpha-tango/issues/33) A `financial-plan` skill: goals, projection, scenarios, results and report | A spreadsheet, checked against the EBS |
+| P2 | [beans#56](https://github.com/rtrimble13/beans/issues/56) The schedule by year, by priority | Copy the schedules by hand, with one document for each goal level |
+| P2 | [ouch#50](https://github.com/rtrimble13/ouch/issues/50) Tax for a later year | A scenario under today's law |
+
+**Dependencies.** beans#56 and Operation Longevity Planning's LP-3 are the same yearly schedule, and should be built once. The planning return in step B3 comes from fafnir's capital market assumptions, which wait for the forecast history and its approval ([fafnir#371](https://github.com/rtrimble13/fafnir/issues/371)). Until then no plan can call a goal Secure.
 
 ## Operator actions
 

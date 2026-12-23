@@ -8,6 +8,7 @@ The tools were written for one person managing their own money, so some of their
 
 - [Client documents](#client-documents)
 - [The economic balance sheet](#the-economic-balance-sheet)
+- [The financial plan](#the-financial-plan)
 - [Objectives and risk](#objectives-and-risk)
 - [Allocation](#allocation)
 - [Measurement](#measurement)
@@ -41,6 +42,16 @@ The tools were written for one person managing their own money, so some of their
 | **Base case** | The set of assumptions the client confirms as the most reasonable. |
 | **Scenario** | The base case with one stated change. |
 | **Planning age** | The age to which spending is planned: one the client has a real chance of reaching, not a life expectancy. |
+
+## The financial plan
+
+| Term | Meaning |
+|---|---|
+| **Goal level** | A set of goals tested together: the needs; the needs and wants; then each further goal in the client's order. |
+| **Secure, Conditional, Not funded** | The three results a goal can have, defined in the [financial plan SOP](financial-plan-sop.md#three-results-instead-of-one-probability). |
+| **Planning return** | The return the plan expects from the client's investments, after fees, tax and inflation, from a dated source. An estimate, and never the basis for calling a goal Secure. |
+| **Planning worksheet** | The year-by-year projection of the client's money for each goal level. |
+| **Usable money** | Money the client can spend at the time without a penalty. |
 
 ## Objectives and risk
 
