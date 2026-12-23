@@ -567,7 +567,7 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
   - Advisers Act Rule 204-2: books and records
   - Internal Revenue Code section 72(t): the additional tax on early withdrawals from retirement accounts, and its exceptions
 - **Professional standards:**
-  - CFP Board, Code of Ethics and Standards of Conduct, [Practice Standards for the Financial Planning Process](https://www.cfp.net/ethics/compliance-resources/2020/01/practice-standards-for-the-financial-planning-process): circumstances, goals, analysis, recommendations, presentation, implementation and monitoring. This SOP's stages A to F follow those seven steps. They bind CFP professionals, and the firm uses them as a guide.
+  - CFP Board, Code of Ethics and Standards of Conduct, Practice Standards for the Financial Planning Process, and its [answers to common questions](https://www.cfp.net/ethics/compliance-resources/2020/01/financial-planning-and-application-of-the-practice-standards-for-the-financial-planning-process) on them: circumstances, goals, analysis, recommendations, presentation, implementation and monitoring. This SOP's stages A to F follow those seven steps. They bind CFP professionals, and the firm uses them as a guide.
   - CFA Institute Standards of Professional Conduct III(C) Suitability, V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention, VI(A) Avoid or Disclose Conflicts, VI(C) Referral Fees
 - **Concepts:** CFA Program, Level III, private wealth management: goals-based planning, capital sufficiency analysis, and risk management for individuals
 - **Methods in the codebases:**
