@@ -2,6 +2,17 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-23
+
+### Added
+
+- The foundation for standard operating procedures in `docs/sop/`: an [index](docs/sop/README.md) with the operating model and the planned SOPs, [authoring guidelines](docs/sop/sop-guidelines.md) and a shared [terminology](docs/sop/sop-terminology.md), with a template in `templates/sop/`. No SOP is written yet.
+- [ADR 0008](docs/adr/0008-standard-operating-procedures.md), proposed: SOPs set policy, sequence and approvals, skills implement them, and tools define their figures.
+
+### Changed
+
+- [Authoring skills](docs/authoring-skills.md): a change to a skill checks the SOPs that name it.
+
 ## 2026-12-21
 
 ### Changed

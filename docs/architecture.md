@@ -44,13 +44,13 @@ alpha-tango/
 │   ├── CODEOWNERS              Default reviewers
 │   ├── ISSUE_TEMPLATE/         Skill problem and skill proposal forms
 │   └── pull_request_template.md
-├── docs/                       This documentation
+├── docs/                       This documentation; docs/sop/ holds the standard operating procedures
 ├── skills/
 │   ├── README.md               Catalog (generated table) and domain list
 │   └── equity-research/        Domain
 │       ├── README.md           Domain scope; first paragraph becomes the plugin description
 │       └── equity-valuation/   Skill
-├── templates/                  Scaffolds for `make new` (skill and domain)
+├── templates/                  Scaffolds for `make new` (skill and domain), and the SOP template
 ├── scripts/skillkit.py         Repository tooling (validate, catalog, versions, package, release)
 ├── tests/                      Tests for the tooling and for each skill's scripts
 ├── CHANGELOG.md                Repository-level changes (structure, tooling, docs)
