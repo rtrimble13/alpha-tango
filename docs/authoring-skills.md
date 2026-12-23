@@ -135,6 +135,7 @@ Claude Code's `claude plugin eval` runs eval cases stored under a plugin's `eval
 - Search the skill for references to anything you rename (`grep -rn "A.2.5" skills/<domain>/<skill>`).
 - Bump `metadata.version` according to [versioning-and-releases.md](versioning-and-releases.md), and add a changelog section.
 - Update the user guide if behavior visible to users changed.
+- If a [standard operating procedure](sop/README.md) names the skill, check that the two still agree, as the [SOP guidelines](sop/sop-guidelines.md#keeping-skills-in-line) describe.
 
 ## Review checklist
 

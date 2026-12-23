@@ -64,10 +64,10 @@ alpha-tango/
 │           ├── scripts/, assets/     Optional code and files the skill uses
 │           ├── README.md             User guide (not shipped in packages)
 │           └── CHANGELOG.md          Version history (not shipped in packages)
-├── templates/                        Scaffolds used by `make new`
+├── templates/                        Scaffolds: skills and domains (`make new`), SOPs
 ├── scripts/skillkit.py               Validation, catalog, versioning, packaging, releases
 ├── tests/                            Tests for skillkit
-├── docs/                             User and contributor documentation
+├── docs/                             User and contributor documentation, and the SOPs (docs/sop/)
 └── .github/                          CI, release workflow, issue and PR templates
 ```
 
@@ -89,6 +89,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and the reasons 
 | [Versioning and releases](docs/versioning-and-releases.md) | What MAJOR, MINOR and PATCH mean for a skill; how releases happen |
 | [Tooling](docs/tooling.md) | `skillkit`, `make` targets, pre-commit hooks and CI checks |
 | [Roadmap](docs/roadmap.md) | Planned domains, skills and enhancements |
+| [Standard operating procedures](docs/sop/README.md) | How an RIA is run on these skills and tools, for operators and clients |
 | [Decision records](docs/adr/README.md) | Why a domain or a rule is the way it is |
 | [Contributing](CONTRIBUTING.md) | Workflow for proposing and reviewing changes |
 
