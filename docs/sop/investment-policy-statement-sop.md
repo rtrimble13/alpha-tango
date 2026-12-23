@@ -105,10 +105,11 @@ The IPS is the third link in the [chain of advice](README.md#how-the-processes-f
 | P15 | The client must approve the IPS in writing before it takes effect. So must every change to it. | Firm policy; the advisory agreement |
 | P16 | The portfolio must be checked against the IPS at least once a quarter, and after any trade. | IA-5248 (monitoring); firm policy |
 | P17 † | A breach caused by the firm must be corrected by the end of the next trading day, and the client must not bear the loss. A breach caused by markets or by the client's cash flows must be corrected within 10 trading days, or the client must agree in writing to leave it, with an end date. | Firm policy |
-| P18 | The IPS must be reviewed with the client at least every 12 months, and within 30 days of the plan update that an event requires. The CCO may extend the 30 days once, in writing and with the reason, to no more than 90. | Standard III(C) (reassess regularly); IA-5248; the intervals are firm policy |
+| P18 | The IPS must be reviewed with the client at least every 12 months, and within 30 days of the plan update that an event requires. The CCO may extend the 30 days once, in writing and with the reason, to no more than 90. | Standard III(C), whose guidance says at least annually; IA-5248; the 30 and 90 days are firm policy |
 | P19 | If the client asks to change their risk tolerance after a market move of 10% or more, the adviser must first review with them what the IPS says and why. The firm still carries out a client's instruction to sell. | Firm policy |
 | P20 | An approved IPS must never be edited. A change is a new version that states what changed and why. | Firm policy; Advisers Act Rule 204-2 |
 | P21 | An IPS, its estimates or its comparisons of mixes must not be shown to a prospective client as evidence of results without the CCO's written approval. | Advisers Act Rule 206(4)-1 (hypothetical performance) |
+| P22 † | The firm must accept reasonable restrictions the client sets on their account. At least once a quarter it must ask the client in writing to say if their finances, their objectives or those restrictions have changed, and how to reach the firm. | Investment Company Act Rule 3a-4 (a safe harbor for discretionary programs, not a requirement); firm policy |
 
 ## 4. Process at a glance
 
@@ -402,7 +403,16 @@ The [events in the financial plan SOP](financial-plan-sop.md#e2-watch-for-events
 - **If not:** If an event is found late, X6.
 - **Meets:** P18
 
-#### E4. Respond when a client wants to change course
+#### E4. Ask the client what has changed
+
+Send it with the quarterly statement. Ask about their finances, their objectives, and any restriction they want to add, change or remove.
+
+- **Who:** Operator
+- **Check:** Within 10 trading days of each quarter-end, every client was sent the notice, with a way to reach the firm. Replies are filed.
+- **If not:** Send it now, and record the late date.
+- **Meets:** P22
+
+#### E5. Respond when a client wants to change course
 
 Read back what they said in step B3 and what the IPS says would happen. Show what the change does to each goal. Then follow the client's decision.
 
@@ -475,6 +485,7 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 | Review record | Who prepared it, who reviewed it, when, and what they found | `ips/<version>/` | Reviewer |
 | Signed approval | The client agreed to this version | `ips/<version>/` | Adviser |
 | Quarterly checks | The portfolio was compared with the policy | `ips/checks/<date>/` | Operator |
+| Quarterly notices and replies | The client was asked what had changed | Client folder, by quarter | Operator |
 | Exception log | Each breach, extension and correction: the cause, who decided, and when | The firm's private files | CCO |
 
 **Measures.** The COO reviews these each quarter, with the exception log:
@@ -501,7 +512,7 @@ Checked on 2026-12-23 with `investment-policy` 0.3.0, `financial-plan` 0.1.0 and
 | D3 | `portfolio-optimization`, Task 2 | Aligned | Not tried in this check. It has its own tests. | None needed |
 | E1, E2 | `investment-policy`, Task 3 | Partial | It shows today's breaches, not when each one began or why. Keep the dates in the exception log. | None needed |
 | F3 | `investment-policy`, Task 2: `diff` | Aligned | It lists what changed. The adviser writes why. | None needed |
-| A1, D4, E3, E4, F1, F2, F4 | None | Manual | People do these. | None needed |
+| A1, D4, E3 to E5, F1, F2, F4 | None | Manual | People do these. | None needed |
 
 ## 9. References
 
@@ -509,6 +520,7 @@ Checked on 2026-12-23 with `investment-policy` 0.3.0, `financial-plan` 0.1.0 and
   - [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B: advice in the client's best interest, based on a reasonable understanding of their objectives; updating the investment profile; monitoring at a frequency that suits the relationship
   - Advisers Act Rule 206(4)-1, and its [adopting release](https://www.sec.gov/files/rules/final/2020/ia-5653.pdf): advertisements and hypothetical performance
   - Advisers Act Rule 204-2: books and records
+  - Investment Company Act [Rule 3a-4](https://www.govinfo.gov/content/pkg/CFR-2025-title17-vol5/xml/CFR-2025-title17-vol5-sec270-3a-4.xml): a safe harbor for discretionary advisory programs. It describes managing each account to the client's situation, reasonable restrictions, yearly contact and a quarterly written notice. Whether the firm needs it is a question for the CCO or counsel.
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c), V(A) Diligence and Reasonable Basis, V(B) Communication with Clients and Prospective Clients, V(C) Record Retention
 - **Concepts:** CFA Program, Level III: the investment policy statement; ability, willingness and need to take risk; asset allocation and rebalancing; benchmark selection
 - **Decisions and methods in the codebases:**
