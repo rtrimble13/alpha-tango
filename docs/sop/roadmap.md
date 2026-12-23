@@ -1,6 +1,6 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.3. The owner approved its policies, and it waits for the CCO's approval. The ten gaps found in beans are filed, and the two marked P1 are being fixed.
+- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.5. The COO approved it on 2026-12-23. The owner also set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO. It waits for the CCO's approval, on a later day. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
 
@@ -33,8 +33,8 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 
 | Priority | Issue | Until it is built |
 |---|---|---|
-| P1 | [beans#45](https://github.com/rtrimble13/beans/issues/45) Sensitivity does not test dated schedules | Build scenarios as documents |
-| P1 | [beans#46](https://github.com/rtrimble13/beans/issues/46) Real and nominal rates can be mixed | The checks in step B3 |
+| P1 | [beans#45](https://github.com/rtrimble13/beans/issues/45) Sensitivity does not test dated schedules. Closed by [beans#55](https://github.com/rtrimble13/beans/pull/55) | Done |
+| P1 | [beans#46](https://github.com/rtrimble13/beans/issues/46) Real and nominal rates can be mixed. Closed by [beans#55](https://github.com/rtrimble13/beans/pull/55) | Done |
 | P2 | [beans#47](https://github.com/rtrimble13/beans/issues/47) The automatic estimate counts investment income and loan interest | Enter amounts |
 | P2 | [beans#48](https://github.com/rtrimble13/beans/issues/48) The preflight ignores the as-of date | Use the dated balance sheet |
 | P2 | [beans#49](https://github.com/rtrimble13/beans/issues/49) The comparison leaves out debts | Take them from the two balance sheets |

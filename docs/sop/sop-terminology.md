@@ -91,10 +91,11 @@ The tools were written for one person managing their own money, so some of their
 | **Source file** | The one file a document is produced from. The IPS's is `ips.toml`; its PDF is a copy. |
 | **Client folder** | The private location that holds a client's files. It is never a repository, public or private, that holds code or SOPs. |
 | **Exception** | A result outside the policy, or a step that could not be completed as written. |
+| **Exception log** | The firm's dated list of exceptions, waivers and extensions, with who decided and why. Kept in the firm's private files. |
 
 ## Roles
 
-A role is a set of duties, not a job title. In a small firm one person may hold several.
+A role is a set of duties, not a job title. In a small firm one person may hold several, and the SOPs [assume](README.md#what-the-sops-assume) that one person is CEO, COO and CCO.
 
 | Role | Duties in the SOPs |
 |---|---|
@@ -102,7 +103,8 @@ A role is a set of duties, not a job title. In a small firm one person may hold 
 | **Adviser** | Owns the client relationship and the advice; accountable for the client documents |
 | **Portfolio manager** | Accountable for allocation, holdings and trades within the IPS |
 | **Operator** | Runs the tools and skills, checks their output, and keeps the records |
-| **Reviewer** | Checks work before it is approved; not the person who prepared it (see the [guidelines](sop-guidelines.md#independent-review)) |
+| **Reviewer** | Checks work before it is approved; not the person who prepared it, unless the firm has nobody else (see the [guidelines](sop-guidelines.md#independent-review)) |
+| **Chief executive officer (CEO)** | Accountable for the firm as a whole. No SOP gives the CEO a separate approval. |
 | **Chief operating officer (COO)** | Owns the SOPs and approves them |
 | **Chief compliance officer (CCO)** | Approves each SOP's regulatory content, grants waivers, and runs the compliance program |
 | **Agent** | An AI agent running a skill for an operator. It prepares and checks. It never approves, never accepts a decision for the client or the firm, and is never the accountable role. |

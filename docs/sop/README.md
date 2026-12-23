@@ -12,6 +12,7 @@ An SOP says how the firm intends to work. It is not a contract, and not investme
 ## Contents
 
 - [How the processes fit together](#how-the-processes-fit-together)
+- [What the SOPs assume](#what-the-sops-assume)
 - [Where each fact is kept](#where-each-fact-is-kept)
 - [The SOPs](#the-sops)
 - [What the tools do not do](#what-the-tools-do-not-do)
@@ -45,6 +46,17 @@ flowchart LR
 The chain is drawn in one direction, but the work goes back and forth. The IPS sets the limits an allocation must meet, and the strategic allocation is then written into the IPS and approved with it. A goal the IPS shows to be out of reach goes back to the plan.
 
 Two things sit under every step: **market data and models** (fafnir and its companions), and **compliance and records**.
+
+## What the SOPs assume
+
+The owner set two working assumptions on 2026-12-23. They decide which rules the SOPs cite and how approvals work.
+
+| Assumption | What follows | If it is not so |
+|---|---|---|
+| The firm is registered with the U.S. Securities and Exchange Commission (SEC) | The Investment Advisers Act and the SEC's rules are the regulatory baseline | A state-registered adviser follows its state's rules. The CCO corrects the references and the record periods in every SOP. |
+| One person is chief executive officer (CEO), chief operating officer (COO) and chief compliance officer (CCO) | Nobody else in the firm's management checks that person's decisions, so the SOPs use [other controls](sop-guidelines.md#when-one-person-holds-the-senior-roles): later-day review, written reasons, and a log | Different people give the approvals, and the later-day rule is no longer needed |
+
+These are assumptions for writing procedures. They do not state that any firm is registered. A firm's registration can be checked on the SEC's [Investment Adviser Public Disclosure](https://adviserinfo.sec.gov/) site. The CCO confirms the registration before the firm uses an SOP with a client.
 
 ## Where each fact is kept
 

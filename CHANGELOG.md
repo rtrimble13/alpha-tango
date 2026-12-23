@@ -7,7 +7,8 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Added
 
 - The foundation for standard operating procedures in `docs/sop/`: an [index](docs/sop/README.md) with the operating model and the planned SOPs, [authoring guidelines](docs/sop/sop-guidelines.md) and a shared [terminology](docs/sop/sop-terminology.md), with a template in `templates/sop/`.
-- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 0.1, a draft that is not in force: building the economic balance sheet with beans, testing it with standard scenarios, and updating it, with the gaps found in the `beans-economic` skill. 0.3 records the owner's decisions on the discount rate, scenarios and update timing, and links the issues filed for the gaps. It is not in force until the CCO approves it.
+- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 0.1, a draft that is not in force: building the economic balance sheet with beans, testing it with standard scenarios, and updating it, with the gaps found in the `beans-economic` skill. 0.4 records the owner's decisions on the discount rate, scenarios and update timing, and links the issues filed for the gaps. 0.5 says how reviews and approvals work when one person is CEO, COO and CCO. It is not in force until the CCO approves it.
+- [What the SOPs assume](docs/sop/README.md#what-the-sops-assume): SEC registration, and one person as CEO, COO and CCO, with the controls that stand in for a second person.
 - [SOP roadmap](docs/sop/roadmap.md): the SOP work as a tracked project, `project:sops`, with one milestone for each SOP.
 - [ADR 0008](docs/adr/0008-standard-operating-procedures.md), accepted by the owner: SOPs set policy, sequence and approvals, skills implement them, and tools define their figures.
 
