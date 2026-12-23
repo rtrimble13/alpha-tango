@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO: approved 2026-12-23. CCO: pending. |
@@ -260,12 +260,12 @@ Enter amounts from the interview instead of the tool's automatic estimate. That 
 
 #### B4. Prepare the base case
 
-Write the answers into the skill's form and build the document. Use dated schedules, so that a retirement date is visible. Give every line a note, including the lines left out.
+Write the answers into the skill's form and build the document. Use dated schedules, so that a retirement date is visible. Give every line a note, including the lines left out. State the basis as `real`, and enter the discount rate's source and date.
 
 - **Who:** Operator
 - **With:** `beans-economic` skill, Phase 2
-- **Check:** `ebs-<date>-base.md` is built without error, and a reader can match each entry to the notes.
-- **If not:** Correct the entry the tool names. Never edit the built document by hand.
+- **Check:** `ebs-<date>-base.md` is built without error, no warning about mixed rates is left unanswered, and a reader can match each entry to the notes.
+- **If not:** Correct the entry the tool names, or record the client's reason for a growth rate above inflation. Never edit the built document by hand.
 - **Meets:** P1, P3
 
 #### B5. Prepare the scenarios
@@ -291,7 +291,7 @@ Build one document for each scenario that applies, changing only what the table 
 
 #### B6. Calculate
 
-Produce the base-case statement, the result of each scenario, and the skill's sensitivity report. Rank the assumptions by the scenario results. The sensitivity report cannot vary income, spending or a retirement date entered as dated schedules, and lists them as `inert`. That means not tested, not safe.
+Produce the base-case statement, the result of each scenario, and the skill's sensitivity report. Rank the assumptions by both. The sensitivity report varies one assumption at a time, and says how far each can move before economic net worth reaches zero. Copy its `not_tested` list into the notes: those items are untested, not safe. The scenarios cover the changes that happen together, such as the loss of an earner.
 
 - **Who:** Operator
 - **With:** `beans economic bs --file`; `beans-economic` skill, Phase 3, with `--compare` for each scenario
@@ -482,16 +482,16 @@ All are kept in the client folder. Until `books-and-records-sop.md` sets the fir
 
 ## 8. Skills and tools
 
-The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 on 2026-12-23, on the invented household in section 2.
+The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 and the skill as changed by [beans#55](https://github.com/rtrimble13/beans/pull/55) on 2026-12-23, on the invented household in section 2.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | [beans#53](https://github.com/rtrimble13/beans/issues/53) |
 | A5 | Skill, Phase 0 | Partial | The preflight takes net worth as of today even when given an earlier as-of date. Use the dated balance sheet. | [beans#48](https://github.com/rtrimble13/beans/issues/48) |
 | B1, B3 | Skill, Phase 1 | Partial | It does not ask whether income is after tax, or warn that the automatic estimate can include investment income and loan interest. Use the questions in B1 and the checks in B3, and enter amounts. | [beans#47](https://github.com/rtrimble13/beans/issues/47) |
-| B2 | Skill, Phase 1 | Partial | It asks for income growth and inflation on the same basis, but not the discount rate. Follow P4. One rate applies to every line, so test lower income instead. | [beans#46](https://github.com/rtrimble13/beans/issues/46), [beans#54](https://github.com/rtrimble13/beans/issues/54) |
+| B2 | Skill, Phase 1 | Partial | It keeps every rate on one basis. One discount rate applies to every line, so test lower income instead. | [beans#54](https://github.com/rtrimble13/beans/issues/54) |
 | B4 | Skill, Phase 2 | Partial | Two earners share one income line. Combine them, and keep each person's schedule in the note. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
-| B5, B6 | Skill, Phase 3 | Partial | It does not vary dated schedules, so income, spending and retirement date go untested. Build the scenarios as documents. | [beans#45](https://github.com/rtrimble13/beans/issues/45), [beans#50](https://github.com/rtrimble13/beans/issues/50) |
+| B5, B6 | Skill, Phase 3 | Partial | It tests each assumption alone, and does not run the standard scenarios. Build the scenarios as documents. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
 | B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | [beans#52](https://github.com/rtrimble13/beans/issues/52) |
 | D1 | `beans backup` | Aligned | | None needed |
 | F2, F4 | Skill, Phase 3 | Partial | It has no roll-forward, and its comparison leaves out debts. Follow F2 and F4. | [beans#49](https://github.com/rtrimble13/beans/issues/49), [beans#51](https://github.com/rtrimble13/beans/issues/51) |
@@ -521,3 +521,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-23 | Claude, for the owner | Recommended answers to the open decisions: why the TIPS yield and not the portfolio's return (P5); a scenario for lower benefits, and the loss of each earner (P7, B5); one extension after an event (P9); the market's rate shown apart in an update (F4). Issues linked in section 8. |
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner approved the recommendations of 0.2 as written. The open questions are closed. CCO approval remains. |
+| 0.4 | 2026-12-23 | Claude, for the owner | Steps B4 and B6 use what beans#55 added: one stated basis, and sensitivity tests of dated schedules. |
