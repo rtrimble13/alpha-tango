@@ -40,8 +40,9 @@ jobs:
       - name: Require a version bump and changelog entry for changed skills
         if: github.event_name == 'pull_request'
         env:
-          BASE_REF: ${{ github.base_ref }}
-        run: python scripts/skillkit.py check-versions --base "origin/${BASE_REF}"
+          # The commit, not the branch: a stacked pull request's base branch is deleted when it merges.
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python scripts/skillkit.py check-versions --base "${BASE_SHA}"
 
       - name: Test skillkit and the skills' scripts
         run: python -m pytest -q

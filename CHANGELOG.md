@@ -17,6 +17,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Changed
 
 - [Authoring skills](docs/authoring-skills.md): a change to a skill checks the SOPs that name it.
+- CI compares skill versions with the base commit, not the base branch, so a stacked pull request passes after the one below it merges and its branch is deleted.
 
 ## 2026-12-21
 
