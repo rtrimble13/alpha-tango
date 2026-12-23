@@ -1,11 +1,11 @@
 # Financial plan SOP
 
-> **Draft: not in force.** The owner agreed its policies on 2026-12-23, except two that are still open: how the planning return is set (P5), and how large a fall the poor-start scenario uses (step B6). It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The owner agreed its policies on 2026-12-23. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -60,7 +60,7 @@ The economic balance sheet has no market in it. Its scenarios change the househo
 | Figure | What it is | Used for |
 |---|---|---|
 | **Yield on inflation-protected government bonds** | A return that can be locked in today | The economic balance sheet, and the test for Secure |
-| **Planning return** | An estimate of what the client's investments may earn | Telling Conditional from Not funded. Never the test for Secure. |
+| **Planning return** | The firm's estimate of what the client's investments may earn | Telling Conditional from Not funded. Never the test for Secure. |
 | **Market history** | What markets have done | The size of the fall in the poor-start scenario |
 
 A poor start matters because an average return hides its order. A large fall just as pay stops does lasting harm: the household is selling to live on, and what is sold cannot recover.
@@ -84,7 +84,7 @@ A lifetime total can be positive while a single year is short. If this household
 
 ### Protection
 
-The same test shows how much insurance a household needs. If the higher earner's income stopped now, and spending fell by a tenth, this household would still cover its needs. It would be about 690 short of keeping its wants as well. For the lower earner the figure is about 170. Existing cover is taken off these amounts, and the household chooses which level to protect.
+The same test shows how much insurance a household needs. If the higher earner's income stopped now, and spending fell by a tenth, this household would need about 13 more in cash to cover its needs, because much of its money is in retirement accounts it cannot use yet. To keep the wants in its base case as well, college included, it would need about 690. For the lower earner the figures are nothing and about 170. Existing cover is taken off these amounts, and the household chooses which level to protect.
 
 ### Where it fits
 
@@ -104,11 +104,11 @@ The plan is the second link in the [chain of advice](README.md#how-the-processes
 | P2 | The plan must rest on a client-confirmed economic balance sheet (EBS) with the same as-of date, base case, discount rate and planning age. It must be presented within 90 days of that date, or its balances must be refreshed first. | IA-5248; the 90 days are firm policy |
 | P3 | Goals are the client's. Each must have an amount in today's dollars, a date and a priority, confirmed by the client in writing. The firm must not add, drop or rerank one. | CFP Board Practice Standards; firm policy |
 | P4 | Each goal must be reported as Secure, Conditional or Not funded, as section 2 defines them. A Conditional goal must name the scenario it fails or the return it needs. | Firm policy |
-| P5 | The **planning return** must be the lower of two published, dated long-term estimates for the client's current or proposed mix of investments, after fees, tax and inflation. It may be used to separate Conditional from Not funded. It must not be used to call a goal Secure. | CFA Institute Standard V(A); firm policy |
+| P5 | The **planning return** must come from the firm's own capital market assumptions, in the version the owner has approved, for the client's current or proposed mix of investments, after fees, tax and inflation. If none is approved, the plan has no planning return. It may be used to separate Conditional from Not funded. It must not be used to call a goal Secure. | CFA Institute Standard V(A); firm policy |
 | P6 | Every need must be Secure. If one is not, the plan must say so on its first page and give the client at least two ways to close the gap. | Firm policy |
 | P7 | A goal counts as paid for only if no period to the end of the plan is short of usable money. Money that cannot be used without a penalty does not count until it can. | Firm policy |
 | P8 | The plan must not state a probability of success. It must show the results of the standard scenarios and name the assumptions that matter most. | Standard V(B); firm policy |
-| P9 | The plan must show, for each earner, the cover that would keep the needs, and the cover that would keep the needs and wants, if that income stopped now. | Firm policy |
+| P9 | The plan must show, for each earner, the cover that would keep the needs, and the cover that would also keep the wants in the EBS base case, if that income stopped now. | Firm policy |
 | P10 | The plan must compare the client's reserve with this standard: three months of spending and debt payments with two steady incomes, six with one income or uneven pay, and twelve once investments pay the living costs. | Firm policy |
 | P11 | Before the firm recommends a course, it must compare the client's present course with at least one alternative. Each recommendation must state its reason, cost, main drawback, who acts and by when. | CFP Board Practice Standards; Standard V(A) |
 | P12 | A recommendation that would raise the firm's fees or otherwise benefit it, such as moving a workplace retirement account to the firm, must compare leaving things as they are, include all costs, and state the conflict in writing. | IA-5248 (account type and rollovers; conflicts) |
@@ -159,7 +159,8 @@ flowchart LR
 | Goals and priorities | Interview notes | Client |
 | Insurance policies, estate documents, benefit booklets, latest tax return | Documents in the client folder | Client |
 | Tax estimate | `ouch` profile and output, in the client folder | Operator |
-| Planning return | Two published estimates, each with source and date | Adviser |
+| Planning return | Capital market assumptions, with their model version and date | fafnir |
+| Market history for the client's mix | Month-end adjusted prices of one fund for each asset class | fafnir |
 | The previous plan and action list, for an update | The client folder | This SOP |
 
 ### Outputs
@@ -261,10 +262,13 @@ Start from the spending and obligations in the EBS. Split them into needs and wa
 
 #### B3. Set the planning return
 
-Take two published long-term estimates, each less than 12 months old, for the client's current or proposed mix. Take off inflation, the firm's fee, fund costs and tax. Use the lower.
+Take the 10-year compound return for each asset class from the latest month-end set on or before the as-of date. Weight them by the client's current or proposed mix. Take off the firm's fee, fund costs and tax, then the inflation the assumptions state.
 
-- **Who:** Adviser
-- **Check:** Both sources, their dates, the mix and each deduction are in the notes. The result is a compound annual rate.
+The weighted average is slightly low, because it leaves out the benefit of diversification. The estimate covers 10 years and the plan runs longer, so the plan says so.
+
+- **Who:** Operator, checked by the adviser
+- **With:** `duk forecast cma --horizon 10y`
+- **Check:** The model version, run, date, mix and each deduction are in the notes.
 - **If not:** Go on without it. A goal that is not paid for at the EBS discount rate is then Not funded, and the poor-start scenario is named as not run, so no goal can be called Secure.
 - **Meets:** P5
 
@@ -302,19 +306,21 @@ Apply each [standard scenario](economic-balance-sheet-sop.md#b5-prepare-the-scen
 
 | Scenario | Change | Return used |
 |---|---|---|
-| Poor start | Investments fall 30% in the month work stops, or now if it has stopped | Planning return after the fall |
+| Poor start | Investments fall in the month work stops, or now if it has stopped. The fall is 30%, or the worst fall of the client's own mix in fafnir's history if that is larger. | Planning return after the fall |
+
+The worst fall is the largest drop from a month-end high, with the mix rebalanced monthly, on a history that includes 2007 to 2009. For example, 60% U.S. stocks (SPY) and 40% U.S. bonds (AGG) fell 32%, and 80% and 20% fell 42%.
 
 All others use the EBS discount rate. For each level, also find the **required return**: the one rate at which the ending balance is zero.
 
 - **Who:** Operator
-- **With:** The worksheet
+- **With:** The worksheet; `duk ph --adj --close -f month` for each fund
 - **Check:** Every level has a result for every scenario that applies, and a required return.
 - **If not:** Complete it, or name the scenario as not run.
 - **Meets:** P4, P8
 
 #### B7. Size the protection
 
-Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and wants. A shortfall is the cover required. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs.
+Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and the wants in the EBS base case. A goal to stop work sooner is left out, because the survivor would choose again. The cover required is the cash that, held on the day, leaves no period short. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs.
 
 - **Who:** Operator, with the adviser
 - **Check:** Each earner has two figures for each event, before and after existing cover.
@@ -544,7 +550,7 @@ No skill runs this process yet. Checked on 2026-12-23 with beans 1.4.0, ouch 0.1
 | A2 | `beans-economic` skill, through the EBS SOP | Aligned | | None needed |
 | A4, B9 | `ouch estimate`, `ouch scenario` | Partial | It estimates 2025 and 2026 only. For a year after work stops, change the profile in a scenario and treat the answer as today's law. Some deductions in it expire after 2028, so do not carry them forward. | [ouch#50](https://github.com/rtrimble13/ouch/issues/50) |
 | B1, B8 | None | Manual | No tool holds goals with priorities. `beans goal` tracks a savings balance towards one amount. Keep the goals list by hand. | [alpha-tango#33](https://github.com/rtrimble13/alpha-tango/issues/33) |
-| B3 | None | Manual | fafnir's own estimates (`duk forecast cma`) are not ready. Use two published sources. | [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
+| B3 | `duk forecast cma` | Manual | The read is built, and on 2026-12-23 fafnir held no approved assumptions. Until it does, plans have no planning return: the poor start is not run, and no goal can be called Secure. | [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B4 to B7 | None | Manual | No tool projects a household year by year. Use a spreadsheet, and rely on the check in B5. | [alpha-tango#33](https://github.com/rtrimble13/alpha-tango/issues/33) |
 | B4, B5 | `beans economic npv` | Partial | It gives the lifetime total for one set of goals and no yearly figures. Build one document for each goal level to check the worksheet. | [beans#56](https://github.com/rtrimble13/beans/issues/56) |
 | B11 | None | Manual | Write the plan from B11's outline. | [alpha-tango#33](https://github.com/rtrimble13/alpha-tango/issues/33) |
@@ -567,6 +573,7 @@ No skill runs this process yet. Checked on 2026-12-23 with beans 1.4.0, ouch 0.1
 - **Concepts:** CFA Program, Level III, private wealth management: goals-based planning, capital sufficiency analysis, and risk management for individuals
 - **Methods in the codebases:**
   - `investment-policy`: [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), D1, the required return, and its [interview](../../skills/portfolio-management/investment-policy/references/02-interview.md)
+  - fafnir: [`duk forecast cma`](https://github.com/rtrimble13/fafnir/blob/main/doc/duk.md), its horizons, inflation assumption and bands
   - ouch: [manual](https://github.com/rtrimble13/ouch/blob/main/docs/MANUAL.md), section 16, accuracy and known limits
   - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"
 - **Related SOPs:** [Economic balance sheet](economic-balance-sheet-sop.md); `investment-policy-statement-sop.md`, `client-review-sop.md` and `books-and-records-sop.md` (all planned)
@@ -576,4 +583,5 @@ No skill runs this process yet. Checked on 2026-12-23 with beans 1.4.0, ouch 0.1
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
-| 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed how results are reported (P4, P8), the standard for needs (P6), the reserve (P10), no commissions or referral fees (P13), the timing (P2, P17, P18), and building the planning skill before the next SOP. P5 and the poor start in B6 remain open. Section 2 says where markets enter the plan. |
+| 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed how results are reported (P4, P8), the standard for needs (P6), the reserve (P10), no commissions or referral fees (P13), the timing (P2, P17, P18), and building the planning skill before the next SOP. P5 and the poor start in B6 remained open. Section 2 says where markets enter the plan. |
+| 0.3 | 2026-12-23 | Claude, for the owner | The owner decided the last two: the planning return comes from fafnir's assumptions (P5, B3), and the poor start uses 30% or the mix's own worst fall if larger (B6). B7 counts only usable cash, which corrects the example. |
