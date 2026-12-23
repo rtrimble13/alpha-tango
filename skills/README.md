@@ -16,6 +16,7 @@ Every skill in the repository, grouped by financial domain. Each domain director
 | [`investment-policy`](portfolio-management/investment-policy/README.md) | portfolio-management | 0.3.0 | Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills. |
 | [`portfolio-analytics`](portfolio-management/portfolio-analytics/README.md) | portfolio-management | 0.4.0 | A standardized performance report for a portfolio kept in portable: the total portfolio against its benchmark, and each account in absolute terms. |
 | [`portfolio-optimization`](portfolio-management/portfolio-optimization/README.md) | portfolio-management | 0.2.0 | Chooses and runs portable's optimizer to fit a portfolio's IPS: the target allocation, the frontier, and tax-aware trades to a target or the allocation policy. |
+| [`financial-plan`](wealth-planning/financial-plan/README.md) | wealth-planning | 0.1.0 | Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS. |
 <!-- skills-catalog:end -->
 
 ## Domains
@@ -25,6 +26,7 @@ Every skill in the repository, grouped by financial domain. Each domain director
 | [equity-research](equity-research/README.md) | `equity-research` | Single-company equity analysis: valuation, financial-statement analysis, earnings quality, capital structure |
 | [factor-analysis](factor-analysis/README.md) | `factor-analysis` | Analysis of fafnir's equity factor model: factor returns, exposures, attribution, risk decomposition, candidate factors and model health |
 | [portfolio-management](portfolio-management/README.md) | `portfolio-management` | A portfolio kept in portable: its performance, risk and allocation, for the total portfolio and each account, with every figure computed by portable |
+| [wealth-planning](wealth-planning/README.md) | `wealth-planning` | A household's financial plan: goals, lifetime cash flow, protection and the other planning subjects, starting from an economic balance sheet kept in beans |
 
 Planned domains are listed in the [roadmap](../docs/roadmap.md).
 

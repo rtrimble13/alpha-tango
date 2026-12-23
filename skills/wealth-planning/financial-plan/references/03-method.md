@@ -1,0 +1,124 @@
+# Financial plan: Section M (method)
+
+Part of the `financial-plan` skill ([SKILL.md](../SKILL.md)). What `plan_tool.py` computes and how. Amounts are in today's dollars, and rates exclude inflation, except where a key says nominal.
+
+## Contents
+
+- [M.1 Three market figures](#m1-three-market-figures)
+- [M.2 The planning return](#m2-the-planning-return)
+- [M.3 The projection](#m3-the-projection)
+- [M.4 Results, required return and agreement with the balance sheet](#m4-results-required-return-and-agreement-with-the-balance-sheet)
+- [M.5 The scenarios and the poor start](#m5-the-scenarios-and-the-poor-start)
+- [M.6 Protection](#m6-protection)
+- [M.7 The hand-over](#m7-the-hand-over)
+- [M.8 The reserve](#m8-the-reserve)
+- [M.9 The rules](#m9-the-rules)
+- [M.10 Limits of the method](#m10-limits-of-the-method)
+
+### M.1 Three market figures
+
+| Figure | Source | Used for |
+|---|---|---|
+| Discount rate | A TIPS yield, as set in the economic balance sheet | Every projection except the poor start; the test for Secure |
+| Planning return | fafnir's capital market assumptions, in the version the owner approved | Telling Conditional from Not funded; the poor start |
+| The worst fall | fafnir's price history | The size of the fall in the poor start |
+
+The scenarios in the balance sheet change the household's own future. They never ask what markets do.
+
+### M.2 The planning return
+
+`[rates.planning]` records fafnir's answer: `model` with its version, `run_id`, `origin` (the latest month-end on or before the as-of date), `horizon` (10y), `inflation_assumption`, and for each asset class its weight in the client's mix and its `exp_return_geo`.
+
+- Nominal = the sum of weight × `exp_return_geo`.
+- Net = nominal − `advisory_fee` − `fund_costs` − `tax_drag`.
+- Planning return = (1 + net) ÷ (1 + `inflation_assumption`) − 1.
+
+Use the compound figure, `exp_return_geo`, not the arithmetic one. The weighted average of compound returns is slightly low, because it leaves out the benefit of diversification. The estimate covers 10 years and the plan runs longer. The plan says both.
+
+### M.3 The projection
+
+`project` runs month by month from the as-of date to the end of the horizon. For each month:
+
+1. Balances grow by the month's rate, (1 + annual)^(1/12) − 1.
+2. Money in: pay after tax, then benefits. Money out: living costs, the goals at that level, and debt payments.
+3. Retirement saving goes into the restricted account, but no more than what is left that month.
+4. A shortfall is taken from usable money first, then from restricted money that has opened.
+5. If usable money and open restricted money together are below zero, the month is **short**.
+
+Schedules follow the timing `beans economic` uses: the first payment falls one month after a row starts, and growth compounds monthly. A dated goal is paid in its month. Debt payments are fixed in dollars, so in today's dollars they shrink by `inflation`.
+
+A level is **paid for** when no month is short and the ending balance is not negative. Levels are: the needs; the needs and the wants in the balance sheet; then each other goal, in the client's order.
+
+### M.4 Results, required return and agreement with the balance sheet
+
+| Result | Test |
+|---|---|
+| **Secure** | Paid for at the discount rate in the base case and in every scenario that applies, and paid for after a poor start. Every scenario must have been run |
+| **Conditional** | Paid for in the base case, at the discount rate or the planning return, but not Secure |
+| **Not funded** | Not paid for in the base case at either |
+
+A goal takes the result of the level that first includes it.
+
+**Required return:** the one rate at which the starting money and every flow net to zero. It ignores when restricted money opens, so a level can have a low required return and still be short in one month. If no rate between −10% and 25% does it, or more than one does, the script says so.
+
+**Agreement.** `reconcile` discounts the ending balance of the second level, at the discount rate, and compares it with economic net worth less the assets that are kept. It must be within 1% of total economic liabilities. A small difference comes from debts whose interest differs from the discount rate. Look first for a row counted twice, a date that differs, or debt payments left in spending.
+
+### M.5 The scenarios and the poor start
+
+| Key | Scenario | Change |
+|---|---|---|
+| `income_cut` | Lower income | Pay is lower by this share, throughout |
+| `earlier_years` | Early stop | Pay stops this many years sooner than the level assumes |
+| `spending_rise` | Higher spending | Living costs are higher by this share |
+| `benefit_cut` | Lower benefits | Social Security is lower by this share |
+| `longer_years` | Longer life | The horizon is longer |
+| `poor_start_fall` | Poor start | Every balance falls by this share in the first month without pay, or now if pay has stopped. The planning return applies before and after |
+
+The SOP sets the sizes. `fall` sizes the poor start: it combines month-end adjusted prices of one fund for each class at the client's weights, rebalanced monthly, and finds the largest drop from a high. Use the larger of that and 30%. The history must reach October 2007, so that it includes the fall of 2007 to 2009.
+
+A scenario that cannot apply, such as lower income when nobody works, goes in `[scenarios.not_applicable]` with the reason.
+
+### M.6 Protection
+
+For each earner and each event, the script removes that person's pay and finds the cash which, held today, leaves no month short at the discount rate. It does this for the needs, and for the needs and the wants in the balance sheet.
+
+- **Death:** living costs fall to `spending_share`, and `survivor_benefits` replaces the household's Social Security.
+- **Disability:** pay ends; costs and Social Security stay as they are.
+
+A goal to stop work sooner is left out, because the household would choose again. The answer can exceed the lifetime shortfall, because restricted money may not open in time. It is found to the nearest 100. The gap is the need less existing cover; without the policy there is no gap to report, only the need.
+
+### M.7 The hand-over
+
+`handover --level N` writes what `ips.toml` needs for the goals method, on a real, after-tax, net-of-fees basis: `[[goals]]` with priorities, and the derivation's value, date and flows. Monthly rows become yearly amounts at the average date of their payments. Debt payments are needs, one for each year. The value is all investments, without assets that are kept.
+
+Paste it into `ips.toml`, then run the `investment-policy` skill's `required-return`. Its answer must be within 0.1 point of the plan's required return for that level.
+
+### M.8 The reserve
+
+The standard is a number of months of living costs and debt payments: 3 with two steady incomes, 6 with one income or uneven pay, 12 once investments pay the living costs. `held` is cash set aside, already inside the balances.
+
+### M.9 The rules
+
+| Rule | Refuses |
+|---|---|
+| V1 | A missing, unknown or wrongly typed field |
+| V2 | A named date that is not in `[dates]`; pay without a `stop` date |
+| V3 | A goal with two forms, a date outside the plan, no order where one is needed, or a repeated name |
+| V4 | Restricted money without an opening date; saving into an account that is not restricted |
+| V5 | A discount rate that looks nominal; class weights that do not sum to 1; an old set of assumptions; a planning return with a deduction left out |
+| V6 | A standard scenario with neither a size nor a reason; a fall below 30% |
+| V7 | An earner without a `[[loss]]` row |
+| V8 | A subject missing from a final plan |
+| V9 | A recommendation with no alternative |
+| V10 | A recommendation that benefits the firm without its conflict stated |
+| V11 | A decision without a date |
+| V12 | A probability of success, anywhere in the text |
+| V13 | A final plan that is unreviewed, reviewed by its preparer on the same day, or more than 90 days after its as-of date |
+| V14 | A need that is not Secure with fewer than two ways to close the gap. A need whose only fault is a scenario that was not run has no gap to close, and page 1 says which test is missing |
+
+### M.10 Limits of the method
+
+- One rate applies to all money. The order of returns is tested only by the poor start.
+- Tax on retirement withdrawals is the single amount in the balance sheet, not a yearly calculation.
+- Early-withdrawal exceptions are ignored, which is cautious.
+- With several restricted accounts, saving is modelled into the last to open.

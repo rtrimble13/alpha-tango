@@ -1,0 +1,369 @@
+"""Tests for skills/wealth-planning/financial-plan/scripts/plan_tool.py.
+
+The fixture (tests/fixtures/wealth_planning/plan/) is the invented household of the financial plan SOP,
+with beans 1.4.0's own `economic npv --json` answer for it. The projection is checked against beans and
+against the investment-policy skill's required return, both written separately. Each rule is checked by
+breaking it once.
+"""
+
+from __future__ import annotations
+
+import copy
+import csv
+import datetime as dt
+import importlib.util
+import io
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+import tomllib
+
+REPO = Path(__file__).resolve().parent.parent
+SKILL = REPO / "skills" / "wealth-planning" / "financial-plan"
+FIX = REPO / "tests" / "fixtures" / "wealth_planning" / "plan"
+SAMPLE = FIX / "plan-sample.toml"
+IPS = REPO / "skills" / "portfolio-management" / "investment-policy" / "scripts" / "ips_tool.py"
+IPS_SAMPLE = REPO / "tests" / "fixtures" / "portfolio_management" / "ips" / "ips-sample.toml"
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+plan = _load("plan_tool", SKILL / "scripts" / "plan_tool.py")
+ips = _load("ips_tool_for_plan", IPS)
+
+
+@pytest.fixture
+def doc() -> dict:
+    return plan.load(SAMPLE)[0]
+
+
+@pytest.fixture(scope="module")
+def results() -> dict:
+    return plan.run(plan.load(SAMPLE)[0])
+
+
+@pytest.fixture
+def npv() -> dict:
+    return json.loads((FIX / "ebs-npv.json").read_text(encoding="utf-8"))
+
+
+def has(found: list[str], rule: str) -> bool:
+    return any(p.startswith(rule + " ") for p in found)
+
+
+def flat(monthly_in: str, monthly_out: str, balances: list[dict], years: int = 1) -> dict:
+    """A small household at a zero return, to check by hand."""
+    return {
+        "document": {"as_of": dt.date(2026, 12, 31), "horizon_years": years},
+        "rates": {"inflation": "0"},
+        "dates": {"stop": dt.date(2040, 1, 1)},
+        "balances": balances,
+        "pay": [{"person": "A", "monthly": monthly_in, "growth": "0", "end": "stop"}],
+        "spending": [{"name": "Living", "priority": "need", "monthly": monthly_out, "growth": "0"}],
+    }
+
+
+# ── the files ───────────────────────────────────────────────────────────────────────────────
+
+
+def test_the_sample_is_valid(doc, results):
+    assert plan.validate(doc) == []
+    assert plan.need_problems(doc, results) == []
+
+
+def test_the_template_has_the_right_shape():
+    template = tomllib.loads((SKILL / "assets" / "plan-template.toml").read_text(encoding="utf-8"))
+    found: list[str] = []
+    plan.check_table(plan.SPEC, template, "", found)
+    assert found == []
+
+
+def test_an_unknown_field_is_refused(doc):
+    doc["rates"]["expected_return"] = "0.07"
+    assert plan.validate(doc)
+
+
+# ── the projection, by hand ─────────────────────────────────────────────────────────────────
+
+
+def test_a_flat_year_adds_up():
+    d = flat("100", "60", [{"name": "Cash", "amount": "1000", "kind": "usable"}])
+    p = plan.Case(d, plan.levels(d)[0]).project(Decimal(0))
+    assert p["paid"] and p["end"] == Decimal(1000 + 12 * 40)
+    assert p["low"] == Decimal(1040)
+
+
+def test_money_that_is_locked_does_not_pay_for_a_month_before_it_opens():
+    d = flat(
+        "0",
+        "100",
+        [
+            {"name": "Cash", "amount": "250", "kind": "usable"},
+            {"name": "401(k)", "amount": "5000", "kind": "restricted", "from": dt.date(2027, 6, 30)},
+        ],
+    )
+    p = plan.Case(d, plan.levels(d)[0]).project(Decimal(0))
+    assert p["end"] == Decimal(5250 - 1200)  # the lifetime total is positive
+    assert not p["paid"] and p["short"] == "2027-03"  # and the third month is short
+
+
+def test_a_loan_at_no_interest_is_paid_in_equal_parts():
+    row = {"balance": "1200", "nominal_rate": "0", "months": 12}
+    assert plan.debt_payment(row) == Decimal(100)
+
+
+def test_a_loan_payment_repays_the_loan():
+    row = {"balance": "280000", "nominal_rate": "0.04", "months": 180}
+    owed, payment = Decimal(280000), plan.debt_payment(row)
+    for _ in range(180):
+        owed = owed * (1 + Decimal("0.04") / 12) - payment
+    assert abs(owed) < Decimal("0.01")
+
+
+# ── the reference case, against two other tools ─────────────────────────────────────────────
+
+
+def test_it_agrees_with_beans_within_one_percent_of_liabilities(doc, npv):
+    r = plan.reconcile(doc, npv)
+    assert r["agrees"] and abs(r["difference"]) < r["limit"] / 5
+
+
+# beans economic npv, less the home, for a document at each goal level (alpha-tango#33)
+BEANS = {
+    "Base case": [1736304, 833374, 295756, 98558],
+    "Lower income": [1218588, 315658, None, None],
+    "Higher spending": [1525629, 552952, 19207, None],
+    "Lower benefits": [1591933, 689003, 151385, None],
+}
+
+
+@pytest.mark.parametrize("scenario", BEANS)
+def test_every_level_and_scenario_is_near_beans(results, scenario):
+    for level, want in zip(results["levels"], BEANS[scenario], strict=True):
+        got = level["base"] if scenario == "Base case" else level["scenarios"][scenario]
+        if want is None:  # beans's own total is negative
+            assert not got["paid"]
+        else:
+            assert got["paid"] and abs(got["end_today"] - want) < 9000
+
+
+@pytest.mark.parametrize("number", [1, 2, 3, 4])
+def test_the_ips_skill_finds_the_same_required_return(doc, results, number):
+    given = tomllib.loads(plan.handover(doc, number, "test"))
+    policy = copy.deepcopy(ips.load(IPS_SAMPLE)[0])
+    policy["goals"] = given["goals"]
+    policy["return_objective"]["derivation"] = given["return_objective"]["derivation"]
+    policy["return_objective"]["basis"] = {"real": True, "after_tax": True, "net_of_fees": True}
+    theirs = Decimal(ips.required_return(policy)["required"])
+    assert abs(theirs - results["levels"][number - 1]["required"]["rate"]) < Decimal("0.0005")
+
+
+def test_reconcile_refuses_another_date_rate_or_horizon(doc, npv):
+    for key, value in (("as_of", "2026-10-31"), ("discount_rate_pct", 3.0), ("live_months", 600)):
+        with pytest.raises(plan.PlanError):
+            plan.reconcile(doc, {**npv, key: value})
+
+
+def test_reconcile_sees_a_row_counted_twice(doc, npv):
+    doc["spending"].append(copy.deepcopy(doc["spending"][0]))
+    assert not plan.reconcile(doc, npv)["agrees"]
+
+
+# ── results ─────────────────────────────────────────────────────────────────────────────────
+
+
+def test_the_reference_results(results):
+    assert [lv["result"] for lv in results["levels"]] == ["Secure", "Secure", "Conditional", "Conditional"]
+    assert "Lower income" in results["levels"][2]["why"]
+    assert results["levels"][3]["scenarios"]["Poor start"]["short"] == "2074-12"
+
+
+def test_without_assumptions_nothing_is_secure_and_the_poor_start_is_not_run(doc):
+    del doc["rates"]["planning"]
+    assert plan.validate(doc) == []
+    r = plan.run(doc)
+    assert r["planning"] is None and r["not_run"] == ["Poor start"]
+    assert {lv["result"] for lv in r["levels"]} == {"Conditional"}
+    text = plan.render(doc, r, "0" * 64, None)["plan.md"]
+    assert "**One test is missing:** Poor start" in text and "**Not every need is Secure:**" not in text
+    assert plan.need_problems(doc, r) == []  # no gap was found, so none has to be closed
+
+
+def test_a_missing_test_does_not_hide_a_need_that_fails_another(doc):
+    del doc["rates"]["planning"]
+    doc["spending"][1]["monthly"] = "14000"
+    r = plan.run(doc)
+    assert r["levels"][0]["base"]["paid"] and "fails" in r["levels"][0]["why"]
+    assert has(plan.need_problems(doc, r), "V14")
+    assert "**Not every need is Secure:**" in plan.render(doc, r, "0" * 64, None)["plan.md"]
+
+
+def test_a_goal_only_the_planning_return_pays_for_is_conditional(doc):
+    doc["goals"][-1].update(amount="800000", date=dt.date(2060, 6, 1))
+    last = plan.run(doc)["levels"][-1]
+    assert not last["base"]["paid"] and last["base_at_planning"]["paid"]
+    assert last["result"] == "Conditional" and "more than the discount rate" in last["why"]
+
+
+def test_a_goal_neither_return_pays_for_is_not_funded(doc):
+    doc["goals"][-1]["amount"] = "3000000"
+    assert plan.run(doc)["levels"][-1]["result"] == "Not funded"
+
+
+def test_a_goal_without_an_amount_has_no_result(doc):
+    del doc["goals"][-1]["amount"], doc["goals"][-1]["date"]
+    r = plan.run(doc)
+    assert len(r["levels"]) == 3
+    assert next(g for g in r["goals"] if g["name"] == "A cabin")["result"] == "Not yet priced"
+
+
+def test_the_planning_return_uses_the_mix_and_every_deduction(doc):
+    # 60% at 8% and 40% at 4.675% is 6.67%; less 1.1% is 5.57%; after 2% inflation, 3.5%
+    assert plan.planning_return(doc) == Decimal("1.0557") / Decimal("1.02") - 1
+
+
+def test_cover_counts_only_usable_money(results):
+    higher, lower = results["protection"]
+    assert 12_000 < higher["death_needs"]["needed"] < 13_500
+    assert 687_000 < higher["death_wants"]["needed"] < 689_000
+    assert higher["death_wants"]["gap"] == higher["death_wants"]["needed"] - 250_000
+    assert lower["death_needs"]["needed"] == 0
+    assert higher["disability_wants"]["gap"] is None  # the policy was not received
+
+
+# ── the size of the fall ────────────────────────────────────────────────────────────────────
+
+
+def _prices(tmp_path: Path, name: str, values: list[str], start: tuple[int, int] = (2007, 9)) -> Path:
+    rows, (y, m) = ["date,close"], start
+    for v in values:
+        rows.append(f"{y}-{m:02d}-28,{v}")
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    path = tmp_path / name
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return path
+
+
+def test_the_worst_fall_is_from_the_highest_month_end(tmp_path):
+    a = plan.read_prices(_prices(tmp_path, "a.csv", ["100", "120", "90", "60", "110", "100"]))
+    b = plan.read_prices(_prices(tmp_path, "b.csv", ["50"] * 6))
+    alone = plan.worst_fall([(a, Decimal(1))])
+    assert alone["worst_fall"] == Decimal("0.5") and (alone["from"], alone["to"]) == ("2007-10", "2007-12")
+    # half in each, rebalanced: falls of 12.5% and then 16.67% compound to 27.08%, so 30% is used
+    half = plan.worst_fall([(a, Decimal("0.5")), (b, Decimal("0.5"))])
+    assert abs(half["worst_fall"] - (1 - Decimal("0.875") * Decimal(5) / 6)) < Decimal("1e-20")
+    assert half["poor_start_fall"] == Decimal("0.300")
+
+
+def test_a_history_that_misses_2007_or_a_month_is_refused(tmp_path):
+    late = plan.read_prices(_prices(tmp_path, "late.csv", ["1", "2"], (2010, 1)))
+    with pytest.raises(plan.PlanError, match="starts after"):
+        plan.worst_fall([(late, Decimal(1))])
+    gap = plan.read_prices(_prices(tmp_path, "gap.csv", ["1", "2", "3", "4"]))
+    del gap["2007-10"]
+    with pytest.raises(plan.PlanError, match="missing"):
+        plan.worst_fall([(gap, Decimal(1))])
+    with pytest.raises(plan.PlanError, match="sum to exactly 1"):
+        plan.worst_fall([(gap, Decimal("0.9"))])
+
+
+# ── the rules ───────────────────────────────────────────────────────────────────────────────
+
+
+def _final(d: dict) -> None:
+    d["document"].update(
+        status="final",
+        ebs_confirmed_on=dt.date(2026, 12, 10),
+        reviewed_by="Operator",
+        reviewed_on=dt.date(2026, 12, 23),
+        summary="A summary.",
+    )
+
+
+BREAKS = {
+    "V2": lambda d: d["spending"][0].update(end="retirement"),
+    "V3": lambda d: d["goals"][-1].pop("order"),
+    "V4": lambda d: d["balances"][1].pop("from"),
+    "V5": lambda d: d["rates"]["planning"]["classes"][0].update(weight="0.70"),
+    "V6": lambda d: d["scenarios"].update(poor_start_fall="0.20"),
+    "V7": lambda d: d["loss"].pop(),
+    "V8": _final,
+    "V9": lambda d: d["recommendations"][0].update(alternatives=[]),
+    "V10": lambda d: d["recommendations"][0].update(benefits_firm=True),
+    "V11": lambda d: d["recommendations"][0].update(decision="accepted"),
+    "V12": lambda d: d["goals"][0].update(words="There is an 85% chance of that."),
+    "V13": _final,
+}
+
+
+@pytest.mark.parametrize("rule", BREAKS)
+def test_each_rule_refuses(doc, rule):
+    BREAKS[rule](doc)
+    assert has(plan.validate(doc), rule)
+
+
+@pytest.mark.parametrize("key", ["advisory_fee", "fund_costs", "tax_drag"])
+def test_v5_a_planning_return_states_every_deduction(doc, key):
+    del doc["rates"][key]
+    assert has(plan.validate(doc), "V5")
+
+
+def test_v5_old_assumptions_are_refused(doc):
+    doc["rates"]["planning"]["origin"] = dt.date(2026, 8, 31)
+    assert has(plan.validate(doc), "V5")
+
+
+def test_v6_a_scenario_is_never_dropped_in_silence(doc):
+    del doc["scenarios"]["income_cut"]
+    assert has(plan.validate(doc), "V6")
+    doc["scenarios"]["not_applicable"] = {"income_cut": "Nobody is working."}
+    assert plan.validate(doc) == []
+
+
+def test_v14_a_need_that_is_not_secure_needs_two_ways_to_close_the_gap(doc):
+    doc["spending"][1]["monthly"] = "14000"
+    r = plan.run(doc)
+    assert r["levels"][0]["result"] != "Secure"
+    assert has(plan.need_problems(doc, r), "V14")
+    doc["recommendations"] = [
+        {**doc["recommendations"][0], "what": w, "protects_need": True} for w in ("Spend less", "Work longer")
+    ]
+    assert plan.need_problems(doc, r) == []
+    assert "**Not every need is Secure:**" in plan.render(doc, r, "0" * 64, None)["plan.md"]
+
+
+# ── the commands ────────────────────────────────────────────────────────────────────────────
+
+
+def test_render_writes_the_plan_and_its_worksheet(tmp_path):
+    assert plan.main(["render", str(SAMPLE), "--out", str(tmp_path), "--previous", str(SAMPLE)]) == 0
+    text = (tmp_path / "plan-2026-11-30.md").read_text(encoding="utf-8")
+    assert [ln[3:4] for ln in text.splitlines() if ln.startswith("## ")] == list("12345678")
+    assert "> **Draft.**" in text and "No goal's result changed." in text
+    assert plan.PROBABILITY.search(text) is None
+    assert "No recommendation has been accepted" in (tmp_path / "plan-2026-11-30-actions.md").read_text(
+        "utf-8"
+    )
+    sheet = (tmp_path / "plan-2026-11-30-worksheet.csv").read_text(encoding="utf-8")
+    assert len(list(csv.reader(io.StringIO(sheet)))) > 4 * 7 * 52
+
+
+def test_the_commands_answer_and_refuse(tmp_path, capsys):
+    assert plan.main(["validate", str(SAMPLE)]) == 0
+    assert plan.main(["reconcile", str(SAMPLE), "--npv", str(FIX / "ebs-npv.json")]) == 0
+    assert plan.main(["handover", str(SAMPLE), "--level", "2", "--out", str(tmp_path / "g.toml")]) == 0
+    capsys.readouterr()
+    assert plan.main(["project", str(SAMPLE)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["schema"] == "plan-results/1.0"
+    bad = tmp_path / "bad.toml"
+    bad.write_text(SAMPLE.read_text(encoding="utf-8").replace('"0.025"', '"0.075"'), encoding="utf-8")
+    assert plan.main(["validate", str(bad)]) == plan.EXIT_VALIDATION
+    assert "V5" in capsys.readouterr().err

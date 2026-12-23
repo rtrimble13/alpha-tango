@@ -56,6 +56,23 @@
         "twr",
         "cfa"
       ]
+    },
+    {
+      "name": "wealth-planning",
+      "description": "Household financial planning: goals ranked as needs, wants and wishes, tested month by month against an economic balance sheet, with protection, reserve, recommendations and the hand-over to the investment policy.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/wealth-planning/financial-plan"
+      ],
+      "category": "finance",
+      "tags": [
+        "financial-planning",
+        "retirement",
+        "goals",
+        "beans",
+        "cfa"
+      ]
     }
   ]
 }
