@@ -1,6 +1,6 @@
 # ADR 0008: Standard operating procedures live here, set the policy, and the skills follow them
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-23)
 - Date: 2026-12-23
 - Related: [SOP index](../sop/README.md), [SOP guidelines](../sop/sop-guidelines.md), [SOP terminology](../sop/sop-terminology.md); [ADR 0005](0005-portfolio-management-domain.md), [ADR 0006](0006-portfolio-optimization-skill.md) and [ADR 0007](0007-investment-policy-skill.md) (the skills the first SOPs use); in rtrimble13/portable: ADR 0064 (what portable leaves to others)
 

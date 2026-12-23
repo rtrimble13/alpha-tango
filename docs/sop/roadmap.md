@@ -1,0 +1,58 @@
+# Standard operating procedures: roadmap
+
+- Status (2026-12-23): **SOP-1 in progress.** The foundation (SOP-0) is merged. The economic balance sheet SOP is a draft, version 0.3. The owner approved its policies, and it waits for the CCO's approval. The ten gaps found in beans are filed, and the two marked P1 are being fixed.
+- This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
+- The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
+
+## Mission
+
+Describe how an RIA is run on fafnir, portable, beans and the related projects, so that an operator can follow each process, a client can understand it, and the agent skills carry it out the same way.
+
+## Milestones
+
+| Milestone | Delivers | Repositories | State |
+|---|---|---|---|
+| SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Done. The ADR was accepted on 2026-12-23. |
+| SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In progress |
+| SOP-2 | Financial plan | alpha-tango, beans, others once scoped | Not started |
+| SOP-3 | Investment policy statement | alpha-tango, portable | Not started |
+| SOP-4 | Asset allocation, strategic and tactical | alpha-tango, portable | Not started |
+| Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
+
+A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
+
+## When an SOP is in order
+
+- [ ] The owner has decided its open questions, and it is approved as version 1.0.
+- [ ] Every gap in its section 8 has an issue.
+- [ ] The issues marked P1 are closed, and the SOP and skill have been checked against each other again.
+
+Issues marked P2 and P3 may stay open. Until they close, the SOP says what a person does instead.
+
+## SOP-1: Economic balance sheet
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [beans#45](https://github.com/rtrimble13/beans/issues/45) Sensitivity does not test dated schedules | Build scenarios as documents |
+| P1 | [beans#46](https://github.com/rtrimble13/beans/issues/46) Real and nominal rates can be mixed | The checks in step B3 |
+| P2 | [beans#47](https://github.com/rtrimble13/beans/issues/47) The automatic estimate counts investment income and loan interest | Enter amounts |
+| P2 | [beans#48](https://github.com/rtrimble13/beans/issues/48) The preflight ignores the as-of date | Use the dated balance sheet |
+| P2 | [beans#49](https://github.com/rtrimble13/beans/issues/49) The comparison leaves out debts | Take them from the two balance sheets |
+| P2 | [beans#50](https://github.com/rtrimble13/beans/issues/50) A standard set of scenarios | One document for each, by hand |
+| P2 | [beans#51](https://github.com/rtrimble13/beans/issues/51) Roll-forward, and a horizon set by date | Copy and edit the document |
+| P2 | [beans#52](https://github.com/rtrimble13/beans/issues/52) A report file | Write the report by hand |
+| P3 | [beans#53](https://github.com/rtrimble13/beans/issues/53) Check balances against the `.port` file | Compare by hand |
+| P3 | [beans#54](https://github.com/rtrimble13/beans/issues/54) A separate rate for income | Test lower income |
+
+**Dependencies.** Operation Longevity Planning's LP-3 also changes `beans economic`: a yearly schedule in today's dollars. beans#46 and beans#51 touch the same settings, so whichever is built second follows the first.
+
+## Operator actions
+
+None. Nothing in this project runs on the fafnir host.
+
+## Names
+
+| Name | Meaning |
+|---|---|
+| `sops` | The project's key in fafnir's [projects.toml](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/projects.toml); its label is `project:sops` |
+| `SOP-` | The prefix of its milestones |
