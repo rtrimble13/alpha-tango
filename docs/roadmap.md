@@ -17,7 +17,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 |---|---|---|
 | `equity-research` | Active | `equity-valuation` (released). `equity-screening` 0.1.0 (bottom-up on fundamentals; released with fafnir 3.11.0; 0.2 and 0.3 planned, see the [proposal](#proposal-equity-screening)). Candidates: `earnings-review` (a quarter's results against history, guidance and the prior model); `sum-of-the-parts` for conglomerates |
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
-| `macro-research` | Active (EI-10) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard` 0.1.0 (built), `recession-indicators` and `business-cycle-regime` (planned). Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
+| `macro-research` | Active (EI-10) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard` 0.1.0 and `recession-indicators` 0.1.0 (built), and `business-cycle-regime` (planned, after the regime model is published). Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
@@ -180,7 +180,7 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 ### Proposal: macro-research
 
-**Status.** Approved at Gate B, 2026-12-06. Step 1, `economic-dashboard` 0.1.0, is built (2026-12-25). The owner approved with one change: the recession probit is dropped (see [Settled at Gate B](#settled-at-gate-b)). The work is milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), with one issue per skill.
+**Status.** Approved at Gate B, 2026-12-06. Steps 1 and 2, `economic-dashboard` 0.1.0 and `recession-indicators` 0.1.0, are built (2026-12-25). The owner approved with one change: the recession probit is dropped (see [Settled at Gate B](#settled-at-gate-b)). The work is milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), with one issue per skill.
 
 This is milestone EI-10 of Operation Fafnir: Economic Indicators, whose master roadmap is in fafnir: [operation-fafnir-indicators-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-indicators-master-roadmap.md). That project stores U.S. leading, coincident and lagging macro indicators in fafnir with their full revision history, and serves them point in time through `duk macro`. The owner's Gate A decisions (2026-12-05 and 2026-12-06) are in fafnir's `doc/plans/indicators-decision-brief.md`. Milestone IDs (EI-6, EI-13 and so on) and requirement IDs (EI-R1 and so on) below are that project's.
 
@@ -265,7 +265,7 @@ The domain's rules are [ADR 0003](adr/0003-macro-research-domain.md), accepted a
 | Step | Skill | Why this order |
 |---|---|---|
 | 1 (built, 0.1.0) | `economic-dashboard` (creates the domain) | Reads only. It proves the data path, the as-of rules and the lineage block. If EI-13 is not released by then, it reports the composites as not yet available, and a MINOR release adds them |
-| 2 | `recession-indicators` | Adds the rule scripts and the evidence table on the same data path |
+| 2 (built, 0.1.0) | `recession-indicators` | Adds the rule scripts and the evidence table on the same data path |
 | 3 | `business-cycle-regime` | Waits on EI-14 and the owner's review of the first regime model version |
 
 **Testing.** Synthetic `duk macro` answers go in `tests/fixtures/macro_research/`. Report wording is not snapshot-tested. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands. Each skill gets:
