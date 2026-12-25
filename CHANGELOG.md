@@ -2,11 +2,11 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
-## 2026-12-24
+## 2026-12-25
 
 ### Changed
 
-- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.5.
+- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.0 and [financial plan SOP](docs/sop/financial-plan-sop.md) 1.0, approved and in force. Nothing in their policy, steps or records changes from 0.5.
 
 ## 2026-12-23
 
