@@ -6,6 +6,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
+- [`economic-dashboard`](skills/macro-research/economic-dashboard/README.md) 0.1.0 and the `macro-research` domain ([ADR 0003](docs/adr/0003-macro-research-domain.md)): the leading, coincident and lagging indicators and their composites as known at a date, with no forecast. Its tests ask a synthetic store the same question before and after later news arrives.
 - `investment-policy` 0.6.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)) and `financial-plan` 0.3.0 ([changelog](skills/wealth-planning/financial-plan/CHANGELOG.md)): a plan and its IPS share inflation, costs, dates and returns without retyping, and a difference is refused.
 - `investment-policy` 0.5.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the candidate mixes side by side, and who prepared and reviewed the IPS. A final IPS must hold them, and the three losses.
 
