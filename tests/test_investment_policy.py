@@ -621,9 +621,9 @@ FAFNIR = {"us_equity": "0.085", "ust_intermediate": "0.045", "cash": "0.035"}
 BORROWED = {
     "intl_developed": "us_equity",
     "emerging": "us_equity",
-    "us_bonds": "ust_intermediate",
+    "us_core_bonds": "ust_intermediate",
     "tips": "ust_intermediate",
-    "us_municipal": "ust_intermediate",
+    "municipal": "ust_intermediate",
     "commodities": "cash",
 }
 
@@ -653,8 +653,8 @@ def _row(blocks: dict, name: str) -> dict:
         (lambda b: _row(b, "emerging").update(share="0.11"), "B3 "),
         (lambda b: _row(b, "tips").update(share="0.10"), "B4 "),
         (lambda b: _row(b, "tips").update(replaces="commodities"), "B4 "),
-        (lambda b: _row(b, "us_bonds").pop("borrows_why"), "B5 "),
-        (lambda b: _row(b, "us_bonds").update(borrows="us_bonds"), "B5 "),
+        (lambda b: _row(b, "us_core_bonds").pop("borrows_why"), "B5 "),
+        (lambda b: _row(b, "us_core_bonds").update(borrows="us_core_bonds"), "B5 "),
         (lambda b: b["split"]["stocks"].update(as_of=ips.dt.date(2025, 9, 1)), "B6 "),
         (lambda b: b["document"].update(status="final"), "B7 "),
         (lambda b: b["split"].pop("bonds"), "split.bonds: required"),
@@ -686,9 +686,9 @@ def test_d9_a_mix_by_hand(blocks, stocks, weights):
 
 
 def test_d9_a_class_for_a_purpose_replaces_the_one_named(blocks):
-    hold = {"commodities": Decimal("0.05"), "us_municipal": Decimal("0.20")}
+    hold = {"commodities": Decimal("0.05"), "municipal": Decimal("0.20")}
     got = ips.build_mix(blocks, Decimal("0.50"), Decimal("0.05"), hold)
-    assert got["us_equity"] == Decimal("0.25") and "us_bonds" not in got
+    assert got["us_equity"] == Decimal("0.25") and "us_core_bonds" not in got
     assert sum(got.values()) == 1
 
 
@@ -732,7 +732,7 @@ def test_d8_refuses_a_class_with_nothing_to_borrow(blocks, tmp_path):
     with pytest.raises(ips.IpsError) as refused:
         ips.fill_assumptions(blocks, cma)
     assert "ust_intermediate: fafnir gives no expected return" in str(refused.value)
-    assert "us_bonds: borrows from ust_intermediate, which has no expected return either" in str(
+    assert "us_core_bonds: borrows from ust_intermediate, which has no expected return either" in str(
         refused.value
     )
 
@@ -745,27 +745,37 @@ def test_d7_refuses_a_blank_return_in_words(planned):
         ips.expected_returns(doc, ips.read_plan(doc, base), base / "fafnir.csv")
 
 
+def _core_bonds(doc: dict) -> None:
+    """Name the sample's bond class by fafnir's code."""
+    for row in doc["saa"]:
+        row["class"] = row["class"].replace("us_bonds", "us_core_bonds")
+    for mix in doc["allocation"].get("candidates", []):
+        mix["weights"] = {k.replace("us_bonds", "us_core_bonds"): w for k, w in mix["weights"].items()}
+
+
 def test_v25_accepts_a_borrowed_return_and_names_it(planned, capsys):
     doc, base = planned
+    _core_bonds(doc)
     (base / "own.csv").write_text(cma_text(FAFNIR), encoding="utf-8")
     args = ["assumptions", "--blocks", str(BLOCKS), "--cma", str(base / "own.csv")]
     assert ips.main([*args, "--out", str(base / "fafnir.csv")]) == 0
     assert json.loads(capsys.readouterr().out)["borrowed"] == BORROWED
     out = ips.expected_returns(doc, ips.read_plan(doc, base), base / "fafnir.csv")
-    assert out["borrowed"] == "us bonds from ust intermediate"
+    assert out["borrowed"] == "us core bonds from ust intermediate"
     doc["allocation"]["cma"]["sha256"] = ips.sha256_of(base / "fafnir.csv")
     assert ips.plan_problems(doc, base) == []
 
 
 def test_t21_marks_a_borrowed_return(mixes, blocks):
     doc, base = mixes
+    _core_bonds(doc)
     assert ips.borrowed_note(doc, base) == ""
     (base / "own.csv").write_text(cma_text(FAFNIR), encoding="utf-8")
     text, _ = ips.fill_assumptions(blocks, base / "own.csv")
     (base / "filled.csv").write_text(text, encoding="utf-8")
     doc["allocation"]["cma"]["file"] = "filled.csv"
     text = ips.to_markdown(ips.build_model(doc, "0" * 64, base, None))
-    assert "the assumptions give none: us bonds from ust intermediate." in text
+    assert "the assumptions give none: us core bonds from ust intermediate." in text
 
 
 def test_the_mixes_command_writes_a_script_that_measures_them(tmp_path, capsys):
@@ -803,7 +813,7 @@ def test_the_mixes_command_wants_a_current_file(tmp_path):
 
 def test_the_blocks_command_prints_the_list(capsys):
     assert ips.main(["blocks", str(BLOCKS)]) == 0
-    assert "| us bonds | AGG | 50% of bonds | Its own, or ust intermediate's:" in capsys.readouterr().out
+    assert "| us core bonds | AGG | 50% of bonds | Its own, or ust intermediate's:" in capsys.readouterr().out
 
 
 def test_v18_held_and_excluded(doc):

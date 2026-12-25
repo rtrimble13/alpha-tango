@@ -82,6 +82,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) Check a tilt before it goes in the book, and flag its end. P1 before the first tilt | The firm makes no tilts |
 | P3 | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) Repeat an optimizer run with lower estimates | A second run by hand |
 | P3 | [norn#95](https://github.com/rtrimble13/norn/issues/95) Expected returns for foreign stocks, credit and core US bonds | Borrow the closest class's estimate |
+| P2 | [alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57) Compare foreign stocks and municipal bonds on the same basis as the other classes. Needed before approved assumptions that cover them are used | Borrow the closest class's estimate |
 | P3 | [portable#8](https://github.com/rtrimble13/portable/issues/8) How much of a result came from the tilts | Not needed while there are none |
 
 **Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Mixes can be built without them, and the IPS says that its return was not tested. The owner asked on 2026-12-25 for the assumptions to cover every class on the list.

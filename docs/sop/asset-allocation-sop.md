@@ -269,7 +269,7 @@ Save the approved CMAs, with their model version and date. For a class they do n
 | Municipal bonds | Intermediate US Treasuries | It claims no advantage. The choice rests on the after-tax test in step B2. |
 | Broad commodities | Cash | No class is close. The fund earns interest on the cash it holds, and the firm claims nothing more. |
 
-The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own, and the skill stops borrowing for it.
+The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own, and the skill stops borrowing for it. First check that it is on the same basis as the figures beside it: whether it allows for how expensive the market is, and whether tax has been taken off.
 
 - **Who:** Portfolio manager
 - **With:** `duk forecast cma`, then `ips_tool.py assumptions`
@@ -511,7 +511,7 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.7.0, `portfoli
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A1 to A3, B1, B2 | `investment-policy` `blocks` and `mixes` | Aligned | Look up municipal yields on the fund company's site. A mix changed for a restriction is written by hand. | None needed |
-| A4, B3, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The first model covers US stocks, Treasuries and cash only, and the other classes borrow. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
+| A4, B3, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The first model covers US stocks, Treasuries and cash only, and the other classes borrow. The figures being built for foreign stocks and municipal bonds are on a different basis from the rest, so settle that before they are used. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95), [alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57) |
 | B3 | `investment-policy`: `measure.sh` and `compare`; `plan_tool.py fall`; `bmk`; `po frontier` | Aligned | | None needed |
 | B4 | `portfolio-optimization`, Task 1 | Partial | It does not repeat a run with lower estimates. Copy the file, lower one figure, and run it again. The limits file it reads has no limit on stocks in total, so add one by hand. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
 | B6 | `pt`; `investment-policy`, Task 3 | Aligned | | None needed |
