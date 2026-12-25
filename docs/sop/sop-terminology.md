@@ -84,6 +84,9 @@ The tools were written for one person managing their own money, so some of their
 | **Target in force** | The target weights that apply today: the SAA, or the SAA with an approved tilt. |
 | **Drift** | The difference between a class's actual weight and its target in force. |
 | **Policy benchmark** | The SAA held as investable indexes or funds, against which the portfolio is measured. It stays at SAA weights, so the effect of a tilt can be seen. |
+| **Building blocks** | The firm's approved list of asset classes, with the measuring fund, starting split of stocks and expected return for each. Reviewed every year. |
+| **Measuring fund** | The fund whose past prices stand for an asset class when a mix is measured. Not always the fund a client owns. |
+| **Starting split** | How stocks are divided among US, other developed and emerging markets before any departure: their share of the world market. |
 | **Capital market assumptions (CMAs)** | Dated, sourced estimates of expected return, volatility and correlation for each asset class. |
 
 ## Measurement
@@ -136,6 +139,7 @@ A role is a set of duties, not a job title. In a small firm one person may hold 
 | **Band** (`pt allocation`) | **Rebalancing corridor** |
 | **Allocation policy**, target (`pt allocation`) | **Target in force** |
 | **Portfolio** (portable: one `.port` file) | The client's **investment portfolio**, across all its accounts |
+| **Proxy** (`investment-policy`, `portfolio-optimization`) | **Measuring fund** |
 | **SAA** (`investment-policy`) | The same. It is part of the IPS. |
 | **Position**, **account**, **lot** (portable) | The same, as portable's [domain model](https://github.com/rtrimble13/portable/blob/main/docs/domain-model.md) defines them |
 

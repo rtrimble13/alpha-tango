@@ -6,6 +6,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
+- [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 0.1, a draft that is not in force: the firm's asset classes, a client's candidate mixes, tilts, monthly drift checks and reassessment. Its policies wait for the owner's decisions.
 - `investment-policy` 0.6.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)) and `financial-plan` 0.3.0 ([changelog](skills/wealth-planning/financial-plan/CHANGELOG.md)): a plan and its IPS share inflation, costs, dates and returns without retyping, and a difference is refused.
 - `investment-policy` 0.5.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the candidate mixes side by side, and who prepared and reviewed the IPS. A final IPS must hold them, and the three losses.
 

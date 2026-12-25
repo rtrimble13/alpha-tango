@@ -1,0 +1,507 @@
+# Asset allocation SOP
+
+> **Draft: not in force.** Its policies are proposals until the owner decides them. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Version** | 0.1 |
+| **Effective date** | Not yet in force |
+| **Owner** | Portfolio manager |
+| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Next review** | Within 12 months of approval |
+| **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
+
+## 1. Summary
+
+Asset allocation is how your money is divided among stocks, bonds and cash. It decides most of how much your portfolio can grow and how far it can fall.
+
+The firm keeps one short list of the kinds of investment it uses, reviewed every year. For you, it builds several mixes from that list and shows you how each would have done in the worst fall of the past. You choose one when you approve your [investment policy statement](investment-policy-statement-sop.md) (IPS). It then becomes your long-term target.
+
+**What you provide:** the loss you could live with, the goals the money is for, and anything you do not want to own. You give these once, for your financial plan and IPS.
+
+**What you receive:**
+
+- a choice of at least three mixes, measured the same way;
+- a target that stays the same when the news changes;
+- a check of your portfolio against that target every month.
+
+Markets move a portfolio away from its target. When it has moved too far, the firm brings it back, or records why it is waiting. The firm does not move your money in and out of markets on a forecast. If that ever changes, it will be under a written, tested method, and inside the limits you approved.
+
+## 2. Concept
+
+### The share in stocks comes first
+
+One number does more than any other to set how a portfolio behaves: the share in stocks. The firm sets it first, from two facts about you: the loss you can accept, and the return your goals need.
+
+How the stocks are divided comes second. It matters, but less.
+
+### Dividing the stocks
+
+The firm starts from the world's stock market as it is. If US companies make up about 64% of its value, about 64% of your stocks start in US companies. This takes no view on which country will do best. A different split needs a written reason.
+
+### An example
+
+This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. They could live with a fall of 270 thousand. The split assumes a world market of 64% US, 26% other developed countries and 10% emerging markets, rounded so that every holding is a multiple of 5%.
+
+| Stocks in total | US | Other developed | Emerging | Bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 270? |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 40% | 25% | 10% | 5% | 55% | 5% | 23% | 220 | Yes |
+| 45% | 30% | 10% | 5% | 50% | 5% | 26% | 248 | Yes |
+| 50% | 30% | 15% | 5% | 45% | 5% | 29% | 279 | **No** |
+| 60% | 40% | 15% | 5% | 35% | 5% | 34% | 330 | **No** |
+
+The falls are measured from the month-end prices of five funds. The IPS example held US stocks only, to keep it simple, and its half-in-stocks mix fell by 259. Spread around the world, the same half fell by 279, because foreign markets fell further in those years. In other periods they have done better. This is why the firm measures the mix you will hold, and not a simpler one.
+
+### Why a computer does not choose the mix
+
+Software can search for the "best" mix. The trouble is its starting point: an estimate of what each investment will earn, which nobody knows closely. In a test on this household, the software put 28% in stocks of other developed countries. When the estimate for that one group was lowered by half a point a year, from 8.3% to 7.8%, it put 4%.
+
+An answer that moves that far on so small a change is not a sound basis for a long-term target. The firm uses such software to question a mix, and people decide.
+
+### Strategic and tactical
+
+- The **strategic asset allocation (SAA)** is your long-term target. It changes when your life changes, or when the mix can no longer do its job.
+- **Tactical asset allocation (TAA)** is a deliberate, temporary step away from the target because of a view about markets. Each step is called a **tilt**.
+
+A tilt has to be right twice, going out and coming back, and each move can cost tax. The firm has no tested method for this today, so it makes no tilts. This SOP says what would have to be true first.
+
+### Drift
+
+If stocks rise faster than bonds, a portfolio that began at 45% in stocks slowly becomes one with 55%. It now has more risk than you agreed to, although nobody decided it. This is **drift**.
+
+Your IPS sets a corridor around each target. The firm also watches stocks in total. In the 45% mix above, each of the three stock holdings could stay inside its own corridor while stocks in total rose to almost 54%.
+
+### Where it fits
+
+Asset allocation is the fourth link in the [chain of advice](README.md#how-the-processes-fit-together). It takes the loss you can accept and the return you need from the IPS, and gives back mixes to choose from. Buying and selling to reach the target comes after it.
+
+### What it does not do
+
+- It does not choose funds or securities. The funds used for measuring stand in for a kind of investment, and are not always the ones you will own.
+- It does not predict markets or promise a return.
+- It does not place trades.
+
+## 3. Policy
+
+**The firm's building blocks**
+
+| # | Policy | Basis |
+|---|---|---|
+| P1 | The portfolio manager must build mixes only from the asset classes on the firm's list, except under X7. A class may be on the list only if it is different in kind from the others and does not overlap them, has a written reason to improve a portfolio, can be bought in a fund that can be sold within a day, and has a fund whose monthly prices include 2007 to 2009 to measure it by. | CFA Program, Level III (choosing asset classes); firm policy |
+| P2 | The list, the measuring funds, the starting split and the expected returns must be reviewed at least every 12 months, and approved in writing by the COO before they are used for a client. | CFA Institute Standard V(A) (reasonable basis); firm policy |
+| P3 | Stocks must start divided among US, other developed and emerging markets in proportion to their share of a published world stock index, dated within three months of the review. A different starting split needs a written reason, approved with the list. | Firm policy |
+| P4 | A class's expected return must come from the firm's approved capital market assumptions. A class they do not cover must use the estimate of the closest class they do cover, as named on the list, and be marked wherever it is shown. A past average return must not be used as an expected return. | Standard V(A); [IPS SOP](investment-policy-statement-sop.md#3-policy), P8; firm policy |
+
+**A client's mix**
+
+| # | Policy | Basis |
+|---|---|---|
+| P5 | The share in stocks must be chosen before the split. Every weight must be a multiple of 5 points, and no class may be held at less than 5%. | Firm policy |
+| P6 | Every mix shown to a client must be measured on the same date, with the same funds and with the plan's costs. The measures must include the worst fall in price history that includes 2007 to 2009. | Firm policy |
+| P7 | A client's mix may differ from the starting split only for a written reason: a restriction, a tax cost, a large holding they keep, or the firm's estimates. If the reason is an estimate, the change must still raise the expected return at no more risk after the estimate for each class it adds to is cut by half a point a year. | Firm policy |
+| P8 | An optimizer that needs expected returns must not be used until the firm's estimates are approved. Its answer must be compared with a second method, and must never be adopted without meeting P5 to P7. | Standard V(A); firm policy |
+| P9 | An SAA takes effect only as part of an IPS the client has approved. | IPS SOP, P1 and P15 |
+| P10 | Every SAA must be tested again within 30 days of new estimates being approved. It may be changed only by a new version of the IPS, and only because the client's circumstances changed, the mix no longer reaches the required return or breaks a limit, or a class left the firm's list. A market forecast, a recent return or the news is not a reason. | SEC Release IA-5248, section II.B (advice that fits the client's objectives, and monitoring); firm policy |
+
+**Tilts**
+
+| # | Policy | Basis |
+|---|---|---|
+| P11 | The firm must not make a tilt until the COO has approved a written method for deciding them. The method must have been tested after costs and tax, on a period that was not used to design it. No method is approved today. | Standard V(A); firm policy |
+| P12 | A tilted target plus or minus its corridor must stay inside the client's tactical range. All tilts together must not move more than 5 points of the portfolio. The tilted mix must stay inside every risk limit and loss in the IPS. | IPS SOP, P9 and P10; firm policy |
+| P13 | Every tilt must state its reason, sources, size, cost and tax, what would end it early, and an end date no more than 12 months away. It must be reviewed before use by someone who did not propose it, or by the proposer on a later day ([independent review](sop-guidelines.md#independent-review)). | Firm policy |
+| P14 | A tilt must be made for every client whose IPS, advisory agreement and tax position allow it, in the same trading round. The reason for leaving a client out must be recorded. | CFA Institute Standard III(B) (fair dealing); firm policy |
+| P15 | A tilt must not start while any class, or stocks in total, is outside its corridor, or while the client's IPS review is late. The policy benchmark must not change because of a tilt. | Firm policy |
+| P16 | The result of all tilts, losing ones included, must be measured against the SAA after costs at least every 12 months. If tilts have lost money over three years, the method must be suspended unless the COO renews it in writing. | Firm policy |
+
+**Drift**
+
+| # | Policy | Basis |
+|---|---|---|
+| P17 | Every client's drift must be measured each month, within five trading days of month-end. Stocks in total have a corridor of 5 points, in addition to each class's own. | IA-5248 (monitoring); firm policy |
+| P18 | When a class or stocks in total is outside its corridor, the portfolio manager must decide within 10 trading days to bring it back, or to wait no more than 90 days for a written reason: the tax cost, or cash expected to come in or go out. A class outside its tactical range is a breach, and IPS SOP P17 applies instead. | IPS SOP, P10 and P17; firm policy |
+| P19 | Deposits, withdrawals and income must be used first to bring a portfolio back. Sales come next, starting where they cost the least tax. | Firm policy |
+
+## 4. Process at a glance
+
+```mermaid
+flowchart LR
+    A["A. Set the building blocks<br/>classes, funds, split,<br/>estimates (yearly)"] --> B["B. Build a client's mixes<br/>stocks first,<br/>then the split"]
+    B -->|"at least three mixes"| I["IPS<br/>the client chooses<br/>and approves"]
+    I -->|"SAA in force"| D["D. Watch drift<br/>every month"]
+    C["C. Decide a tilt<br/>not used today"] -.-> D
+    I -.-> C
+    D -->|"bring it back"| T["Implementation<br/>trades"]
+    D --> E["E. Reassess<br/>new estimates,<br/>yearly review"]
+    E --> A
+    E -->|"the mix no longer fits"| I
+```
+
+### Roles
+
+| Role | Responsible for |
+|---|---|
+| Portfolio manager | The building blocks, the mixes, any tilt, and the decision on drift. Accountable for the process. |
+| Operator | The measurements, the monthly drift sheet and the records. May use an agent. |
+| Reviewer | The independent check of the building blocks and of any tilt |
+| Adviser | The client's restrictions, and the client's choice, under the IPS SOP |
+| Client | Chooses the mix and approves it in the IPS |
+| COO | Approves the building blocks and any tilt method, and reviews the quarterly measures |
+| CCO | The exception log |
+
+### Preconditions
+
+- For stage A: the prices of each measuring fund are current in fafnir.
+- For stage B: the building blocks were approved in the last 12 months, and the client's required return and acceptable loss are known (IPS SOP, steps B1 to B3).
+- For stage C: P11 is met, and the advisory agreement lets the firm decide tilts, or the client has approved this one.
+- For stage D: the client's IPS is approved and in the book of record, and every holding has a class.
+
+### Inputs
+
+| Input | Form and home | Comes from |
+|---|---|---|
+| Month-end and daily prices of the measuring funds | fafnir | The nightly load |
+| Capital market assumptions (CMAs), with their model version and date | A dated file | fafnir |
+| World stock index weights | A dated page or factsheet, saved as a file | The index provider |
+| Required return, acceptable loss, capacity for loss, limits and restrictions | `ips.toml`, in draft | [IPS SOP](investment-policy-statement-sop.md), steps B1 to B3 |
+| The plan's costs and inflation | `plan.toml` | [Financial plan SOP](financial-plan-sop.md) |
+| Holdings, and the target in force | The client's `.port` file | Book of record |
+
+### Outputs
+
+| Output | Form and home | Goes to |
+|---|---|---|
+| The building blocks | A dated note and files in the firm's private files, `allocation/<date>/` | Every client's mix |
+| The candidate mixes, with their measurements | `ips/<version>/` in the client folder | IPS SOP, step B4 |
+| Tilt decision, if any | `allocation/tilts/<date>/` in the firm's private files, with a copy in each client folder | Book of record; implementation |
+| Monthly drift sheet, and each decision | `allocation/drift/<month>/` in the firm's private files | Implementation; the quarterly check |
+
+### Postconditions
+
+- Every client's target in force is the SAA in their approved IPS, or that SAA with an approved tilt that has not ended.
+- Every class or total outside its corridor has a dated decision.
+- The next yearly review of the building blocks is on the calendar.
+
+## 5. Procedure
+
+### A. Set the building blocks
+
+Once a year for the whole firm. No client data is used.
+
+#### A1. List the asset classes
+
+Start from this list. Test each class, and any proposed addition, against P1.
+
+| Class | What it holds | When it is used |
+|---|---|---|
+| US stocks | The whole US market, large and small companies | Every mix with stocks |
+| Other developed stocks | Companies in developed countries outside the US | Every mix with stocks |
+| Emerging-market stocks | Companies in developing countries | Every mix with stocks, unless it rounds to nothing (A3) |
+| US core bonds | US government, mortgage and high-quality company bonds | Every mix |
+| Inflation-protected bonds | US Treasury bonds whose payments rise with inflation (TIPS) | When the plan has core spending tied to inflation within 10 years |
+| Cash | Treasury bills and money market funds | Every mix |
+
+Left out, with the reason:
+
+- **Real estate funds:** the US stock market already holds them.
+- **High-yield bonds:** they fall when stocks fall, which is when bonds are needed.
+- **Commodities:** they pay no income, so there is little to base an expected return on.
+- **Private funds:** they cannot be sold within a day.
+- **Foreign bonds:** they add currency risk or the cost of removing it.
+
+- **Who:** Portfolio manager
+- **Check:** Each class has its reason in the note, and an answer to each test in P1. Each class left out has its reason too.
+- **If not:** Leave the class off the list.
+- **Meets:** P1, P2
+
+#### A2. Choose a measuring fund for each class
+
+Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM, AGG, TIP and BIL, in the order of the table above.
+
+- **Who:** Portfolio manager, with the operator
+- **With:** `duk ph`, month-end adjusted prices
+- **Check:** Each fund's prices start by October 2007 and run to the last month-end without a gap.
+- **If not:** Choose another fund for the class, or X1.
+- **Meets:** P1, P6
+
+#### A3. Set the starting split of stocks
+
+Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page with its date. For each total share in stocks, multiply, then round to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks.
+
+- **Who:** Operator
+- **Check:** The three shares add up to 100%, the source is dated within three months, and a second person or a later-day repeat gets the same table.
+- **If not:** Use the next month-end's figures.
+- **Meets:** P3, P5
+
+#### A4. Set the expected returns
+
+Save the approved CMAs, with their model version and date. For a class they do not cover, name the class whose estimate it uses. Start from:
+
+| Class | Estimate used today | Why |
+|---|---|---|
+| US stocks, cash | Its own | Covered |
+| Other developed and emerging stocks | US stocks | They are held to spread risk, and the firm claims no extra return for them |
+| US core bonds | Intermediate US Treasuries | The closest in length. It claims nothing for the extra yield on company and mortgage bonds. |
+| Inflation-protected bonds | Intermediate US Treasuries | The two should earn about the same if inflation is as expected |
+
+- **Who:** Portfolio manager
+- **With:** `duk forecast cma`
+- **Check:** Every class has an estimate, its source, and a mark if it is borrowed. No figure is a past average.
+- **If not:** If no CMAs are approved, record "no expected returns". Mixes are then built without them (X2).
+- **Meets:** P4
+
+#### A5. Review and approve the building blocks [Critical]
+
+The reviewer repeats A3, checks each fund's first date and last price, and asks what the list leaves out. The COO then approves it.
+
+- **Who:** Reviewer, then COO
+- **Check:** The note names the preparer, the reviewer, the COO's approval and each date. It says what changed since last year and why.
+- **If not:** Last year's building blocks stay in use until they are 12 months old. After that, X3.
+- **Meets:** P2
+
+### B. Build a client's mixes
+
+These steps do the work of step B4 in the IPS SOP.
+
+#### B1. Choose the shares in stocks to test
+
+Take the acceptable loss and the capacity for loss from the draft IPS. Choose at least three shares in stocks, in steps of 5 or 10 points: one whose worst fall is well inside both, one near the smaller, and one just beyond it, so that the client sees where the limit is. Include the least risky share that reaches the required return.
+
+- **Who:** Portfolio manager
+- **Check:** The shares and the reason for each are in the notes.
+- **If not:** If no share within the limits reaches the required return, IPS SOP X3.
+- **Meets:** P5
+
+#### B2. Split each one
+
+Apply the table from A3. Then apply the client's restrictions, and record each departure with its reason.
+
+- **Who:** Portfolio manager
+- **Check:** Each mix adds up to 100%, and every weight is 0% or a multiple of 5%. Every departure from the starting split has a reason that P7 allows.
+- **If not:** Return to the starting split.
+- **Meets:** P5, P7
+
+#### B3. Measure each mix [Critical]
+
+Find each mix's worst fall, in percent and in dollars, its volatility, and its expected return after the plan's costs.
+
+- **Who:** Operator
+- **With:** `plan_tool.py fall` for the worst fall; `bmk` for a benchmark file of each mix; `ips_tool.py expected` and `po frontier` for the return and volatility; `ips_tool.py compare` to set them side by side
+- **Check:** Every mix has the same as-of date, funds and costs. Each fall runs from a high in 2007 to a low in 2009, or the notes explain why not. A borrowed estimate is marked.
+- **If not:** Correct the input and measure every mix again, not only the one that was wrong.
+- **Meets:** P4, P6
+
+#### B4. Test whether a different split would serve better
+
+Do this only when the CMAs are approved. Compare each mix with the best split at the same share in stocks, and with an answer that uses no expected returns. If a different split looks better, cut the estimate of each class it adds to by half a point, and compare again.
+
+- **Who:** Portfolio manager
+- **With:** The [`portfolio-optimization`](../../skills/portfolio-management/portfolio-optimization/README.md) skill, Task 1, on the measuring funds (`"ips_scope": "saa"`)
+- **Check:** The notes show both answers and the test with the lower estimates. The mixes changed only if the gain survived it.
+- **If not:** Keep the starting split. This is the usual result.
+- **Meets:** P7, P8
+
+#### B5. Hand the mixes to the IPS
+
+- **Who:** Portfolio manager
+- **Check:** The mixes and their measurements are in `ips/<version>/`, cited in `ips.toml`, and ready for the client's choice in IPS SOP step B5.
+- **If not:** Complete them before the client meeting.
+- **Meets:** P6, P9
+
+#### B6. Confirm the SAA is in force [Critical]
+
+After the client approves the IPS and the operator has put it in the book of record (IPS SOP, step D2), compare the two.
+
+- **Who:** Portfolio manager
+- **With:** `pt allocation target show`
+- **Check:** Every target and corridor equals the approved IPS's, from its effective date. Every holding has a class.
+- **If not:** IPS SOP X2. Do not trade.
+- **Meets:** P9
+
+### C. Decide a tilt
+
+**This stage is not used today.** It starts only when P11 is met. The steps are written now so that a tilt cannot be made without them.
+
+#### C1. Propose the tilt
+
+- **Who:** Portfolio manager
+- **Check:** The note follows the approved method, and has every item in P13. It names the method's version, and says what the SAA would do instead.
+- **If not:** There is no tilt.
+- **Meets:** P11, P13
+
+#### C2. Test it for each client [Critical]
+
+Before writing anything to the book, list every client and test the tilt for each. Check drift first. If a tilt is entered while a class has drifted, the new target can make the drift disappear from the reports.
+
+- **Who:** Operator
+- **With:** `pt allocation drift`; `po frontier` on a benchmark file of the tilted mix
+- **Check:** For each client, the list says "make" or "leave out, because". Nothing was outside its corridor before the tilt. Each tilted target plus or minus its corridor is inside the range, and the tilted mix is inside every limit and loss in the IPS.
+- **If not:** Bring the portfolio back first, make the tilt smaller, or leave the client out with the reason.
+- **Meets:** P12, P14, P15
+
+#### C3. Review and approve the tilt [Critical]
+
+- **Who:** Reviewer
+- **Check:** The review is dated before any trade, and on a later day if the reviewer proposed the tilt. It confirms the method, the client list, the cost and tax, and the end date.
+- **If not:** Return to C1.
+- **Meets:** P13, P14
+
+#### C4. Put it in the book of record
+
+Write the tilted targets from the effective date, with a note that gives the tilt's name, its end date and the IPS version. Leave the policy benchmark as it is. Put the end date on the calendar.
+
+- **Who:** Operator, checked by the portfolio manager
+- **With:** `pt allocation target set`, on a copy first
+- **Check:** `ips_tool.py check` reports "A tilt inside the range" for each class that moved, and "The SAA" for the rest.
+- **If not:** Correct the entry on its own date before any trade.
+- **Meets:** P12, P15
+
+#### C5. End the tilt
+
+End it on its end date, or sooner if a condition in the note is met. A longer tilt is a new one, and starts at C1.
+
+- **Who:** Portfolio manager
+- **With:** `pt allocation target set`, with the SAA's targets
+- **Check:** The targets in force equal the SAA. The note records the date and the reason.
+- **If not:** X5
+- **Meets:** P13
+
+### D. Watch drift
+
+#### D1. Measure every client's drift
+
+Compare each class with its target in force, and stocks in total with the sum of their targets. While a tilt is running, compare with the SAA as well.
+
+- **Who:** Operator
+- **With:** `pt allocation drift`, for each client
+- **Check:** Within five trading days of month-end, the drift sheet has a line for every client. It lists each class and total outside its corridor or range, and the date it was first seen. No client is left out because a price is missing.
+- **If not:** X4
+- **Meets:** P17
+
+#### D2. Decide what to do about each one [Critical]
+
+- **Who:** Portfolio manager
+- **Check:** Within 10 trading days of the date on the sheet, each line says "bring back", or "wait until" with a date no more than 90 days away and a reason P18 allows. A class outside its range is treated as a breach, under IPS SOP step E2.
+- **If not:** X6
+- **Meets:** P18
+
+#### D3. Bring the portfolio back
+
+Use cash coming in or going out first, then sales that cost the least tax. Go back as far as the IPS says. The trades follow `portfolio-implementation-sop.md` when it is written. Until then, the IPS SOP's step D3 applies.
+
+- **Who:** Portfolio manager
+- **With:** The `portfolio-optimization` skill, Task 2
+- **Check:** After the trades settle, every class and the total are inside their corridors, and the line on the sheet is closed with its date.
+- **If not:** Return to D2.
+- **Meets:** P18, P19
+
+### E. Reassess
+
+#### E1. Test every SAA against new estimates
+
+- **Who:** Operator, reviewed by the portfolio manager
+- **With:** `ips_tool.py expected`, then `po frontier`
+- **Check:** Within 30 days of new CMAs being approved, each client's mix has a new expected return beside its required return.
+- **If not:** Record the late ones in the exception log.
+- **Meets:** P10
+
+#### E2. Decide whether the SAA still fits
+
+Ask three questions. Does the mix still reach the required return? Is it still inside every limit and loss? Are its classes still on the list? If the answer to any is no, start stage F of the IPS SOP. If all are yes, leave it alone.
+
+- **Who:** Portfolio manager, with the adviser
+- **Check:** The decision and its reason are dated. A change cites one of the reasons in P10.
+- **If not:** Do not change the SAA.
+- **Meets:** P9, P10
+
+#### E3. Review the building blocks each year
+
+Repeat stage A. List each change and the clients it affects.
+
+- **Who:** Portfolio manager
+- **Check:** The new note is approved within 12 months of the last one.
+- **If not:** X3
+- **Meets:** P2, P3
+
+#### E4. Measure what tilts earned
+
+- **Who:** Operator, reviewed by the COO
+- **With:** `pert`, the portfolio's return beside its policy benchmark
+- **Check:** Each year, the note lists every tilt with its result after costs, including those that lost. If there were none, it says so.
+- **If not:** No new tilt until it is done.
+- **Meets:** P16
+
+## 6. Exceptions
+
+| # | What happened | Do now | Who decides | Recorded in |
+|---|---|---|---|---|
+| X1 | A class has no fund with prices from 2007 | Measure it with the closest class's fund for the missing years, and say so. If no class is close, leave it off the list. | Portfolio manager, approved by the COO | Building-blocks note |
+| X2 | No CMAs are approved | Build mixes from the starting split, and measure falls and volatility only. IPS SOP P8 applies: the IPS says that its return was not tested. | Portfolio manager | IPS |
+| X3 | The building blocks are more than 12 months old | Finish the review before building a new mix. SAAs in force stay in force. | COO | Exception log |
+| X4 | A client's drift cannot be measured | Find the missing price or class the same day. If it is not solved in five trading days, work out the weights by hand from the custodian's values. | Operator, then portfolio manager | Drift sheet |
+| X5 | A tilt has passed its end date | End it by the end of the next trading day. Tell the CCO. | Portfolio manager | Exception log |
+| X6 | A drift decision is late | Decide now. If a class is outside its range, IPS SOP X4. | Portfolio manager, with an entry for the CCO | Exception log |
+| X7 | A client asks for a class that is not on the list, or for a market move | Explain why it is not used. If they still want it, it goes through a new version of the IPS as their instruction, with the reason. | Client, on the adviser's advice | IPS |
+| X8 | An error is found in the building blocks after they were used | Correct them, measure again every mix built on them, and tell each client whose choice might have been different. | COO, with an entry for the CCO | Both versions; exception log |
+
+## 7. Records
+
+Client records are kept in the client folder. The rest are in the firm's private files. Until `books-and-records-sop.md` sets the firm's period, none is destroyed.
+
+| Record | Shows | Home | Kept by |
+|---|---|---|---|
+| Building-blocks note, with its sources, review and approval | What every mix rests on, and who approved it | `allocation/<date>/` | Portfolio manager |
+| Candidate mixes, their measurements and reasons for any departure | The client had a real choice, measured the same way | `ips/<version>/` | Portfolio manager |
+| Optimizer runs, with their inputs | What was tested, and why it was or was not followed | `ips/<version>/` | Operator |
+| Tilt method, notes, client list, reviews and results | Tilts were decided by the method, and shared fairly | `allocation/tilts/` | Portfolio manager |
+| Monthly drift sheet, with each decision | Every client was checked, and nothing was left to run | `allocation/drift/<month>/` | Operator |
+| Test of each SAA against new estimates | The mix still fits, or the date it stopped fitting | Client folder, `ips/checks/<date>/` | Operator |
+
+**Measures.** The COO reviews these each quarter, with the exception log:
+
+- Clients missing from a monthly drift sheet. The target is none.
+- Drift decisions later than 10 trading days. The target is none.
+- SAAs changed for a reason that P10 does not allow. The target is none.
+
+## 8. Skills and tools
+
+Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
+
+- **Mixes:** the falls in section 2, on fafnir's month-end prices. The optimizer runs used placeholder estimates, SPY for US stocks, and 119 months of history.
+- **`portfolio-optimization`, Task 1:** run from plan to report on a mix of three funds. Its checks passed, with a warning that the IPS was a draft.
+- **Tilts and drift:** steps C2, C4 and D1, on a copy of the repository's invented test household.
+- **Not tried:** `duk forecast cma`, because no CMAs are approved, and steps D3 and E4.
+
+| Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
+|---|---|---|---|---|
+| A1 to A3, B1, B2 | None | Manual | There is no file for the class list, funds and split, and no command that builds the mixes. Write the note, and work out the table by hand. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) |
+| A4, B3, E1 | `duk forecast cma`; `investment-policy` `expected` | Partial | The first model covers US stocks, Treasuries and cash only, and `expected` refuses any other class. Write the expected-returns file for `po` by hand from the table in A4, less the plan's costs, and mark the borrowed figures. Until CMAs are approved, X2. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49), [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
+| B3 | `plan_tool.py fall`; `bmk`; `po frontier`; `ips_tool.py compare` | Aligned | Build a benchmark file for each mix first. | None needed |
+| B4 | `portfolio-optimization`, Task 1 | Partial | It does not repeat a run with lower estimates. Copy the file, lower one figure, and run it again. The limits file it reads has no limit on stocks in total, so add one by hand. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
+| B6 | `pt`; `investment-policy`, Task 3 | Aligned | | None needed |
+| C1 to C5 | `pt allocation target set`; `investment-policy`, Task 3 | Partial | `pt` accepts a target outside the range, a tilt can hide drift, and nothing watches the end date. Do the checks in C2 by hand, in that order, and use the calendar. | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) |
+| D1, D2 | `pt allocation drift` | Partial | It checks one client at a time, does not add up stocks in total, and does not say when drift began. Keep the sheet by hand. | [alpha-tango#50](https://github.com/rtrimble13/alpha-tango/issues/50) |
+| D3 | `portfolio-optimization`, Task 2 | Aligned | It has its own tests. | None needed |
+| E4 | `pert` | Partial | It shows the difference from the benchmark in total, not how much came from the tilt. Keep each tilt's own estimate beside it. | [portable#8](https://github.com/rtrimble13/portable/issues/8) |
+| A5, B5, E2, E3 | None | Manual | People do these. | None needed |
+
+## 9. References
+
+- **Regulation:**
+  - [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B: advice in the client's best interest, based on a reasonable understanding of their objectives; monitoring over the relationship
+  - Advisers Act Rule 204-2: books and records
+  - Advisers Act Rule 206(4)-1: a mix's past fall or expected return is hypothetical performance if it is shown to a prospective client. IPS SOP P21 applies.
+- **Professional standards:** CFA Institute Standards of Professional Conduct [III(B) Fair Dealing](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b), [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c) and V(A) Diligence and Reasonable Basis
+- **Concepts:** CFA Program, Level III: the tests for an asset class; strategic and tactical asset allocation; the sensitivity of mean-variance optimization to its inputs; rebalancing corridors
+- **Decisions and methods in the codebases:**
+  - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts
+  - portable: [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
+  - norn: [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8: which classes have an expected return, and how it is made
+- **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); `portfolio-implementation-sop.md` and `capital-market-assumptions-sop.md`, planned
+
+## 10. Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-25 | Claude, for the owner | First draft |
