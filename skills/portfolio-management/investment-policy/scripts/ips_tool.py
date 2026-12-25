@@ -4,7 +4,7 @@
 Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.2`; every other
 output is generated from it. Subcommands:
 
-  validate         check the file's structure and the cross-field rules V1 to V24 (Section M.9),
+  validate         check the file's structure and the cross-field rules V1 to V25 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
   compare          print the candidate mixes side by side, to choose from (T-21)
@@ -40,9 +40,11 @@ library only; Python 3.11+.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import os
 import re
@@ -670,7 +672,7 @@ def strings(node: Any, where: str = "") -> list[tuple[str, str]]:
 
 
 def rules(doc: dict[str, Any], base: Path) -> list[str]:
-    """V1 to V24 (Section M.9). Run only on a structurally valid document."""
+    """V1 to V25 (Section M.9). Run only on a structurally valid document."""
     p: list[str] = []
     saa = doc["saa"]
     classes = [row["class"] for row in saa]
@@ -814,6 +816,8 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     p.extend(questionnaire_problems(r, d["prepared_on"]))
     p.extend(loss_problems(doc))
     p.extend(review_problems(d))
+    if "plan" in d and not any(x.startswith(("V15 document.plan", "V15 allocation.cma")) for x in p):
+        p.extend(plan_problems(doc, base))
     if alloc.get("candidates") and not any(x.startswith("V15 allocation.candidates") for x in p):
         p.extend(candidate_problems(doc, base))
     if doc["schema"] == SCHEMA and d["status"] == "final":
@@ -850,6 +854,130 @@ def final_problems(doc: dict[str, Any]) -> list[str]:
     if len(doc["allocation"].get("candidates", [])) < 3:
         p.append("V23 allocation.candidates: a final IPS records at least three mixes the owner was shown")
     return p
+
+
+def read_plan(doc: dict[str, Any], base: Path) -> dict[str, Any]:
+    """The financial plan the IPS cites, with the figures the two share."""
+    cited = doc["document"].get("plan")
+    if not cited:
+        raise IpsError("document.plan: cite the financial plan first")
+    path = base / cited["file"]
+    if not path.is_file() or sha256_of(path) != cited["sha256"]:
+        raise IpsError(f"document.plan: {cited['file']} is missing, or has changed since it was cited")
+    plan, _ = load(path)
+    if not str(plan.get("schema", "")).startswith("plan/1."):
+        raise IpsError(f"document.plan: {cited['file']} is not a plan/1.x file")
+    rates, planning = plan["rates"], plan["rates"].get("planning", {})
+    return {
+        "as_of": plan["document"]["as_of"],
+        "value": sum(
+            (dec(b["amount"]) for b in plan["balances"] if b["kind"] != "kept"), Decimal(0)
+        ).quantize(Decimal("0.01")),
+        "inflation": dec(planning.get("inflation_assumption", rates["inflation"])),
+        "costs": dec(rates["advisory_fee"]) + dec(rates["fund_costs"]),
+        "tax_drag": dec(rates["tax_drag"]) if "tax_drag" in rates else None,
+        "origin": planning.get("origin"),
+        "model": planning.get("model"),
+    }
+
+
+def plan_problems(doc: dict[str, Any], base: Path) -> list[str]:
+    """V25: the figures the plan and the IPS share are the same."""
+    try:
+        plan = read_plan(doc, base)
+    except (IpsError, KeyError) as exc:
+        return [f"V25 {exc}" if isinstance(exc, IpsError) else f"V25 document.plan: has no {exc}"]
+    der, p = doc["return_objective"]["derivation"], []
+    shared = {"as_of": plan["as_of"], "portfolio_value": plan["value"]}
+    shared |= {"inflation": plan["inflation"], "costs": plan["costs"]}
+    for key, theirs in shared.items():
+        if key in der and (der[key] if key == "as_of" else dec(der[key])) != theirs:
+            p.append(f"V25 return_objective.derivation.{key}: is {der[key]}, but the plan's is {theirs}")
+    exp, cma = doc.get("implementation", {}).get("expected_returns", {}), doc["allocation"].get("cma")
+    if cma and "file" in exp and is_forecast(base / cma["file"]):
+        try:
+            want = expected_returns(doc, plan, base / cma["file"])
+            have = read_supplied(base / exp["file"])
+        except (IpsError, OSError) as exc:
+            return [*p, f"V25 implementation.expected_returns: {exc}"]
+        if have != want["returns"]:
+            p.append(
+                f"V25 implementation.expected_returns.file: {exp['file']} is not the cited assumptions less "
+                "the plan's costs; write it again with `expected`"
+            )
+        for where, entry in (("allocation.cma", cma), ("implementation.expected_returns", exp)):
+            if entry["as_of"] != want["origin"]:
+                p.append(f"V25 {where}.as_of: is {entry['as_of']}, but the assumptions are {want['origin']}")
+    return p
+
+
+# ── expected returns, from fafnir's assumptions and the plan's costs ────────────────────────
+
+CMA_COLUMNS = {
+    "class_code",
+    "origin_date",
+    "horizon_years",
+    "exp_return_arith",
+    "inflation_assumption",
+    "model_name",
+    "model_version",
+    "run_id",
+}
+
+
+def _csv_rows(path: Path) -> list[dict[str, str]]:
+    return list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+
+
+def is_forecast(path: Path) -> bool:
+    """Whether a cited assumptions file is the CSV of `duk forecast cma`, not one the owner made."""
+    rows = _csv_rows(path)
+    return bool(rows) and set(rows[0]) >= CMA_COLUMNS
+
+
+def read_supplied(path: Path) -> dict[str, Decimal]:
+    try:
+        return {r["symbol"]: dec(r["expected_return"]) for r in _csv_rows(path)}
+    except (KeyError, InvalidOperation) as exc:
+        raise IpsError(f"{path.name}: needs the columns symbol and expected_return, both filled in") from exc
+
+
+def expected_returns(doc: dict[str, Any], plan: dict[str, Any], cma: Path) -> dict[str, Any]:
+    """D7: each class's 10-year arithmetic return less the plan's costs, keyed by the class's proxy."""
+    if not is_forecast(cma):
+        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
+    rows = [r for r in _csv_rows(cma) if r["horizon_years"] == "10"]
+    for key in ("origin_date", "model_name", "model_version", "run_id", "inflation_assumption"):
+        if len({r[key] for r in rows}) != 1:
+            raise IpsError(f"{cma.name}: needs one {key} for its 10-year rows, and has several or none")
+    by_class = {r["class_code"]: r for r in rows}
+    if len(by_class) != len(rows):
+        raise IpsError(f"{cma.name}: a class has more than one 10-year row")
+    one = rows[0]
+    origin, inflation = dt.date.fromisoformat(one["origin_date"]), dec(one["inflation_assumption"])
+    model = f"{one['model_name']}@{one['model_version']}"
+    if plan["tax_drag"] is None:
+        raise IpsError("the plan states no rates.tax_drag; state it there, even as 0")
+    if inflation != plan["inflation"]:
+        raise IpsError(f"the assumptions use inflation of {inflation}, the plan {plan['inflation']}")
+    if plan["origin"] and (origin, model) != (plan["origin"], plan["model"]):
+        raise IpsError(
+            f"the assumptions are {model} of {origin}, but the plan used {plan['model']} of {plan['origin']}"
+        )
+    if not 0 <= (plan["as_of"] - origin).days <= 61:
+        raise IpsError(f"the assumptions are of {origin}; use the latest month-end by {plan['as_of']}")
+    used = {r["class"] for r in doc["saa"] if dec(r["target"])}
+    for c in doc["allocation"].get("candidates", []):
+        used |= {k for k, w in c["weights"].items() if dec(w)}
+    if missing := sorted(used - set(by_class)):
+        raise IpsError(f"{cma.name}: no 10-year return for {', '.join(missing)}: use fafnir's class codes")
+    off = plan["costs"] + plan["tax_drag"]
+    returns = {
+        r["proxy"]: dec(by_class[r["class"]]["exp_return_arith"]) - off
+        for r in doc["saa"]
+        if r["class"] in used
+    }
+    return {"returns": returns, "origin": origin, "model": model, "run": one["run_id"], "costs": off}
 
 
 def load_questionnaire(version: str) -> dict[str, Any]:
@@ -2458,7 +2586,7 @@ def json_schema() -> dict[str, Any]:
         "description": (
             "An investment policy statement, as the investment-policy skill writes it in TOML. "
             "Dates are TOML dates (strings in ips.json). The structure only: the cross-field "
-            "rules V1 to V24 are ips_tool.py validate's."
+            "rules V1 to V25 are ips_tool.py validate's."
         ),
         **root,
     }
@@ -2494,6 +2622,29 @@ def cmd_required_return(args: argparse.Namespace) -> int:
     if problems:
         raise IpsError("fix the structure first:\n  " + "\n  ".join(problems))
     print(json.dumps(required_return(doc), indent=2))
+    return 0
+
+
+def cmd_expected(args: argparse.Namespace) -> int:
+    doc, _ = load(args.ips)
+    problems: list[str] = []
+    check_table(SPEC, doc, "", problems)
+    # Written before the evidence exists, so only what it reads must be complete.
+    if problems := [x for x in problems if x.startswith(("saa", "document.plan", "allocation.candidates"))]:
+        raise IpsError("\n  ".join(["the expected returns cannot be written:", *problems]))
+    base = args.ips.parent
+    out = expected_returns(doc, read_plan(doc, base), args.cma)
+    lines = ["symbol,expected_return", *(f"{s},{v}" for s, v in out["returns"].items())]
+    args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cma, made = (_toml_str(os.path.relpath(p, base)) for p in (args.cma, args.out))
+    source = _toml_str(f"{out['model']}, run {out['run']}, 10-year arithmetic returns")
+    cited = _toml_str(f"{out['model']} of {out['origin']}, less {out['costs']} a year of costs in the plan")
+    print(
+        f"# Paste into the IPS.\n[allocation.cma]\nfile = {cma}\nsource = {source}\nas_of = {out['origin']}\n"
+        f'sha256 = "{sha256_of(args.cma)}"\n\n[implementation.expected_returns]\nsource = "supplied"\n'
+        f"file = {made}\ncited = {cited}\nas_of = {out['origin']}\n"
+        'basis = { real = false, after_tax = true, net_of_fees = true, compounding = "arithmetic" }'
+    )
     return 0
 
 
@@ -3261,6 +3412,11 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("required-return", help="compute the required return (D1)")
     s.add_argument("ips", type=Path)
     s.set_defaults(func=cmd_required_return)
+    s = sub.add_parser("expected", help="write po's expected returns: fafnir's, less the plan's costs (D7)")
+    s.add_argument("ips", type=Path)
+    s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma --horizon 10y`")
+    s.add_argument("--out", type=Path, required=True)
+    s.set_defaults(func=cmd_expected)
     s = sub.add_parser("compare", help="print the candidate mixes side by side, before one is chosen")
     s.add_argument("ips", type=Path)
     s.set_defaults(func=cmd_compare)

@@ -173,6 +173,109 @@ def test_the_ips_skill_finds_the_same_required_return(doc, results, number):
     assert abs(theirs - results["levels"][number - 1]["required"]["rate"]) < Decimal("0.0005")
 
 
+# ── the plan with the IPS's mix ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def mix(tmp_path):
+    """An IPS of 50/50 for the sample plan, and rows shaped like `duk forecast cma --csv`."""
+    cma = tmp_path / "cma.csv"
+    head = "class_code,origin_date,horizon_years,exp_return_geo,inflation_assumption,model_name,model_version"
+    rows = [
+        f"{c},2026-11-30,{y},{g},0.02,placeholder,1,r1"
+        for c, g in (("us_equity", "0.08"), ("ust_intermediate", "0.04"))
+        for y in ("3", "10")
+    ]
+    cma.write_text("\n".join([head + ",run_id", *rows]) + "\n", encoding="utf-8")
+    policy = {
+        "document": {},
+        "return_objective": {"derivation": {"as_of": dt.date(2026, 11, 30), "inflation": "0.02"}},
+        "saa": [
+            {"class": "us_equity", "target": "0.50"},
+            {"class": "ust_intermediate", "target": "0.50"},
+            {"class": "cash", "target": "0"},
+        ],
+        "risk": {"loss": {"worst_fall": "0.27"}},
+    }
+    return policy, cma
+
+
+def test_the_mix_brings_its_own_return_and_fall(doc, mix):
+    policy, cma = mix
+    new = plan.with_mix(doc, "s", policy, cma)
+    # 0.06 less 0.011 of costs, after 2% inflation.
+    assert plan.planning_return(new) == Decimal("1.049") / Decimal("1.02") - 1
+    assert new["scenarios"]["poor_start_fall"] == "0.30"  # never below the SOP's floor
+    policy["risk"]["loss"]["worst_fall"] = "0.42"
+    assert plan.with_mix(doc, "s", policy, cma)["scenarios"]["poor_start_fall"] == "0.42"
+    assert doc == plan.load(SAMPLE)[0]  # the plan itself is untouched
+
+
+def test_the_mix_is_refused_when_it_is_not_this_plans(doc, mix):
+    policy, cma = mix
+    for change in (
+        lambda p: p["document"].update(plan={"sha256": "other"}),
+        lambda p: p["return_objective"]["derivation"].update(as_of=dt.date(2026, 10, 31)),
+        lambda p: p["return_objective"]["derivation"].update(inflation="0.03"),
+        lambda p: p["saa"][1].update({"class": "us_bonds"}),
+        lambda p: p["risk"].pop("loss"),
+    ):
+        bad = copy.deepcopy(policy)
+        change(bad)
+        with pytest.raises(plan.PlanError):
+            plan.with_mix(doc, "s", bad, cma)
+
+
+def test_a_second_date_in_the_assumptions_is_refused(doc, mix):
+    policy, cma = mix
+    row = "cash,2026-10-31,10,0.03,0.02,placeholder,1,r1\n"
+    cma.write_text(cma.read_text(encoding="utf-8") + row, encoding="utf-8")
+    with pytest.raises(plan.PlanError, match="origin_date"):
+        plan.with_mix(doc, "s", policy, cma)
+
+
+def test_a_worse_level_is_marked(doc, results):
+    poor = copy.deepcopy(doc)
+    poor["scenarios"]["poor_start_fall"] = "0.95"
+    rows = plan.compare_levels(results, plan.run(poor))
+    assert rows[0]["plan"] == "Secure" and rows[0]["worse"] is (rows[0]["with_mix"] != "Secure")
+    assert any(r["worse"] for r in rows)
+    assert not any(r["worse"] for r in plan.compare_levels(results, results))
+
+
+def test_project_with_an_ips(tmp_path, mix, capsys):
+    _, cma = mix
+    policy = tmp_path / "ips.toml"
+    policy.write_text(
+        """[document]
+[return_objective.derivation]
+as_of = 2026-11-30
+[risk.loss]
+worst_fall = "0.27"
+[[saa]]
+class = "us_equity"
+target = "1"
+""",
+        encoding="utf-8",
+    )
+    assert plan.main(["project", str(SAMPLE), "--ips", str(policy), "--cma", str(cma)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["mix"]["classes"] == [{"class": "us_equity", "weight": "1", "exp_return_geo": "0.08"}]
+    assert len(out["compared"]) == len(out["levels"])
+    assert plan.main(["project", str(SAMPLE), "--ips", str(policy)]) == plan.EXIT_VALIDATION
+
+
+def test_the_handover_carries_inflation_and_cites_the_plan(doc, tmp_path):
+    out = tmp_path / "goals.toml"
+    assert plan.main(["handover", str(SAMPLE), "--level", "2", "--out", str(out)]) == 0
+    text = out.read_text(encoding="utf-8")
+    assert tomllib.loads(text)["return_objective"]["derivation"]["inflation"] == "0.02"
+    assert ips.sha256_of(SAMPLE) in text and 'plan = { file = "plan-sample.toml"' in text
+    del doc["rates"]["planning"]
+    doc["rates"]["inflation"] = "0.023"
+    assert plan.plan_inflation(doc) == Decimal("0.023")
+
+
 def test_reconcile_refuses_another_date_rate_or_horizon(doc, npv):
     for key, value in (("as_of", "2026-10-31"), ("discount_rate_pct", 3.0), ("live_months", 600)):
         with pytest.raises(plan.PlanError):

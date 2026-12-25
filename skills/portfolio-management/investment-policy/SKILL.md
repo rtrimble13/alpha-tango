@@ -4,7 +4,7 @@ description: Develops an investment policy statement (IPS) for a portfolio kept 
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH) and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---
@@ -19,14 +19,14 @@ You are a senior investment adviser who holds the CFA charter and knows the inve
 | **2. Review or revise an IPS** | What changes at the annual review or after a life event, and why? | Built (0.1.0) | As Task 1, with `ips_tool.py diff` |
 | **3. Check the book against the IPS** | Is the `.port` set up as the IPS says, and is the book inside every limit today? | Built (0.3.0) | `ips_tool.py collect` (read-only `pt`, `pert risk`, `po frontier`, `risky var` and `vol` on the `.port`), then `check` |
 
-Asked to optimize, set a target from an IPS or propose trades, hand over to `portfolio-optimization`. Asked for a performance report, hand over to `portfolio-analytics`. Asked for capital-market assumptions, say they are the owner's to supply until fafnir's forecast platform exists.
+Asked to optimize, set a target from an IPS or propose trades, hand over to `portfolio-optimization`. Asked for a performance report, hand over to `portfolio-analytics`. Asked for capital-market assumptions, read fafnir's approved set (`duk forecast cma`) for this IPS and make none of your own; without an approved set, the owner supplies a dated file.
 
 ## How this skill is organized
 
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | I | The discovery interview: what to ask, in what order, the ability rubric and the willingness questions | [references/02-interview.md](references/02-interview.md) | Before Phase 1 |
-| M | IPS method: each element, the required return (D1), risk limits and their conventions, SAA approaches, corridors, the benchmark, the rules V1 to V24 and derivations D1 to D6 | [references/03-ips-method.md](references/03-ips-method.md) | Before Phase 2 |
+| M | IPS method: each element, the required return (D1), risk limits and their conventions, SAA approaches, corridors, the benchmark, the rules V1 to V25 and derivations D1 to D7 | [references/03-ips-method.md](references/03-ips-method.md) | Before Phase 2 |
 | P | portable: where each element lands in `pt`, `bmk`, `po`, `risky` and `pert`, the evidence runs, `derive`'s outputs and `apply.sh`, and what `collect` runs for `check` | [references/04-portable-mapping.md](references/04-portable-mapping.md) | Before Phase 5, and before Task 3 |
 | R | Reporting standard: the document's sections and tables T-0 to T-21, language, the disclaimer and the QA checklist; the check report's tables K-1 to K-9 | [references/05-reporting-standard.md](references/05-reporting-standard.md) | From Phase 6, and for Task 3 |
 
@@ -34,6 +34,7 @@ Asked to optimize, set a target from an IPS or propose trades, hand over to `por
 
 ```bash
 python scripts/ips_tool.py required-return ips.toml
+python scripts/ips_tool.py expected ips.toml --cma cma.csv --out expected.csv
 python scripts/ips_tool.py validate ips.toml --json-out ips.json
 python scripts/ips_tool.py render ips.toml --out out/ --pdf [--previous ips-1.0.0.toml]
 python scripts/ips_tool.py derive ips.toml --out out/ --through 2026-11-30
@@ -50,7 +51,7 @@ python scripts/ips_tool.py check ips.toml --in run/ --out check/
 1. **The owner decides.** Every element you propose is recorded as `proposed` in `[provenance]` until the owner accepts it in words. A `final` IPS holds only the owner's decisions and their approval date (V13). Present options with their trade-offs and a reasoned default; never "you should".
 2. **`ips.toml` is the record.** Every element goes into it as you go. The Markdown, HTML and PDF are rendered from it and never edited by hand. A revision is a new file with a new version, never an edit to an approved one.
 3. **Evidence or nothing.** Every number in the IPS is the owner's statement, D1's required return, or a figure from a `po`, `risky` or `pert` answer the IPS cites by file and SHA-256. Never a market figure, rate, return or tax rate from memory. Capital-market assumptions come from a cited, dated file the owner supplies.
-4. **portable computes; the script checks.** The SAA's expected return, volatility, CVaR and VaR are `po`'s and `risky`'s, on the policy `.bmk`; the book's are theirs and `pert`'s, on the `.port`. The script's only arithmetic is D1 to D5 (M.10).
+4. **portable computes; the script checks.** The SAA's expected return, volatility, CVaR and VaR are `po`'s and `risky`'s, on the policy `.bmk`; the book's are theirs and `pert`'s, on the `.port`. The script's only arithmetic is D1 to D7 (M.10).
 5. **Every limit names its measurement.** Measure, value, ex ante or ex post, horizon, confidence, window and tool, in the tool's own convention (M.5). Never accept "VaR under 5%" without asking which.
 6. **No silent defaults.** Inflation, the tax rate, costs, a corridor, a range, a confidence: each is stated by the owner or proposed and marked as proposed. The script refuses a missing input rather than assume zero.
 7. **Never write the owner's files.** No `pt` or `bmk` command that writes runs from this skill. `derive` writes `apply.sh`; the owner runs it, after rehearsing on a copy of the `.port` (P.5).
@@ -98,7 +99,7 @@ Keep a task list of the phases. Write into `ips.toml` (start from `assets/ips-te
 ### Phase 2: Objectives
 
 1. Read Section M in full.
-2. **Return objective** (M.2, M.3): set the basis with the owner, write the derivation inputs, run `required-return`, copy its rounded figure to `required`. State the desired return separately, and explain a gap.
+2. **Return objective** (M.2, M.3): set the basis with the owner, write the derivation inputs, or paste them from `financial-plan`'s `handover` and cite the plan in `document.plan`, run `required-return`, copy its rounded figure to `required`. State the desired return separately, and explain a gap.
 3. **Risk objective** (M.4): score ability with the rubric and the plan's capacity for loss (I.5); record willingness from the interview and the firm's questionnaire (I.6: `questionnaire` writes the form, `score` reads the answers). The lower governs; explain any gap in `gap_note`.
 4. **Risk limits** (M.5): turn the tolerance into limits, each with its measurement and the action on breach.
 
@@ -108,11 +109,13 @@ Time horizon and its stages, liquidity (reserve, dated flows), taxes (accounts, 
 
 ### Phase 4: Strategic allocation
 
-1. **Compare at least three mixes** (M.7) before the owner chooses: run `po frontier` and `financial-plan`'s `plan_tool.py fall` for each, cite both in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
-2. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`, with `optimization-ips.json` as the plan's `ips_file` and `"ips_scope": "saa"` (P.5).
-3. Write the `[[saa]]` rows: class (a `pt` class name), target, tactical range, corridor (M.8), and a total-return proxy for each class, cash included.
-4. Have the owner run `apply.sh benchmark-build` and `benchmark-assign` on a rehearsal copy, or build the policy `.bmk` alone, so it can be measured (P.3).
-5. Run `po frontier` and `risky vol` and `var` on it (P.4), save each answer beside the IPS, and cite each with its SHA-256 in `[allocation].evidence`.
+1. **Write the expected returns** when fafnir has approved assumptions: save `duk forecast cma --date MONTH-END --horizon 10y --csv`, name the `[[saa]]` classes by its class codes, and run `expected`. It takes the plan's costs off each return and prints what to paste (D7). V25 then refuses an IPS that differs from its plan.
+2. **Compare at least three mixes** (M.7) before the owner chooses: run `po frontier` and `financial-plan`'s `plan_tool.py fall` for each, cite both in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
+3. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`, with `optimization-ips.json` as the plan's `ips_file` and `"ips_scope": "saa"` (P.5).
+4. Write the `[[saa]]` rows: class (a `pt` class name), target, tactical range, corridor (M.8), and a total-return proxy for each class, cash included.
+5. Have the owner run `apply.sh benchmark-build` and `benchmark-assign` on a rehearsal copy, or build the policy `.bmk` alone, so it can be measured (P.3).
+6. Run `po frontier` and `risky vol` and `var` on it (P.4), save each answer beside the IPS, and cite each with its SHA-256 in `[allocation].evidence`.
+7. When the goals come from a plan, test it again with this mix: `plan_tool.py project plan.toml --ips ips.toml --cma cma.csv` in `financial-plan`. A level marked `worse` goes to the owner.
 
 ### Phase 5: Benchmark, rebalancing, monitoring
 

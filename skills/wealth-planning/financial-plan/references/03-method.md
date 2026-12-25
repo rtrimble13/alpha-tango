@@ -15,6 +15,7 @@ Part of the `financial-plan` skill ([SKILL.md](../SKILL.md)). What `plan_tool.py
 - [M.9 The rules](#m9-the-rules)
 - [M.10 Limits of the method](#m10-limits-of-the-method)
 - [M.11 Capacity for loss](#m11-capacity-for-loss)
+- [M.12 The plan with the IPS's mix](#m12-the-plan-with-the-ipss-mix)
 
 ### M.1 Three market figures
 
@@ -92,7 +93,7 @@ A goal to stop work sooner is left out, because the household would choose again
 
 ### M.7 The hand-over
 
-`handover --level N` writes what `ips.toml` needs for the goals method, on a real, after-tax, net-of-fees basis: `[[goals]]` with priorities, and the derivation's value, date and flows. Monthly rows become yearly amounts at the average date of their payments. Debt payments are needs, one for each year. The value is all investments, without assets that are kept.
+`handover --level N` writes what `ips.toml` needs for the goals method, on a real, after-tax, net-of-fees basis: `[[goals]]` with priorities, and the derivation's value, date, inflation and flows. The inflation is the planning return's when there is one, so that the required and expected returns share it; otherwise it is `inflation`. Its header holds the `document.plan` entry to paste. Monthly rows become yearly amounts at the average date of their payments. Debt payments are needs, one for each year. The value is all investments, without assets that are kept.
 
 Paste it into `ips.toml`, then run the `investment-policy` skill's `required-return`. Its answer must be within 0.1 point of the plan's required return for that level.
 
@@ -140,3 +141,11 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
 
 `paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.
+
+### M.12 The plan with the IPS's mix
+
+`project --ips ips.toml --cma cma.csv` tests the plan again with the strategic asset allocation. It takes the weights and worst fall from the IPS, and each class's `exp_return_geo` from the CSV of `duk forecast cma --date MONTH-END --horizon 10y --csv`. The plan file is not changed. The poor start uses the larger of 30% and the IPS's worst fall.
+
+The answer adds `mix`, with every figure used and the SHA-256 of both files, and `compared`, the result of each goal level before and after. A level is `worse` when its result falls, such as from Secure to Conditional.
+
+It refuses when the IPS cites another plan file, when the as-of dates or inflation differ, when a class has no return, or when the assumptions are too old for the plan (V5). Without approved assumptions there is nothing to test.

@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-25, as version 0.3. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -224,7 +224,7 @@ Take accounts, tax status, holdings, unrealized gains and any policy already in 
 Take the goals and flows for the goal level the client kept. Calculate the required return in nominal terms, after tax and net of fees, at the plan's inflation. Do the same for the needs alone.
 
 - **Who:** Operator
-- **With:** The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill, Task 1, phase 2: `ips_tool.py required-return`
+- **With:** The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill, Task 1, phase 2: `ips_tool.py required-return`, on the goals from `plan_tool.py handover`
 - **Check:** After removing inflation, each figure is within 0.1 point of the plan's.
 - **If not:** X2
 - **Meets:** P3, P4
@@ -273,7 +273,7 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 Choose at least three mixes across the range the tolerance allows. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
 
 - **Who:** Portfolio manager
-- **With:** `po frontier` on a benchmark file for each mix; `plan_tool.py fall` for the worst fall; `ips_tool.py compare` to set them side by side; the `portfolio-optimization` skill when the mix is to be optimized
+- **With:** `ips_tool.py expected` for the returns, after the plan's costs; `po frontier` on a benchmark file for each mix; `plan_tool.py fall` for the worst fall; `ips_tool.py compare` to set them side by side; the `portfolio-optimization` skill when the mix is to be optimized
 - **Check:** Every mix has all three figures from the same date and funds. The least risky mix that reaches the required return is among them.
 - **If not:** If fafnir has no approved assumptions, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
 - **Meets:** P6, P7, P8
@@ -310,8 +310,8 @@ Show the mixes side by side, the worst fall in dollars first. Say which is the l
 The plan's market-fall test used an assumed mix. Run it again with the chosen weights, their estimated return and their worst fall.
 
 - **Who:** Operator
-- **With:** The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) skill: `plan_tool.py project`, on a copy of the plan file
-- **Check:** No goal the client kept has a worse result than the plan they confirmed.
+- **With:** The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) skill: `plan_tool.py project` with `--ips` and `--cma`, which leaves the plan file as it is
+- **Check:** The comparison marks no goal level the client kept as `worse`.
 - **If not:** Show the client the change. They keep the mix knowing it, choose another, or change the goal.
 - **Meets:** P3, P7
 
@@ -528,17 +528,17 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-Checked on 2026-12-25 with `investment-policy` 0.5.0, `financial-plan` 0.2.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1 to B5, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
+Checked on 2026-12-25 with `investment-policy` 0.6.0, `financial-plan` 0.3.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1 to B5, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
-| B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Partial | The figures agree. Goals, inflation and costs are pasted from the plan by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
+| B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Aligned | `handover` writes the goals, value, inflation and plan entry to paste. `validate` refuses a date, value, inflation or cost that is not the plan's. | None needed |
 | B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
 | B4, B5 | `po frontier`; `plan_tool.py fall`; `investment-policy` `compare` | Aligned | Build a benchmark file for each mix first. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
-| B4, B9 | `duk forecast cma` | Manual | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Then make the file `po` reads by hand, after the plan's costs. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16), [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
+| B4, B9 | `duk forecast cma`; `investment-policy` `expected` | Partial | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Once it does, save its answer, and `expected` takes off the plan's costs. A class fafnir has no code for has no return. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
-| B7 | `financial-plan` `project` | Partial | Copy the mix and its fall into the plan file by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
+| B7 | `financial-plan` `project` with the IPS | Partial | It reads the mix and its fall from the IPS, and compares each goal level with the plan. Until fafnir has approved assumptions there is nothing to test, because the plan's poor start is not run. P6 and P24 still limit the fall. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371) |
 | C1, C2, D1 | `investment-policy` | Aligned | `validate` refuses a final IPS without the preparer, the reviewer, their dates, this SOP's version and the plan, or with the preparer's own review on the same day. Findings go in the review record. | None needed |
 | D2 | `investment-policy` `derive`; `pt`, `bmk` | Aligned | | None needed |
 | D3 | `portfolio-optimization`, Task 2 | Aligned | Not tried in this check. It has its own tests. | None needed |
@@ -573,3 +573,4 @@ Checked on 2026-12-25 with `investment-policy` 0.5.0, `financial-plan` 0.2.0 and
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed the policies that were open: the goals that set the required return (P4), the loss in dollars (P6), the choice of mix (P7), untested returns (P8), drift (P10), single securities (P11), breaches (P17) and the quarterly notice (P22). The firm's own questionnaire replaces a published one on a university's site (P23, B3, F2). |
 | 0.3 | 2026-12-25 | Claude, for the owner | Steps B4, C1 and D1 use what `investment-policy` 0.5.0 added: the mixes side by side, and who prepared and reviewed the IPS. No policy changes. |
+| 0.4 | 2026-12-25 | Claude, for the owner | Steps B1, B4 and B7 use what `investment-policy` 0.6.0 and `financial-plan` 0.3.0 added: figures shared with the plan are carried over and checked. No policy changes. |

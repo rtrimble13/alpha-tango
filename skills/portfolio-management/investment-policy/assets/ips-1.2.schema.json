@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ips-1.2.schema.json",
   "title": "ips/1.2",
-  "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V24 are ips_tool.py validate's.",
+  "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V25 are ips_tool.py validate's.",
   "type": "object",
   "additionalProperties": false,
   "required": [

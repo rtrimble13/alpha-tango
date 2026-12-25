@@ -16,6 +16,7 @@ inflation. The arithmetic is Decimal and is described in references/03-method.md
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import hashlib
 import io
@@ -559,6 +560,12 @@ def cautious_return(doc: dict[str, Any]) -> Decimal:
     return dec(r["discount"]) - dec(r["advisory_fee"]) - dec(r["fund_costs"])
 
 
+def plan_inflation(doc: dict[str, Any]) -> Decimal:
+    """The inflation in the planning return, so that required and expected returns share it (M.7)."""
+    r = doc["rates"]
+    return dec(r["planning"]["inflation_assumption"] if "planning" in r else r["inflation"])
+
+
 def planning_return(doc: dict[str, Any]) -> Decimal | None:
     """fafnir's class returns at the mix's weights, after fees, fund costs, tax and inflation (M.2)."""
     r = doc["rates"]
@@ -994,6 +1001,84 @@ def _largest_loss(case: Case, rate: Decimal, invested: Decimal) -> dict[str, Any
     return {"amount": amount, "share": amount / invested if invested else D0, "paid": True}
 
 
+# ── the plan with the IPS's mix ────────────────────────────────────────────────────────────
+
+RANK = {"Not funded": 0, "Conditional": 1, "Secure": 2}
+
+
+def read_cma(path: Path) -> list[dict[str, str]]:
+    """The 10-year rows of `duk forecast cma --date MONTH-END --horizon 10y --csv`: one set, one date."""
+    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+    needs = {"class_code", "origin_date", "horizon_years", "exp_return_geo", "inflation_assumption"}
+    if not rows or not needs | {"model_name", "model_version", "run_id"} <= set(rows[0]):
+        raise PlanError(f"{path}: not the CSV of `duk forecast cma`")
+    rows = [r for r in rows if r["horizon_years"] == "10"]
+    for key in ("origin_date", "model_name", "model_version", "run_id", "inflation_assumption"):
+        if len({r[key] for r in rows}) != 1:
+            raise PlanError(f"{path}: needs one {key} for its 10-year rows, and has several or none")
+    if len({r["class_code"] for r in rows}) != len(rows):
+        raise PlanError(f"{path}: a class has more than one 10-year row")
+    return rows
+
+
+def with_mix(doc: dict[str, Any], plan_sha: str, policy: dict[str, Any], cma: Path) -> dict[str, Any]:
+    """The plan with the SAA's weights, their approved returns and the SAA's worst fall (M.12)."""
+    try:
+        cited = policy["document"].get("plan", {}).get("sha256", plan_sha)
+        derivation = policy["return_objective"]["derivation"]
+        weights = {r["class"]: dec(r["target"]) for r in policy["saa"] if dec(r["target"])}
+        fall = dec(policy["risk"]["loss"]["worst_fall"])
+    except KeyError as e:
+        raise PlanError(f"the IPS file has no {e}") from e
+    if cited != plan_sha:
+        raise PlanError("the IPS cites another plan file, or this one has changed since")
+    if derivation.get("as_of") != doc["document"]["as_of"]:
+        raise PlanError(f"the IPS is as of {derivation.get('as_of')}, the plan {doc['document']['as_of']}")
+    if "tax_drag" not in doc["rates"]:
+        raise PlanError("rates.tax_drag: required with a planning return; state it, even as 0")
+    rows = {r["class_code"]: r for r in read_cma(cma)}
+    if missing := sorted(set(weights) - set(rows)):
+        raise PlanError(
+            f"{cma}: no 10-year return for {', '.join(missing)}; it has {', '.join(sorted(rows))}"
+        )
+    one = next(iter(rows.values()))
+    theirs = one["inflation_assumption"]
+    if dec(derivation.get("inflation", theirs)) != dec(theirs):
+        raise PlanError(f"the IPS uses inflation of {derivation['inflation']}, the assumptions {theirs}")
+    out = copy.deepcopy(doc)
+    out["rates"]["planning"] = {
+        "model": f"{one['model_name']}@{one['model_version']}",
+        "run_id": one["run_id"],
+        "origin": date.fromisoformat(one["origin_date"]),
+        "horizon": "10y",
+        "mix": "the IPS's strategic asset allocation",
+        "inflation_assumption": one["inflation_assumption"],
+        "classes": [
+            {"class": c, "weight": str(w), "exp_return_geo": rows[c]["exp_return_geo"]}
+            for c, w in weights.items()
+        ],
+    }
+    if "poor_start_fall" in out["scenarios"]:
+        out["scenarios"]["poor_start_fall"] = str(max(LEAST_FALL, fall))
+        out["scenarios"]["poor_start_basis"] = "the larger of 0.30 and the IPS's worst fall"
+    if problems := validate(out):
+        raise PlanError("the plan with this mix is not valid:\n  " + "\n  ".join(problems))
+    return out
+
+
+def compare_levels(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": a["name"],
+            "plan": b["result"],
+            "with_mix": a["result"],
+            "worse": RANK[a["result"]] < RANK[b["result"]],
+            "why": a["why"],
+        }
+        for b, a in zip(before["levels"], after["levels"], strict=True)
+    ]
+
+
 # ── reconcile and handover ──────────────────────────────────────────────────────────────────
 
 
@@ -1108,6 +1193,7 @@ def handover(doc: dict[str, Any], level_number: int, source: str) -> str:
         'method = "goals"',
         f'portfolio_value = "{value.quantize(CENT)}"  # all investments, without assets that are kept',
         f"as_of = {case.as_of}",
+        f'inflation = "{plan_inflation(doc)}"  # used when the required return is nominal',
     ]
     return (
         "\n".join(head) + "\n\n".join(goals) + "\n\n" + "\n".join(tail) + "\n\n" + "\n\n".join(flows) + "\n"
@@ -1546,6 +1632,23 @@ def cmd_fall(args: argparse.Namespace) -> None:
 def cmd_project(args: argparse.Namespace) -> None:
     doc, sha = load_valid(args.plan)
     res = run(doc)
+    extra: dict[str, Any] = {}
+    if args.ips or args.cma:
+        if not (args.ips and args.cma):
+            raise PlanError("give both --ips and --cma: a mix needs its approved returns")
+        policy, ips_sha = load(args.ips)
+        doc, before = with_mix(doc, sha, policy, args.cma), res
+        res = run(doc)
+        extra = {
+            "mix": {
+                "ips_sha256": ips_sha,
+                "cma_sha256": hashlib.sha256(args.cma.read_bytes()).hexdigest(),
+                **doc["rates"]["planning"],
+                "origin": str(doc["rates"]["planning"]["origin"]),
+                "poor_start_fall": doc["scenarios"].get("poor_start_fall"),
+            },
+            "compared": compare_levels(before, res),
+        }
     if args.csv:
         args.csv.write_text(worksheet(doc, res), encoding="utf-8")
     print(
@@ -1554,6 +1657,7 @@ def cmd_project(args: argparse.Namespace) -> None:
                 "schema": OUTPUT_SCHEMA,
                 "plan_sha256": sha,
                 "as_of": str(doc["document"]["as_of"]),
+                **extra,
                 **to_json(res),
             },
             indent=2,
@@ -1583,7 +1687,8 @@ def cmd_reconcile(args: argparse.Namespace) -> None:
 
 def cmd_handover(args: argparse.Namespace) -> None:
     doc, sha = load_valid(args.plan)
-    args.out.write_text(handover(doc, args.level, f"plan file SHA-256 {sha}"), encoding="utf-8")
+    cite = f'In [document]: plan = {{ file = {json.dumps(args.plan.name)}, sha256 = "{sha}" }}'
+    args.out.write_text(handover(doc, args.level, cite), encoding="utf-8")
     print(f"wrote {args.out}")
 
 
@@ -1628,6 +1733,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if name == "project":
             s.add_argument("--csv", type=Path, help="also write year-end balances here")
+            s.add_argument("--ips", type=Path, help="an ips.toml: test the plan with its mix and worst fall")
+            s.add_argument("--cma", type=Path, help="with --ips: the CSV of `duk forecast cma --horizon 10y`")
         if name == "reconcile":
             s.add_argument(
                 "--npv", type=Path, required=True, help="the answer of `beans economic npv --json`"

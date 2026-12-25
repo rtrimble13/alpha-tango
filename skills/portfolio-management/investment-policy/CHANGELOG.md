@@ -4,6 +4,15 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+The IPS file's schema is unchanged, `ips/1.2`. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `ips_tool.py expected`: writes the expected returns `po` reads from the CSV of `duk forecast cma`, less the costs in the cited financial plan, and prints the entries to paste into the IPS (derivation D7).
+- Rule V25: an IPS that cites its plan is refused when its date, portfolio value, inflation or costs are not the plan's, or when its expected returns are not the cited fafnir assumptions less the plan's costs.
+
 ## [0.5.0] - 2026-12-25
 
 The IPS file's schema is now `ips/1.2`. A 1.0 or 1.1 file still reads, without the new fields and without what 1.2 asks of a final IPS. portable requirements unchanged (0.34.0 or later).
