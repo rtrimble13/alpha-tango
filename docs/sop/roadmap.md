@@ -1,7 +1,7 @@
 # Standard operating procedures: roadmap
 
 - Status (2026-12-25): **SOP-1 and SOP-2 are in force. SOP-3 is a draft.**
-  - **Economic balance sheet:** version 1.0. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open.
+  - **Economic balance sheet:** version 1.1. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
@@ -39,9 +39,9 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 |---|---|---|
 | P1 | [beans#45](https://github.com/rtrimble13/beans/issues/45) Sensitivity does not test dated schedules. Closed by [beans#55](https://github.com/rtrimble13/beans/pull/55) | Done |
 | P1 | [beans#46](https://github.com/rtrimble13/beans/issues/46) Real and nominal rates can be mixed. Closed by [beans#55](https://github.com/rtrimble13/beans/pull/55) | Done |
-| P2 | [beans#47](https://github.com/rtrimble13/beans/issues/47) The automatic estimate counts investment income and loan interest | Enter amounts |
-| P2 | [beans#48](https://github.com/rtrimble13/beans/issues/48) The preflight ignores the as-of date | Use the dated balance sheet |
-| P2 | [beans#49](https://github.com/rtrimble13/beans/issues/49) The comparison leaves out debts | Take them from the two balance sheets |
+| P2 | [beans#47](https://github.com/rtrimble13/beans/issues/47) The automatic estimate counts investment income and loan interest. Closed by beans 1.5.0 | Done |
+| P2 | [beans#48](https://github.com/rtrimble13/beans/issues/48) The preflight ignores the as-of date. Closed by beans 1.5.0 | Done |
+| P2 | [beans#49](https://github.com/rtrimble13/beans/issues/49) The comparison leaves out debts. Closed by beans 1.5.0 | Done |
 | P2 | [beans#50](https://github.com/rtrimble13/beans/issues/50) A standard set of scenarios | One document for each, by hand |
 | P2 | [beans#51](https://github.com/rtrimble13/beans/issues/51) Roll-forward, and a horizon set by date | Copy and edit the document |
 | P2 | [beans#52](https://github.com/rtrimble13/beans/issues/52) A report file | Write the report by hand |
