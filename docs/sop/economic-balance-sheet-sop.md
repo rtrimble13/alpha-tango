@@ -1,15 +1,13 @@
 # Economic balance sheet SOP
 
-> **Draft: not in force.** The chief operating officer (COO) approved it on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content. The SOPs [assume](README.md#what-the-sops-assume) that the firm is registered with the SEC and that one person is both COO and CCO, so that second approval is given on a later day than the first.
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.5 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-24 |
 | **Owner** | Adviser |
-| **Approved by** | COO: version 0.5, on 2026-12-23. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-23, as version 0.5. CCO, on the pull request that made this version 1.0. |
+| **Next review** | By 2027-12-24 |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
 ## 1. Summary
@@ -517,7 +515,7 @@ An agent running the skill follows the skill's own rules as well: it never write
 - **Methods in the codebases:**
   - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"; [worked example](https://github.com/rtrimble13/beans/blob/main/docs/vignettes/06-economic-balance-sheet.md); the skill's [interview](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/interview.md) and [sensitivity](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/sensitivity.md) guides; the [evaluation](https://github.com/rtrimble13/beans/blob/main/docs/economic_skill_evaluation_20260904.md) that records the single-rate limit
   - fafnir: [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), LP-3 (a yearly schedule from the EBS, in today's dollars) and LP-R5 (nothing counted twice)
-- **Related SOPs:** `financial-plan-sop.md`, `investment-policy-statement-sop.md`, `book-of-record-sop.md` and `books-and-records-sop.md` (all planned)
+- **Related SOPs:** [Financial plan](financial-plan-sop.md), a draft; `investment-policy-statement-sop.md`, `book-of-record-sop.md` and `books-and-records-sop.md`, planned
 
 ## 10. Revision history
 
@@ -528,3 +526,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner approved the recommendations of 0.2 as written. The open questions are closed. CCO approval remains. |
 | 0.4 | 2026-12-23 | Claude, for the owner | Steps B4 and B6 use what beans#55 added: one stated basis, and sensitivity tests of dated schedules. |
 | 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. Approved by the COO. |
+| 1.0 | 2026-12-24 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
