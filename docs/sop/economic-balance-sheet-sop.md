@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Version 1.1, which changes steps and tools only: COO, on the pull request that made it. |
+| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Versions 1.1 and 1.2, which change steps, tools and an example only: COO, on the pull requests that made them. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -58,9 +58,9 @@ Only the first line comes from records. The rest depends on beliefs about the fu
 | They live five years longer than planned | 1,437 |
 | The discount rate is one point lower, or one point higher | 1,350, or 1,563 |
 | Social Security pays 22% less than scheduled | 1,339 |
-| The higher earner's income is lost now, and spending and benefits fall as a result | −157 |
+| The higher earner's income is lost now, and spending and benefits fall as a result | −37 |
 
-The last line is the useful one here. This household is comfortable on paper and exposed to the loss of one income, which leads to a question about insurance and not about investments. The firm's report always gives the range and says which assumptions matter most.
+The last line is the useful one here. It assumes that pay after tax falls from 12.5 to 5 thousand a month, spending falls by a tenth for the rest of the plan, and Social Security is 2.8 thousand a month instead of 4.5. It leaves out any life insurance. This household is comfortable on paper and exposed to the loss of one income, which leads to a question about insurance and not about investments. The firm's report always gives the range and says which assumptions matter most.
 
 ### Real and nominal amounts
 
@@ -277,7 +277,7 @@ Build one document for each scenario that applies, changing only what the table 
 | Lower income | Income from work is 20% lower throughout | Anyone is working |
 | Early stop | Work ends five years sooner, or now if fewer than five years remain. Spending and benefits change to match. | Anyone is working |
 | Higher spending | Spending is 10% higher throughout | Always |
-| Loss of an earner | One earner's income ends now. Spending and benefits become the survivor's. Run it once for each earner. | Anyone depends on that income |
+| Loss of an earner | One earner's income ends now. Spending and benefits become the survivor's, both before and after retirement. Run it once for each earner. | Anyone depends on that income |
 | Lower benefits | Social Security pays the share of scheduled benefits that the latest Trustees Report projects once the retirement trust fund is depleted: 78%, from 2032, in the 2026 report | Anyone is counting on Social Security |
 | Longer life | The horizon is five years longer | Always; no separate document |
 | Discount rate | One point lower, and one point higher | Always; no separate document |
@@ -527,3 +527,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. Approved by the COO. |
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
 | 1.1 | 2026-12-25 | Claude, for the owner | Steps A5, B3 and F4 drop the workarounds that beans 1.5.0 makes unnecessary, and beans 1.5.0 is now the oldest version to use. No policy, role or record changes. |
+| 1.2 | 2026-12-25 | Claude, for the owner | Corrects the example in section 2. The loss of the higher earner gives −37, not −157: the earlier figure lowered the survivor's spending until retirement, and not after it. The example now states what it assumes, and step B5 says that the change lasts for the whole plan. No policy, role or record changes. |
