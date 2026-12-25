@@ -1,15 +1,13 @@
 # Financial plan SOP
 
-> **Draft: not in force.** The chief operating officer (COO) approved version 0.4 and the change in 0.5 on 2026-12-23. It becomes version 1.0, in force, when the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.5 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | COO: version 0.4 and the change in 0.5, on 2026-12-23. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-23, as version 0.4 and the change in 0.5. CCO, on the pull request that made this version 1.0. |
+| **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
 ## 1. Summary
@@ -576,7 +574,7 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
   - fafnir: [`duk forecast cma`](https://github.com/rtrimble13/fafnir/blob/main/doc/duk.md), its horizons, inflation assumption and bands
   - ouch: [manual](https://github.com/rtrimble13/ouch/blob/main/docs/MANUAL.md), section 16, accuracy and known limits
   - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"
-- **Related SOPs:** [Economic balance sheet](economic-balance-sheet-sop.md); `investment-policy-statement-sop.md`, `client-review-sop.md` and `books-and-records-sop.md` (all planned)
+- **Related SOPs:** [Economic balance sheet](economic-balance-sheet-sop.md); [investment policy statement](investment-policy-statement-sop.md), a draft; `client-review-sop.md` and `books-and-records-sop.md`, planned
 
 ## 10. Revision history
 
@@ -587,3 +585,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.3 | 2026-12-23 | Claude, for the owner | The owner decided the last two: the planning return comes from fafnir's assumptions (P5, B3), and the poor start uses 30% or the mix's own worst fall if larger (B6). B7 counts only usable cash, which corrects the example. |
 | 0.4 | 2026-12-23 | Claude, for the owner | The `financial-plan` skill is built, and replaces the spreadsheet (B4, section 8). P6 separates a need that fails a scenario from one that could not be tested. B6 says the planning return applies before and after the fall. D2 passes debt payments on with the needs. Approved by the COO. |
 | 0.5 | 2026-12-23 | Claude, for the owner | The test for Secure takes off the firm's fee and fund costs (P4, section 2, B3, B4, B6, B7). It used the full bond yield before, which was slightly generous. No result in the example changes. The owner agreed the change. |
+| 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
