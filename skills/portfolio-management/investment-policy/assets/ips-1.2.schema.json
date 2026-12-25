@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ips-1.1.schema.json",
-  "title": "ips/1.1",
-  "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V22 are ips_tool.py validate's.",
+  "$id": "ips-1.2.schema.json",
+  "title": "ips/1.2",
+  "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V24 are ips_tool.py validate's.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,8 @@
     "schema": {
       "enum": [
         "ips/1.0",
-        "ips/1.1"
+        "ips/1.1",
+        "ips/1.2"
       ]
     },
     "document": {
@@ -72,6 +73,40 @@
         "approved_on": {
           "type": "string",
           "format": "date"
+        },
+        "prepared_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewed_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewed_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "sop_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "sha256"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
         },
         "supersedes": {
           "type": "object",
@@ -1040,6 +1075,76 @@
               "pattern": "^[0-9a-f]{64}$"
             }
           }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "weights",
+              "frontier",
+              "fall"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "weights": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "A fraction from 0 to 1: 0.05 is 5%"
+                }
+              },
+              "frontier": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "sha256"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              },
+              "fall": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "sha256"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          },
+          "minItems": 0
+        },
+        "choice_reason": {
+          "type": "string",
+          "minLength": 1
         },
         "evidence": {
           "type": "array",

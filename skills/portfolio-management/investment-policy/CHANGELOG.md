@@ -4,6 +4,19 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+The IPS file's schema is now `ips/1.2`. A 1.0 or 1.1 file still reads, without the new fields and without what 1.2 asks of a final IPS. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `[[allocation.candidates]]` and `ips_tool.py compare`: at least three mixes side by side, each from its own `po frontier` and `plan_tool.py fall` answers, against the required return, the loss the owner accepts and the loss the core goals can absorb. T-21, derivation D6, rule V23 and `allocation.choice_reason`.
+- `document.prepared_by`, `reviewed_by`, `reviewed_on`, `sop_version` and `plan`, shown in T-0. Rule V24 refuses a preparer's own review on the same day.
+
+### Changed
+
+- A final `ips/1.2` file must hold the three losses, at least three candidate mixes, questionnaire answers or a note that the owner declined, and the review fields.
+
 ## [0.4.0] - 2026-12-23
 
 The IPS file's schema is now `ips/1.1`. A 1.0 file still reads, without the new fields. portable requirements unchanged (0.34.0 or later).

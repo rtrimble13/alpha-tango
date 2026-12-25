@@ -51,7 +51,7 @@ def test_the_sample_is_valid(doc):
 
 
 def test_the_published_schema_is_the_scripts_own():
-    published = json.loads((SKILL / "assets" / "ips-1.1.schema.json").read_text(encoding="utf-8"))
+    published = json.loads((SKILL / "assets" / "ips-1.2.schema.json").read_text(encoding="utf-8"))
     assert published == ips.json_schema()
 
 
@@ -331,6 +331,160 @@ def test_t4_shows_the_score_and_the_losses(doc):
     rows = {r[0]: r for r in ips.risk_rows(_losses(_scored(doc)))}
     assert rows["Questionnaire: Owner A"][1] == "53 of 100, average"
     assert rows["Worst past fall of the strategic allocation"][1].startswith(ips.money("270000"))
+
+
+# ── the candidate mixes, V23, and the review, V24 ───────────────────────────────────────────
+
+MIXES = {  # name: (stocks, bonds, cash), volatility, worst fall
+    "40/55/5": (("0.40", "0.55", "0.05"), "0.09", "0.20"),
+    "60/35/5": (("0.60", "0.35", "0.05"), "0.13", "0.27"),
+    "80/15/5": (("0.80", "0.15", "0.05"), "0.18", "0.42"),
+}
+PROXY = {"us_equity": "0.085", "us_bonds": "0.045", "cash": "0.035"}  # the sample's supplied returns
+
+
+@pytest.fixture
+def mixes(doc, tmp_path):
+    """The sample with three mixes; its SAA is the middle one. Returns the document and its folder."""
+    base = tmp_path / "ips"
+    shutil.copytree(FIX, base)
+    template = json.loads((FIX / "evidence" / "frontier.json").read_text(encoding="utf-8"))
+    rows = []
+
+    def cite(name: str, body: dict) -> dict:
+        (base / name).write_text(json.dumps(body), encoding="utf-8")
+        return {"file": name, "sha256": ips.sha256_of(base / name)}
+
+    for n, (name, (weights, volatility, fall)) in enumerate(MIXES.items()):
+        by_class = dict(zip(PROXY, weights, strict=True))
+        run = copy.deepcopy(template)
+        run["data"]["current"] = {
+            "expected_return": str(sum(Decimal(w) * Decimal(PROXY[c]) for c, w in by_class.items())),
+            "volatility": volatility,
+        }
+        answer = {"worst_fall": fall, "from": "2007-10", "to": "2009-02"}
+        rows.append(
+            {
+                "name": name,
+                "weights": by_class,
+                "frontier": cite(f"f{n}.json", run),
+                "fall": cite(f"d{n}.json", answer),
+            }
+        )
+    _losses(doc)["schema"] = "ips/1.2"
+    doc["allocation"]["candidates"] = rows
+    return doc, base
+
+
+def test_the_sample_mixes_match_the_saa(doc):
+    assert {r["class"]: r["target"] for r in doc["saa"]} == dict(zip(PROXY, MIXES["60/35/5"][0], strict=True))
+
+
+def test_v23_the_mixes_side_by_side(mixes):
+    doc, base = mixes
+    assert ips.validate(doc, base) == []
+    rows = {r[0]: r for r in ips.candidate_rows(doc, ips.read_candidates(doc, base))}
+    assert list(rows) == ["40/55/5", "60/35/5 (chosen)", "80/15/5"]
+    # Compound: 0.0605 - 0.09²/2 = 0.05645, 0.0685 - 0.13²/2 = 0.06005; the sample requires 0.0612.
+    assert [r[5] for r in rows.values()] == ["5.6%", "6.0%", "6.0%"]
+    assert [r[6] for r in rows.values()] == ["No", "No", "No"]
+    assert [r[2] for r in rows.values()] == ["20.0%, $200,000", "27.0%, $270,000", "42.0%, $420,000"]
+    assert [r[3] for r in rows.values()] == ["Within", "Within", "Exceeds"]
+    assert [r[4] for r in rows.values()] == ["Within", "Within", "Only if nothing else goes wrong"]
+
+
+def test_v23_more_risk_than_the_goals_need_has_a_reason(mixes, monkeypatch):
+    doc, base = mixes
+    found = ips.read_candidates(doc, base)
+    for m in found:
+        m["reaches"] = True
+    monkeypatch.setattr(ips, "read_candidates", lambda *_: found)
+    assert any("40/55/5 also reaches" in p for p in ips.candidate_problems(doc, base))
+    doc["allocation"]["choice_reason"] = "The extra growth helps if their pay disappoints."
+    assert ips.candidate_problems(doc, base) == []
+    found[1]["reaches"] = False  # a chosen mix that falls short is T-12's business
+    del doc["allocation"]["choice_reason"]
+    assert ips.candidate_problems(doc, base) == []
+
+
+def test_v23_refuses_a_mix_that_does_not_hold_together(mixes):
+    doc, base = mixes
+    first, chosen = doc["allocation"]["candidates"][0], doc["allocation"]["candidates"][1]
+    first["weights"]["cash"] = "0.10"
+    assert any("sum to exactly 1" in p for p in ips.validate(doc, base))
+    first["weights"] |= {"us_equity": "0.35", "cash": "0.10"}  # whole, but not the run's weights
+    assert any("was it another mix" in p for p in ips.validate(doc, base))
+    first["weights"] = {"gold": "1"}
+    assert any("gold has no row" in p for p in ips.validate(doc, base))
+    first["weights"] = dict(chosen["weights"])
+    first["frontier"] = chosen["frontier"]
+    assert any("exactly one must have" in p for p in ips.validate(doc, base))
+
+
+def test_v23_the_chosen_fall_is_the_one_recorded(mixes):
+    doc, base = mixes
+    doc["risk"]["loss"]["worst_fall"] = "0.25"
+    assert any("risk.loss.worst_fall" in p for p in ips.validate(doc, base))
+
+
+def test_returns_on_another_basis_are_not_tested(mixes):
+    doc, base = mixes
+    del doc["implementation"], doc["provenance"]["implementation"]
+    rows = ips.candidate_rows(doc, ips.read_candidates(doc, base))
+    assert {(r[5], r[6]) for r in rows} == {("Not tested", "Not tested")}
+
+
+def test_a_candidate_file_that_changed_is_refused(mixes):
+    doc, base = mixes
+    (base / "d0.json").write_text("{}", encoding="utf-8")
+    assert has(ips.validate(doc, base), "V15")
+
+
+def test_the_document_shows_the_mixes_and_the_review(mixes):
+    doc, base = mixes
+    doc["document"] |= {"prepared_by": "AB", "reviewed_by": "AB", "reviewed_on": ips.dt.date(2026, 1, 2)}
+    text = ips.to_markdown(ips.build_model(doc, "0" * 64, base, None))
+    assert "T-21. The mixes considered" in text and "| 60/35/5 (chosen) |" in text
+    assert "| Reviewed by | AB, 2026-01-02 |" in text
+
+
+def test_a_final_1_2_file_holds_the_comparison_and_the_review(mixes):
+    doc, base = mixes
+    d = doc["document"]
+    d |= {"status": "final", "approved_on": ips.dt.date(2026, 1, 5)}
+    for entry in doc["provenance"].values():
+        entry["decided_by"] = "owner"
+    found = ips.validate(doc, base)
+    assert {p.split(":")[0] for p in found} == {
+        "V24 document.prepared_by",
+        "V24 document.reviewed_by",
+        "V24 document.reviewed_on",
+        "V24 document.sop_version",
+        "V21 risk.questionnaire_note",
+    }
+    d |= {"prepared_by": "AB", "reviewed_by": "AB", "sop_version": "IPS SOP 1.0"}
+    doc["risk"]["questionnaire_note"] = "Both owners declined."
+    d["reviewed_on"] = d["prepared_on"]
+    assert [p for p in ips.validate(doc, base) if "later day" in p]
+    d["reviewed_on"] = d["prepared_on"] + ips.dt.timedelta(days=1)
+    assert ips.validate(doc, base) == []
+    del doc["risk"]["loss"], doc["allocation"]["candidates"][2]
+    found = ips.validate(doc, base)
+    assert has(found, "V22") and has(found, "V23")
+
+
+def test_a_goals_based_final_cites_its_plan(mixes):
+    doc, _ = mixes
+    doc["return_objective"]["derivation"]["method"] = "goals"
+    assert any("document.plan" in p for p in ips.final_problems(doc))
+
+
+def test_the_1_2_fields_need_schema_1_2(mixes):
+    doc, base = mixes
+    doc["schema"] = "ips/1.1"
+    doc["document"]["prepared_by"] = "AB"
+    found = ips.validate(doc, base)
+    assert has(found, "V23") and has(found, "V24")
 
 
 def test_v18_held_and_excluded(doc):

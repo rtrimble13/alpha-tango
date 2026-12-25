@@ -15,14 +15,14 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). The rendered IP
 
 | Part | Holds |
 |---|---|
-| Title and T-0 | Investor, version, status, effective, prepared and approved dates, what it supersedes, next review, the TOML file's SHA-256 |
+| Title and T-0 | Investor, version, status, effective, prepared and approved dates, who prepared and reviewed it, the procedure and plan it was made under, what it supersedes, next review, the TOML file's SHA-256 |
 | §1 Purpose and scope | What the IPS governs; review triggers |
 | §2 Investor circumstances and goals | Summary, stage, circumstances, goals (T-1) |
 | §3 Return objective | Narrative; required and desired returns with their basis (T-2); D1's inputs and steps (T-3) |
 | §4 Risk objective | Narrative; ability, willingness, overall (T-4); the gap note; limits with their conventions (T-5) |
 | §5 Constraints | Time horizon (T-6), liquidity (T-7), taxes and location (T-8), legal, unique circumstances (T-9) |
 | §6 Investment guidelines | T-10 |
-| §7 Strategic asset allocation | Rationale; targets, ranges, corridors, proxies (T-11); method and CMAs; the SAA against the objectives (T-12) |
+| §7 Strategic asset allocation | Rationale; targets, ranges, corridors, proxies (T-11); method and CMAs; the mixes considered (T-21), and why this one; the SAA against the objectives (T-12) |
 | §8 Benchmark | Composition and series (T-13); SAMURAI (T-14) |
 | §9 Rebalancing | T-15 |
 | §10 Monitoring and review | T-16 |
@@ -33,7 +33,7 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). The rendered IP
 
 ### R.2 Tables
 
-Table IDs are stable; T-1, T-6, T-7, T-8, T-9, T-18 and T-19 appear only when the IPS has their content. Rates render as percentages to two places (D1's steps to four); dollars to the cent; dates ISO. Every number is the TOML file's, D1's, or a cited run's.
+Table IDs are stable; T-1, T-6, T-7, T-8, T-9, T-18, T-19 and T-21 appear only when the IPS has their content. Rates render as percentages to two places (D1's steps to four); dollars to the cent; dates ISO. Every number is the TOML file's, D1's, or a cited run's.
 
 T-12's results: **Meets** or **Falls short** for the required return; **Within** or **Breaches** for a limit measured on the SAA; **Not measured** for an ex-ante limit no cited run measures in its convention; **Monitored** for an ex-post limit, which only the portfolio's own record can test; **Not compared** when the expected returns and the requirement are on different bases.
 
@@ -57,6 +57,7 @@ Complete before delivering:
 - [ ] Every limit names its measurement and action; none was written without the owner choosing it.
 - [ ] Every SAA class maps to a `pt` class the owner uses, cash included, with a total-return proxy.
 - [ ] Each evidence run is on the policy `.bmk`, as of the IPS's valuation date, with the riskless return, scenarios and confidence recorded.
+- [ ] T-21 read: the owner saw at least three mixes, and any extra risk has their reason.
 - [ ] T-12 read: every shortfall or breach was put to the owner and their decision recorded in the rationale.
 - [ ] Every element still `proposed` is listed for the owner; the status is `final` only with their approval date.
 - [ ] `apply.sh` was generated from this version, and the owner was told to rehearse it on a copy.

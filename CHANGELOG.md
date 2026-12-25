@@ -4,7 +4,13 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ## 2026-12-25
 
+### Added
+
+- `investment-policy` 0.5.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the candidate mixes side by side, and who prepared and reviewed the IPS. A final IPS must hold them, and the three losses.
+
 ### Changed
+
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 0.3, still a draft: it uses what `investment-policy` 0.5.0 added. No policy changes.
 
 - [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.0 and [financial plan SOP](docs/sop/financial-plan-sop.md) 1.0, approved and in force. Nothing in their policy, steps or records changes from 0.5.
 
