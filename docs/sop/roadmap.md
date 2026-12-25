@@ -1,7 +1,7 @@
 # Standard operating procedures: roadmap
 
 - Status (2026-12-25): **SOP-1 and SOP-2 are in force. SOP-3 and SOP-4 are drafts.**
-  - **Economic balance sheet:** version 1.1. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
+  - **Economic balance sheet:** version 1.2. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
   - **Asset allocation:** version 0.3. The owner decided its policies on 2026-12-25, and the skill now builds and measures its mixes. It waits for the COO's approval, then the CCO's on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
