@@ -80,7 +80,8 @@
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/macro-research/economic-dashboard"
+        "./skills/macro-research/economic-dashboard",
+        "./skills/macro-research/recession-indicators"
       ],
       "category": "finance",
       "tags": [

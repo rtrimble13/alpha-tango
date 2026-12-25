@@ -7,6 +7,7 @@ This domain is published as the `macro-research` plugin in the alpha-tango marke
 | Skill | Use it for |
 |---|---|
 | [`economic-dashboard`](economic-dashboard/README.md) | What the three panels of indicators and their composites showed as known at a date, with each value's change, age, availability and vintage |
+| [`recession-indicators`](recession-indicators/README.md) | What the Sahm rule, term-spread inversions, claims, composites, regime and recession labels showed as known at a date, and how early each has turned in the past |
 
 ## Scope
 
@@ -20,7 +21,7 @@ In scope: describing U.S. macro indicators as known at a date. The rules are [AD
 
 Out of scope, and covered elsewhere:
 
-- the Sahm rule, term-spread inversions and measured leads and lags (`recession-indicators`), and business-cycle regime probabilities (`business-cycle-regime`), both planned in this domain;
+- the business-cycle regime as a subject of its own (`business-cycle-regime`, planned in this domain);
 - building and fitting yield curves (`fixed-income`, planned);
 - screening or valuing stocks (`equity-research`), and factor returns and exposures (`factor-analysis`);
 - storing indicators, composites and vintages, which is fafnir's work, and estimating the regime model, which is fu's.
