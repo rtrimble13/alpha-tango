@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -273,7 +273,7 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 Choose at least three mixes across the range the tolerance allows. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
 
 - **Who:** Portfolio manager
-- **With:** `po frontier` on a benchmark file for each mix; `plan_tool.py fall` for the worst fall; the `portfolio-optimization` skill when the mix is to be optimized
+- **With:** `po frontier` on a benchmark file for each mix; `plan_tool.py fall` for the worst fall; `ips_tool.py compare` to set them side by side; the `portfolio-optimization` skill when the mix is to be optimized
 - **Check:** Every mix has all three figures from the same date and funds. The least risky mix that reaches the required return is among them.
 - **If not:** If fafnir has no approved assumptions, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
 - **Meets:** P6, P7, P8
@@ -365,7 +365,7 @@ Go through it in this order: what the money is for, the loss they said they coul
 
 #### D1. File the approved version
 
-Set the file to final with the approval date, render it again, and record its fingerprint (SHA-256). Mark it "prepared for this client only". Any other use needs the CCO's written approval first.
+Set the file to final with the approval date, the preparer, the reviewer, the review date, this SOP's version and the plan's fingerprint. Render it again, and record its fingerprint (SHA-256). Mark it "prepared for this client only". Any other use needs the CCO's written approval first.
 
 - **Who:** Operator
 - **Check:** `validate` accepts it as final, and it carries the mark. Every record in [section 7](#7-records) is in the client folder.
@@ -528,18 +528,18 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1, B2, B4, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
+Checked on 2026-12-25 with `investment-policy` 0.5.0, `financial-plan` 0.2.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1 to B5, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
 | B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Partial | The figures agree. Goals, inflation and costs are pasted from the plan by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
-| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers when they are in the file. It does not yet refuse a final IPS that leaves them out, so the reviewer checks. The client's answers are copied from the form by hand. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36), [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
-| B4, B5 | `po frontier`; `plan_tool.py fall` | Partial | No tool puts the mixes side by side. Build a benchmark file for each one, and the table by hand. | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) |
+| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
+| B4, B5 | `po frontier`; `plan_tool.py fall`; `investment-policy` `compare` | Aligned | Build a benchmark file for each mix first. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
 | B4, B9 | `duk forecast cma` | Manual | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Then make the file `po` reads by hand, after the plan's costs. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16), [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
 | B7 | `financial-plan` `project` | Partial | Copy the mix and its fall into the plan file by hand. | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) |
-| C1, C2, D1 | `investment-policy` | Partial | The file records the approval date. It has no field for the preparer, the reviewer or this SOP's version. Use the review record. | [alpha-tango#37](https://github.com/rtrimble13/alpha-tango/issues/37) |
+| C1, C2, D1 | `investment-policy` | Aligned | `validate` refuses a final IPS without the preparer, the reviewer, their dates, this SOP's version and the plan, or with the preparer's own review on the same day. Findings go in the review record. | None needed |
 | D2 | `investment-policy` `derive`; `pt`, `bmk` | Aligned | | None needed |
 | D3 | `portfolio-optimization`, Task 2 | Aligned | Not tried in this check. It has its own tests. | None needed |
 | E1, E2 | `investment-policy`, Task 3 | Partial | It shows today's breaches, not when each one began or why. Keep the dates in the exception log. | None needed |
@@ -572,3 +572,4 @@ Checked on 2026-12-23 with `investment-policy` 0.4.0, `financial-plan` 0.2.0 and
 |---|---|---|---|
 | 0.1 | 2026-12-23 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed the policies that were open: the goals that set the required return (P4), the loss in dollars (P6), the choice of mix (P7), untested returns (P8), drift (P10), single securities (P11), breaches (P17) and the quarterly notice (P22). The firm's own questionnaire replaces a published one on a university's site (P23, B3, F2). |
+| 0.3 | 2026-12-25 | Claude, for the owner | Steps B4, C1 and D1 use what `investment-policy` 0.5.0 added: the mixes side by side, and who prepared and reviewed the IPS. No policy changes. |

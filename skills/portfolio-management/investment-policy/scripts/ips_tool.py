@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Validate, compute, render and translate an investment policy statement kept as `ips.toml`.
 
-Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.1`; every other
+Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.2`; every other
 output is generated from it. Subcommands:
 
-  validate         check the file's structure and the cross-field rules V1 to V22 (Section M.9),
+  validate         check the file's structure and the cross-field rules V1 to V24 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
+  compare          print the candidate mixes side by side, to choose from (T-21)
   render           write ips.md and ips.html, and ips.pdf where a PDF engine is found
   derive           write po's constraints files, the optimization skill's limits, and apply.sh,
                    the pt and bmk commands that put the IPS into a .port (the owner runs them)
@@ -16,7 +17,7 @@ output is generated from it. Subcommands:
                    accounts, guidelines and risk limits (Task 3)
   questionnaire    write the firm's risk questionnaire for a client to fill in
   score            score a client's answers to it, and list what to discuss (Section I.6)
-  schema           print the JSON Schema of ips/1.1 (assets/ips-1.1.schema.json is this output)
+  schema           print the JSON Schema of ips/1.2 (assets/ips-1.2.schema.json is this output)
 
 The script computes two figures, the required return (D1) and the questionnaire's score. The SAA's
 expected return and risk are read from the po and risky answers the IPS cites, each checked against
@@ -25,6 +26,7 @@ library only; Python 3.11+.
 
   python scripts/ips_tool.py validate ips.toml --json-out ips.json
   python scripts/ips_tool.py required-return ips.toml
+  python scripts/ips_tool.py compare ips.toml
   python scripts/ips_tool.py render ips.toml --out docs/ [--previous old.toml] [--pdf]
   python scripts/ips_tool.py derive ips.toml --out derived/ --through 2026-11-30
   python scripts/ips_tool.py diff old.toml new.toml
@@ -58,8 +60,10 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     sys.exit("ips_tool.py needs Python 3.11 or later (tomllib)")
 
-SCHEMA = "ips/1.1"
-SCHEMAS = ("ips/1.0", SCHEMA)  # 1.1 adds risk.questionnaires and risk.loss; a 1.0 file still reads
+SCHEMA = "ips/1.2"
+# 1.1 added risk.questionnaires and risk.loss; 1.2 the candidate mixes and who prepared and reviewed the
+# IPS. An older file still reads, without the newer fields and what 1.2 asks of a final IPS.
+SCHEMAS = ("ips/1.0", "ips/1.1", SCHEMA)
 QUESTIONNAIRE = "1.0"  # the version of the firm's risk questionnaire in use (I.6)
 # The file derive writes for portfolio-optimization 0.2.0 and later (its plan's `ips_file`).
 OPTIMIZATION_FORMAT = "optimization-ips/1.0"
@@ -129,6 +133,7 @@ FLOW = {
 GOAL = {**FLOW, "priority": req("enum", values=["need", "want", "wish"])}
 DATED = {"amount": req("amount"), "date": req("date"), "account": opt("str"), "note": opt("str")}
 OWNER_VALUE = {"value": req("decimal"), "source": req("str"), "on": req("date")}
+CITED = {"file": req("str"), "sha256": req("sha256")}
 EVIDENCE_KINDS = ["po_frontier", "risky_vol", "risky_var"]
 
 SPEC: dict[str, Any] = {
@@ -143,6 +148,11 @@ SPEC: dict[str, Any] = {
             "effective_from": req("date"),
             "prepared_on": req("date"),
             "approved_on": opt("date"),
+            "prepared_by": opt("str"),
+            "reviewed_by": opt("str"),
+            "reviewed_on": opt("date"),
+            "sop_version": opt("str"),
+            "plan": opt("table", of=CITED),
             "supersedes": opt("table", of={"version": req("semver"), "sha256": req("sha256")}),
             "review_frequency": req("enum", values=["quarterly", "semiannual", "annual"]),
             "next_review": req("date"),
@@ -347,6 +357,16 @@ SPEC: dict[str, Any] = {
                     "sha256": req("sha256"),
                 },
             ),
+            "candidates": opt(
+                "array",
+                of={
+                    "name": req("str"),
+                    "weights": req("map", of=req("fraction")),
+                    "frontier": req("table", of=CITED),
+                    "fall": req("table", of=CITED),
+                },
+            ),
+            "choice_reason": opt("str"),
             "evidence": opt(
                 "array",
                 of={
@@ -650,7 +670,7 @@ def strings(node: Any, where: str = "") -> list[tuple[str, str]]:
 
 
 def rules(doc: dict[str, Any], base: Path) -> list[str]:
-    """V1 to V22 (Section M.9). Run only on a structurally valid document."""
+    """V1 to V24 (Section M.9). Run only on a structurally valid document."""
     p: list[str] = []
     saa = doc["saa"]
     classes = [row["class"] for row in saa]
@@ -753,6 +773,10 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     files = [(f"allocation.evidence[{i}]", e) for i, e in enumerate(alloc.get("evidence", []))]
     if "cma" in alloc:
         files.append(("allocation.cma", alloc["cma"]))
+    for i, c in enumerate(alloc.get("candidates", [])):
+        files += [(f"allocation.candidates[{i}].{k}", c[k]) for k in ("frontier", "fall")]
+    if "plan" in d:
+        files.append(("document.plan", d["plan"]))
     for where, entry in files:
         path = (base / entry["file"]).resolve()
         if not path.is_file():
@@ -781,15 +805,51 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     exp = doc.get("implementation", {}).get("expected_returns")
     if exp and exp["source"] == "supplied" and "file" not in exp:
         p.append("V20 implementation.expected_returns.file: supplied expected returns name their file")
-    # V21 and V22 came with ips/1.1.
+    # V21 and V22 came with ips/1.1, V23 and V24 with ips/1.2.
     if doc["schema"] == SCHEMAS[0]:
         p.extend(f"V21 risk.{k}: needs schema {SCHEMA}" for k in RISK_1_1 if k in r)
+    if doc["schema"] != SCHEMA:
+        p.extend(f"V23 allocation.{k}: needs schema {SCHEMA}" for k in ALLOCATION_1_2 if k in alloc)
+        p.extend(f"V24 document.{k}: needs schema {SCHEMA}" for k in DOCUMENT_1_2 if k in d)
     p.extend(questionnaire_problems(r, d["prepared_on"]))
     p.extend(loss_problems(doc))
+    p.extend(review_problems(d))
+    if alloc.get("candidates") and not any(x.startswith("V15 allocation.candidates") for x in p):
+        p.extend(candidate_problems(doc, base))
+    if doc["schema"] == SCHEMA and d["status"] == "final":
+        p.extend(final_problems(doc))
     return p
 
 
 RISK_1_1 = ("questionnaires", "questionnaire_note", "loss")
+ALLOCATION_1_2 = ("candidates", "choice_reason")
+DOCUMENT_1_2 = ("prepared_by", "reviewed_by", "reviewed_on", "sop_version", "plan")
+
+
+def review_problems(d: dict[str, Any]) -> list[str]:
+    """V24: a review follows the work, and a preparer reviews their own on a later day."""
+    if "reviewed_on" not in d:
+        return []
+    if d["reviewed_on"] < d["prepared_on"]:
+        return ["V24 document.reviewed_on: before prepared_on"]
+    if d.get("reviewed_by") == d.get("prepared_by") and d["reviewed_on"] == d["prepared_on"]:
+        return ["V24 document.reviewed_on: the preparer's own review is on a later day"]
+    return []
+
+
+def final_problems(doc: dict[str, Any]) -> list[str]:
+    """V21 to V24: what a final ips/1.2 file must hold."""
+    d, r = doc["document"], doc["risk"]
+    p = [f"V24 document.{k}: required in a final IPS" for k in DOCUMENT_1_2[:4] if k not in d]
+    if doc["return_objective"]["derivation"]["method"] == "goals" and "plan" not in d:
+        p.append("V24 document.plan: required in a final IPS whose goals come from a plan")
+    if "loss" not in r:
+        p.append("V22 risk.loss: required in a final IPS; the three losses are compared before approval")
+    if not r.get("questionnaires") and not r.get("questionnaire_note"):
+        p.append("V21 risk.questionnaire_note: no answers are recorded; say that the owner declined")
+    if len(doc["allocation"].get("candidates", [])) < 3:
+        p.append("V23 allocation.candidates: a final IPS records at least three mixes the owner was shown")
+    return p
 
 
 def load_questionnaire(version: str) -> dict[str, Any]:
@@ -1231,23 +1291,155 @@ def read_evidence(doc: dict[str, Any], base: Path) -> dict[str, Any]:
     return out
 
 
+def returns_verdict(doc: dict[str, Any]) -> str | None:
+    """Why po's expected returns cannot be set beside the required return, or None when they can."""
+    exp = doc.get("implementation", {}).get("expected_returns")
+    if not exp:
+        return "Not compared: the IPS does not state the expected returns' basis"
+    if {k: exp["basis"][k] for k in BASIS} != doc["return_objective"]["basis"]:
+        return "Not compared: the expected returns and the required return are on different bases"
+    return None
+
+
+def geometric(arithmetic: Decimal, volatility: Decimal) -> Decimal:
+    """D3: the arithmetic return less half the variance."""
+    with localcontext() as ctx:
+        ctx.prec = 34
+        return arithmetic - volatility * volatility / 2
+
+
+def read_candidates(doc: dict[str, Any], base: Path) -> list[dict[str, Any]]:
+    """D6: each mix the owner was shown, from its own po run and `plan_tool.py fall` answer."""
+    value = dec(doc["return_objective"]["derivation"]["portfolio_value"])
+    required = dec(doc["return_objective"]["required"])
+    comparable = returns_verdict(doc) is None
+    saa = {row["class"]: dec(row["target"]) for row in doc["saa"]}
+    proxies = {row["proxy"]: row["class"] for row in doc["saa"]}
+    out = []
+    for c in doc["allocation"].get("candidates", []):
+        frontier = json.loads((base / c["frontier"]["file"]).read_text(encoding="utf-8"))
+        name, major = PINNED["po_frontier"]
+        if not str(frontier.get("$schema", "")).startswith(f"{name}-{major}."):
+            raise IpsError(f"{c['frontier']['file']}: is not a {name}-{major}.x answer")
+        fall = json.loads((base / c["fall"]["file"]).read_text(encoding="utf-8"))
+        if not {"worst_fall", "from", "to"} <= set(fall):
+            raise IpsError(f"{c['fall']['file']}: is not an answer of `plan_tool.py fall`")
+        data, weights = frontier["data"], {k: dec(w) for k, w in c["weights"].items()}
+        arithmetic, volatility = (dec(data["current"][k]) for k in ("expected_return", "volatility"))
+        # With supplied returns, the run's own return shows whether it was made at these weights.
+        given = {v["asset"]: dec(v["value"]) for v in data["expected_returns"].get("values", [])}
+        implied = None
+        if data["expected_returns"].get("method") == "supplied" and set(given) <= set(proxies):
+            implied = sum((weights.get(proxies[a], Decimal(0)) * v for a, v in given.items()), Decimal(0))
+        growth = geometric(arithmetic, volatility)
+        out.append(
+            {
+                "name": c["name"],
+                "weights": weights,
+                "agrees": implied is None or abs(implied - arithmetic) < Decimal("1E-6"),
+                "chosen": {k: w for k, w in weights.items() if w} == {k: w for k, w in saa.items() if w},
+                "growth": growth if comparable else None,
+                "reaches": growth >= required if comparable else None,
+                "volatility": volatility,
+                "fall": dec(fall["worst_fall"]),
+                "period": f"{fall['from']} to {fall['to']}",
+                "dollars": dec(fall["worst_fall"]) * value,
+            }
+        )
+    return out
+
+
+def candidate_problems(doc: dict[str, Any], base: Path) -> list[str]:
+    """V23: the mixes are whole, one of them is the SAA, and more risk than the goals need has a reason."""
+    try:
+        mixes = read_candidates(doc, base)
+    except (IpsError, KeyError, ValueError) as exc:
+        return [f"V23 allocation.candidates: {exc}"]
+    p, classes = [], {row["class"] for row in doc["saa"]}
+    if len({m["name"] for m in mixes}) != len(mixes):
+        p.append("V23 allocation.candidates: a name appears more than once")
+    for i, m in enumerate(mixes):
+        where = f"V23 allocation.candidates[{i}] {m['name']}"
+        if sum(m["weights"].values(), Decimal(0)) != 1:
+            p.append(f"{where}: the weights do not sum to exactly 1")
+        if extra := sorted(set(m["weights"]) - classes):
+            p.append(f"{where}: {', '.join(extra)} has no row in saa; add it, with a target of 0 if unused")
+        if not m["agrees"]:
+            p.append(f"{where}: the po run's return is not the one these weights give; was it another mix?")
+    chosen = [m for m in mixes if m["chosen"]]
+    if len(chosen) != 1:
+        return [*p, "V23 allocation.candidates: exactly one must have the SAA's targets"]
+    mix, loss = chosen[0], doc["risk"].get("loss")
+    if loss and abs(dec(loss["worst_fall"]) - mix["fall"]) > Decimal("0.0005"):
+        p.append(
+            f"V23 risk.loss.worst_fall: is {loss['worst_fall']}, but {mix['name']}'s answer is {mix['fall']}"
+        )
+    enough = [m for m in mixes if m["reaches"] and m["fall"] < mix["fall"]]
+    if mix["reaches"] and enough and not doc["allocation"].get("choice_reason"):
+        least = min(enough, key=lambda m: m["fall"])
+        p.append(
+            f"V23 allocation.choice_reason: {least['name']} also reaches the required return with a "
+            f"smaller worst fall; say why the owner chose {mix['name']}"
+        )
+    return p
+
+
+def candidate_rows(doc: dict[str, Any], mixes: list[dict[str, Any]]) -> list[list[str]]:
+    """T-21's rows, the least risky mix first."""
+    loss, rows = doc["risk"].get("loss", {}), []
+    for m in sorted(mixes, key=lambda m: m["fall"]):
+        weights = ", ".join(f"{lab(k)} {pct(w, 0)}" for k, w in m["weights"].items() if w)
+        accepted = absorb = "Not stated"
+        if "accepted" in loss:
+            accepted = "Within" if m["dollars"] <= dec(loss["accepted"]) else "Exceeds"
+        if "capacity_base" in loss and "capacity_hardest" in loss:
+            absorb = (
+                "Within"
+                if m["dollars"] <= dec(loss["capacity_hardest"])
+                else "Only if nothing else goes wrong"
+                if m["dollars"] <= dec(loss["capacity_base"])
+                else "Exceeds"
+            )
+        rows.append(
+            [
+                m["name"] + (" (chosen)" if m["chosen"] else ""),
+                weights,
+                f"{pct(m['fall'], 1)}, ${m['dollars']:,.0f}",
+                accepted,
+                absorb,
+                "Not tested" if m["growth"] is None else pct(m["growth"], 1),
+                "Not tested" if m["reaches"] is None else "Yes" if m["reaches"] else "No",
+                pct(m["volatility"], 1),
+            ]
+        )
+    return rows
+
+
+CANDIDATE_HEADERS = [
+    "Mix",
+    "Weights",
+    "Worst past fall",
+    "Against the loss accepted",
+    "Against what the core goals can absorb",
+    "Estimated return",
+    "Reaches the required return",
+    "Volatility",
+]
+CANDIDATE_NOTE = (
+    "The falls are history, not forecasts or floors, and are in dollars of the portfolio today. Estimated "
+    "returns and volatility are portable's, theoretical, and compound returns are approximated (D3)."
+)
+
+
 def saa_checks(doc: dict[str, Any], ev: dict[str, Any]) -> list[dict[str, str]]:
     """D2, the IPS's limits against the SAA's own ex-ante figures, and D3 for the return."""
     rows: list[dict[str, str]] = []
     ro = doc["return_objective"]
     fr = ev.get("po_frontier")
-    exp = doc.get("implementation", {}).get("expected_returns")
     if fr:
         arith, vol = dec(fr["expected_return"]), dec(fr["volatility"])
-        with localcontext() as ctx:
-            ctx.prec = 34
-            geo = arith - vol * vol / 2
-        if not exp:
-            verdict = "Not compared: the IPS does not state the expected returns' basis"
-        elif {k: exp["basis"][k] for k in BASIS} != ro["basis"]:
-            verdict = "Not compared: the expected returns and the required return are on different bases"
-        else:
-            verdict = "Meets" if geo >= dec(ro["required"]) else "Falls short"
+        geo = geometric(arith, vol)
+        verdict = returns_verdict(doc) or ("Meets" if geo >= dec(ro["required"]) else "Falls short")
         rows.append(
             {
                 "check": "Expected return against the required return",
@@ -1378,6 +1570,18 @@ def build_model(
                 ["Status", status],
                 ["Effective from", iso(d["effective_from"])],
                 ["Prepared on", iso(d["prepared_on"])],
+                *([["Prepared by", d["prepared_by"]]] if "prepared_by" in d else []),
+                *(
+                    [["Reviewed by", f"{d.get('reviewed_by', 'Not stated')}, {iso(d['reviewed_on'])}"]]
+                    if "reviewed_on" in d
+                    else []
+                ),
+                *([["Procedure", d["sop_version"]]] if "sop_version" in d else []),
+                *(
+                    [["Financial plan", f"{d['plan']['file']} (SHA-256 {d['plan']['sha256'][:12]})"]]
+                    if "plan" in d
+                    else []
+                ),
                 ["Approved on", iso(d["approved_on"]) if "approved_on" in d else "Not yet approved"],
                 [
                     "Supersedes",
@@ -1581,6 +1785,12 @@ def build_model(
         m.append(
             ("p", f"Capital-market assumptions: {cma['source']}, as of {iso(cma['as_of'])} ({cma['file']}).")
         )
+    if alloc.get("candidates"):
+        rows = candidate_rows(doc, read_candidates(doc, base))
+        m.append(("table", "T-21", "The mixes considered", CANDIDATE_HEADERS, rows))
+        m.append(("p", f"The required return is {pct(ro['required'])}. {CANDIDATE_NOTE}"))
+        if "choice_reason" in alloc:
+            m.append(("p", f"Why this mix: {alloc['choice_reason']}"))
     ev = read_evidence(doc, base)
     if ev:
         rows = [[c["check"], c["ips"], c["saa"], c["source"], c["verdict"]] for c in saa_checks(doc, ev)]
@@ -2243,12 +2453,12 @@ def json_schema() -> dict[str, Any]:
     root = object_schema(SPEC)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "ips-1.1.schema.json",
+        "$id": "ips-1.2.schema.json",
         "title": SCHEMA,
         "description": (
             "An investment policy statement, as the investment-policy skill writes it in TOML. "
             "Dates are TOML dates (strings in ips.json). The structure only: the cross-field "
-            "rules V1 to V22 are ips_tool.py validate's."
+            "rules V1 to V24 are ips_tool.py validate's."
         ),
         **root,
     }
@@ -2284,6 +2494,32 @@ def cmd_required_return(args: argparse.Namespace) -> int:
     if problems:
         raise IpsError("fix the structure first:\n  " + "\n  ".join(problems))
     print(json.dumps(required_return(doc), indent=2))
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    doc, _ = load(args.ips)
+    problems: list[str] = []
+    check_table(SPEC, doc, "", problems)
+    # The mixes are compared before one is chosen, so only what the comparison reads must be complete.
+    needs = ("allocation.candidates", "return_objective", "saa", "implementation", "risk.loss.accepted")
+    problems = [x for x in problems if x.startswith(needs)]
+    if problems or not doc.get("allocation", {}).get("candidates"):
+        raise IpsError("\n  ".join(["the mixes cannot be compared:", *(problems or ["no candidates"])]))
+    for c in doc["allocation"]["candidates"]:
+        for key in ("frontier", "fall"):
+            path = args.ips.parent / c[key]["file"]
+            if not path.is_file() or sha256_of(path) != c[key]["sha256"]:
+                raise IpsError(f"{c['name']}: {c[key]['file']} is missing, or has changed since it was cited")
+    mixes = read_candidates(doc, args.ips.parent)
+    if wrong := [m["name"] for m in mixes if not m["agrees"]]:
+        raise IpsError(f"{', '.join(wrong)}: the po run's return is not the one the weights give")
+    required = pct(doc["return_objective"]["required"])
+    model = [
+        ("table", "T-21", "The mixes considered", CANDIDATE_HEADERS, candidate_rows(doc, mixes)),
+        ("p", f"The required return is {required}. {CANDIDATE_NOTE}"),
+    ]
+    print(to_markdown(model), end="")
     return 0
 
 
@@ -3025,6 +3261,9 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("required-return", help="compute the required return (D1)")
     s.add_argument("ips", type=Path)
     s.set_defaults(func=cmd_required_return)
+    s = sub.add_parser("compare", help="print the candidate mixes side by side, before one is chosen")
+    s.add_argument("ips", type=Path)
+    s.set_defaults(func=cmd_compare)
     s = sub.add_parser("render", help="write the Markdown, HTML and PDF documents")
     s.add_argument("ips", type=Path)
     s.add_argument("--out", type=Path, required=True)

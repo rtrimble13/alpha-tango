@@ -3,7 +3,7 @@
 - Status (2026-12-25): **SOP-1 and SOP-2 are in force. SOP-3 is a draft.**
   - **Economic balance sheet:** version 1.0. The ten gaps found in beans are filed, and the two marked P1 are closed. Eight remain open.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
-  - **Investment policy statement:** version 0.2. The owner decided its policies on 2026-12-23. It waits for the COO's approval, then the CCO's on a later day.
+  - **Investment policy statement:** version 0.3. The owner decided its policies on 2026-12-23. It waits for the COO's approval, then the CCO's on a later day.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -64,8 +64,8 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 
 | Priority | Issue | Until it is built |
 |---|---|---|
-| P1 | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) The candidate mixes side by side, and refusing a final IPS without the three losses. The comparison itself is built, in `investment-policy` 0.4.0 | The reviewer, and a table made by hand from `po frontier` and `plan_tool.py fall` |
-| P2 | [alpha-tango#37](https://github.com/rtrimble13/alpha-tango/issues/37) The preparer, the reviewer and the SOP version in the IPS file | The review record |
+| P1, built | [alpha-tango#36](https://github.com/rtrimble13/alpha-tango/issues/36) The candidate mixes side by side, and refusing a final IPS without the three losses | Done, in `investment-policy` 0.5.0 |
+| P2, built | [alpha-tango#37](https://github.com/rtrimble13/alpha-tango/issues/37) The preparer, the reviewer and the SOP version in the IPS file | Done, in `investment-policy` 0.5.0 |
 | P2 | [alpha-tango#38](https://github.com/rtrimble13/alpha-tango/issues/38) Shared figures between the plan and the IPS | Copy by hand, and compare in the review |
 | P2 | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) The risk questionnaire on the firm's website, and its test after about 100 answers | The form `ips_tool.py questionnaire` writes, and a score that only starts a conversation |
 | P3 | [alpha-tango#42](https://github.com/rtrimble13/alpha-tango/issues/42) Revisit the questionnaire's questions, weights and bands | Version 1.0 |

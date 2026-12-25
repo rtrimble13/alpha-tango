@@ -1,9 +1,9 @@
-# An investment policy statement, schema ips/1.1 (references/03-ips-method.md, Section M).
+# An investment policy statement, schema ips/1.2 (references/03-ips-method.md, Section M).
 # Replace every REPLACE and every 0 marked "# set". Numbers are strings so that 0.05 stays exactly
 # 0.05; dates are unquoted TOML dates. Delete optional tables you do not use. Then run:
 #   python scripts/ips_tool.py required-return ips.toml   (copy its rounded figure to `required`)
 #   python scripts/ips_tool.py validate ips.toml --json-out ips.json
-schema = "ips/1.1"
+schema = "ips/1.2"
 
 [document]
 title = "Investment Policy Statement"
@@ -12,6 +12,12 @@ version = "1.0.0"
 status = "draft"                          # final only once every element is the owner's (V13)
 effective_from = 2027-01-01               # set
 prepared_on = 2026-12-14                  # set
+# The next five are required in a final IPS (V24); `plan` only when the goals come from one.
+# prepared_by = "REPLACE: initials or role"
+# reviewed_by = "REPLACE"
+# reviewed_on = 2026-12-15               # a later day, when the preparer reviews
+# sop_version = "REPLACE: the procedure and its version"
+# plan = { file = "plan.toml", sha256 = "REPLACE" }
 review_frequency = "annual"               # quarterly | semiannual | annual
 next_review = 2027-12-31                  # set
 review_triggers = ["REPLACE: an event that reopens the IPS"]
@@ -119,6 +125,14 @@ proxy = "REPLACE"
 [allocation]
 method = "owner_stated"
 rationale = "REPLACE: how the SAA was chosen"
+# choice_reason = "Why this mix, when a less risky one also reaches the required return (V23)"
+
+# At least three mixes for a final IPS, one of them the SAA (M.7). `ips_tool.py compare` shows them.
+# [[allocation.candidates]]
+# name = "50/45/5"
+# weights = { us_equity = "0.50", us_bonds = "0.45", cash = "0.05" }
+# frontier = { file = "m50-frontier.json", sha256 = "REPLACE" }   # `po frontier` on a .bmk of the mix
+# fall = { file = "m50-fall.json", sha256 = "REPLACE" }           # `plan_tool.py fall`
 
 [benchmark]
 name = "REPLACE: the policy benchmark's name, as bmk records it"
