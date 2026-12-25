@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-23, as version 0.5. CCO, on the pull request that set this effective date. |
+| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Version 1.1, which changes steps and tools only: COO, on the pull request that made it. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -122,7 +122,7 @@ flowchart LR
 
 - The client has signed an advisory agreement that covers this work.
 - A private client folder exists.
-- beans and the `beans-economic` skill are installed, and the operator has recorded their versions.
+- beans 1.5.0 or later is installed, with the `beans-economic` skill from the same release, and the operator has recorded their versions. Upgrade the two together: the skill's preflight does not run on an older beans.
 
 ### Inputs
 
@@ -201,11 +201,11 @@ Compare each balance with its statement, and each managed account with the `.por
 
 #### A5. Run the preflight
 
-It reports how much history stands behind the books and whether income or spending has been moving. Take the net worth from step A3's balance sheet and not from the preflight, which may include later entries.
+It reports how much history stands behind the books and whether income or spending has been moving. Give it the as-of date, so that later entries are left out.
 
 - **Who:** Operator
-- **With:** `beans-economic` skill, Phase 0
-- **Check:** No blocker. Each warning is noted for the report.
+- **With:** `beans-economic` skill, Phase 0, with `--as-of <date>`
+- **Check:** No blocker. Its accounting net worth equals step A3's balance sheet. Each warning is noted for the report.
 - **If not:** Resolve the blocker before going on.
 - **Meets:** P7
 
@@ -251,7 +251,7 @@ Before anything is calculated, confirm each point:
 - Tax on pay is taken off income, and appears nowhere else.
 - Tax due on retirement accounts and unrealized gains is estimated and listed as an obligation, or noted as immaterial with the reason.
 
-Enter amounts from the interview instead of the tool's automatic estimate. That estimate uses every income and expense account in the books, so it can include dividends, interest and loan interest.
+Enter amounts from the interview, and use the tool's automatic estimate only to question them. The estimate leaves out investment income and loan interest, but it knows an account by its name. Dividends booked to `Income:Other`, for example, still count as pay. Read its lists of accounts counted and left out.
 
 - **Who:** Operator, with the adviser
 - **Check:** Each point is initialed in the notes.
@@ -433,11 +433,9 @@ Split the change in economic net worth into three parts:
 
 The second part moves every year with bond yields and says nothing about the client's own position, so the report shows it apart.
 
-Take the change in debts from the two balance sheets. The skill's comparison leaves it out.
-
 - **Who:** Operator, reviewed by the adviser
 - **With:** `beans-economic` skill, Phase 3, `--compare`; `beans economic npv --rate` for the second part
-- **Check:** The parts, with the change in debts, add up to the whole.
+- **Check:** Each comparison says that its lines add up, and the three parts add up to the whole.
 - **If not:** X4
 - **Meets:** P11
 
@@ -485,19 +483,20 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 and the skill as changed by [beans#55](https://github.com/rtrimble13/beans/pull/55) on 2026-12-23, on the invented household in section 2.
+The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 and the skill as changed by [beans#55](https://github.com/rtrimble13/beans/pull/55) on 2026-12-23, on the invented household in section 2. Steps A5, B3 and F4 were checked again on 2026-12-25 with beans 1.5.0 and its skill, on a small invented ledger.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | [beans#53](https://github.com/rtrimble13/beans/issues/53) |
-| A5 | Skill, Phase 0 | Partial | The preflight takes net worth as of today even when given an earlier as-of date. Use the dated balance sheet. | [beans#48](https://github.com/rtrimble13/beans/issues/48) |
-| B1, B3 | Skill, Phase 1 | Partial | It does not ask whether income is after tax, or warn that the automatic estimate can include investment income and loan interest. Use the questions in B1 and the checks in B3, and enter amounts. | [beans#47](https://github.com/rtrimble13/beans/issues/47) |
+| A5 | Skill, Phase 0 | Aligned | | None needed |
+| B1, B3 | Skill, Phases 0 and 1 | Aligned | It asks about tax and loan payments, and lists the accounts its estimate counts and leaves out. It knows an account by its name, so read the lists. | None needed |
 | B2 | Skill, Phase 1 | Partial | It keeps every rate on one basis. One discount rate applies to every line, so test lower income instead. | [beans#54](https://github.com/rtrimble13/beans/issues/54) |
 | B4 | Skill, Phase 2 | Partial | Two earners share one income line. Combine them, and keep each person's schedule in the note. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
 | B5, B6 | Skill, Phase 3 | Partial | It tests each assumption alone, and does not run the standard scenarios. Build the scenarios as documents. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
 | B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | [beans#52](https://github.com/rtrimble13/beans/issues/52) |
 | D1 | `beans backup` | Aligned | | None needed |
-| F2, F4 | Skill, Phase 3 | Partial | It has no roll-forward, and its comparison leaves out debts. Follow F2 and F4. | [beans#49](https://github.com/rtrimble13/beans/issues/49), [beans#51](https://github.com/rtrimble13/beans/issues/51) |
+| F2 | None | Manual | The skill has no roll-forward. Copy and edit the document, as F2 says. | [beans#51](https://github.com/rtrimble13/beans/issues/51) |
+| F4 | Skill, Phase 3 | Aligned | Its comparison includes debts, and says whether its lines add up. | None needed |
 | A1, A2, C1, C2, D2, D3, E1 | None | Manual | People do these. | None needed |
 
 An agent running the skill follows the skill's own rules as well: it never writes to the ledger, never overwrites a client's document, and never invents a fact. The operator makes the entries in A3.
@@ -527,3 +526,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 0.4 | 2026-12-23 | Claude, for the owner | Steps B4 and B6 use what beans#55 added: one stated basis, and sensitivity tests of dated schedules. |
 | 0.5 | 2026-12-23 | Claude, for the owner | The owner's assumptions: SEC registration, and one person as CEO, COO and CCO. P10 and C1 say how a review works when the firm has no second person, and the report tells the client. The exception log is listed as a record. Approved by the COO. |
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
+| 1.1 | 2026-12-25 | Claude, for the owner | Steps A5, B3 and F4 drop the workarounds that beans 1.5.0 makes unnecessary, and beans 1.5.0 is now the oldest version to use. No policy, role or record changes. |
