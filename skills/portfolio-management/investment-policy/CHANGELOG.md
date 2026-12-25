@@ -4,6 +4,20 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+The IPS file's schema is unchanged, `ips/1.2`. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- A building-blocks file, `building-blocks/1.0`: the firm's asset classes, the fund that measures each, the starting splits, the classes held only for a purpose, and the class whose expected return each borrows when fafnir gives it none (Section M.11). `assets/building-blocks-template.toml` is the blank file, and `ips_tool.py blocks` checks and prints it.
+- `ips_tool.py assumptions`: fills the CSV of `duk forecast cma` with the borrowed returns (derivation D8). `expected`, T-21 and Appendix A name each borrowed return.
+- `ips_tool.py mixes`: writes candidate mixes from a total for stocks and for cash (derivation D9), and `measure.sh`, which builds each mix, runs `po frontier` and `plan_tool.py fall`, and prints the entries to paste into the IPS.
+
+### Fixed
+
+- `expected` refuses a class whose return fafnir leaves blank in words, naming the class. It stopped with "'' is not a decimal number".
+
 ## [0.6.0] - 2026-12-25
 
 The IPS file's schema is unchanged, `ips/1.2`. portable requirements unchanged (0.34.0 or later).

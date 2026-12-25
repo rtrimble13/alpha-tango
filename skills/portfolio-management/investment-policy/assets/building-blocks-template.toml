@@ -1,0 +1,111 @@
+# The firm's building blocks: the asset classes its mixes may use, the fund each is measured by, how
+# stocks and bonds start out divided, and where each expected return comes from (Section M.11).
+# Firm-wide and reviewed every year. It holds no client data. Replace every value in capitals, and
+# the shares of stocks. Check it with `ips_tool.py blocks`.
+schema = "building-blocks/1.0"
+step = "0.05" # every weight is a multiple of this, so no class is held at less
+
+[document]
+version = "0.1.0"
+status = "draft"
+as_of = 2026-01-01 # REPLACE
+# A final file also has prepared_by, reviewed_by, reviewed_on, approved_by and approved_on.
+
+[split.stocks]
+source = "THE WORLD STOCK INDEX, AND THE PAGE ITS REGION WEIGHTS COME FROM"
+as_of = 2026-01-01 # REPLACE
+
+[split.bonds]
+source = "The firm's policy: half intermediate Treasuries, half core bonds"
+as_of = 2026-01-01 # REPLACE
+
+# The classes in every mix. `share` is the class's part of its group. When rounding ties, the class
+# listed first gets the extra step. Use fafnir's class code as the name where it has one.
+[[class]]
+class = "us_equity"
+description = "US stocks, all sizes"
+group = "stocks"
+proxy = "VTI"
+share = "0.64" # REPLACE with the index's
+why = "The largest stock market"
+
+[[class]]
+class = "intl_developed"
+description = "Stocks of developed countries outside the US"
+group = "stocks"
+proxy = "EFA"
+share = "0.26" # REPLACE with the index's
+why = "Spreads stock risk across economies and currencies"
+borrows = "us_equity"
+borrows_why = "Held to spread risk; no extra return is claimed"
+
+[[class]]
+class = "emerging"
+description = "Stocks of developing countries"
+group = "stocks"
+proxy = "EEM"
+share = "0.10" # REPLACE with the index's
+why = "Spreads stock risk across economies and currencies"
+borrows = "us_equity"
+borrows_why = "Held to spread risk; no extra return is claimed"
+
+[[class]]
+class = "ust_intermediate"
+description = "US Treasuries due in three to seven years"
+group = "bonds"
+proxy = "IEI"
+share = "0.50"
+why = "Holds up best when stocks fall in a recession"
+
+[[class]]
+class = "us_core_bonds"
+description = "US core bonds: Treasuries, mortgage and investment-grade company bonds"
+group = "bonds"
+proxy = "AGG"
+share = "0.50"
+why = "The whole high-quality US bond market"
+borrows = "ust_intermediate"
+borrows_why = "The closest in length; the extra yield on company and mortgage bonds is not claimed"
+
+[[class]]
+class = "cash"
+description = "Treasury bills and money market funds"
+group = "cash"
+proxy = "BIL"
+share = "1"
+why = "Spending due soon"
+
+# Held only for a purpose, in place of a class above.
+[[class]]
+class = "tips"
+description = "US Treasury inflation-protected securities"
+group = "bonds"
+proxy = "TIP"
+purpose = "A reserve against inflation, or core spending on known dates"
+replaces = "us_core_bonds"
+why = "The payments rise with inflation"
+borrows = "ust_intermediate"
+borrows_why = "The two should earn about the same if inflation is as expected"
+
+[[class]]
+class = "municipal"
+description = "US municipal bonds"
+group = "bonds"
+proxy = "MUB"
+purpose = "The taxable accounts of a client who keeps more after tax this way"
+replaces = "us_core_bonds"
+why = "Interest free of federal income tax"
+borrows = "ust_intermediate"
+borrows_why = "No advantage is claimed; the choice rests on an after-tax comparison"
+
+[[class]]
+class = "commodities"
+description = "Broad commodity futures"
+group = "other"
+proxy = "DBC"
+purpose = "Spending exposed to inflation that Social Security and inflation-protected bonds do not cover"
+replaces = "us_equity"
+max = "0.05"
+why = "Rises with surprise inflation, when stocks and bonds have fallen together"
+borrows = "cash"
+borrows_why = "No class is close; the fund earns interest on its cash, and nothing more is claimed"
