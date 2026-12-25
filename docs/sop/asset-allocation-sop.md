@@ -1,11 +1,11 @@
 # Asset allocation SOP
 
-> **Draft: not in force.** Its policies are proposals until the owner decides them. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
+> **Draft: not in force.** The owner has decided its policies. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
 
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -40,18 +40,26 @@ How the stocks are divided comes second. It matters, but less.
 
 The firm starts from the world's stock market as it is. If US companies make up about 64% of its value, about 64% of your stocks start in US companies. This takes no view on which country will do best. A different split needs a written reason.
 
+### Dividing the bonds
+
+About half of the bonds are US Treasuries, which are loans to the US government. The rest are in a broad fund that also holds mortgage and company bonds. The two overlap, because the broad fund holds Treasuries too. That is deliberate.
+
+Bonds are there to hold up when stocks fall, and government bonds have done that best. In the crisis of 2007 to 2009, Treasuries due in three to seven years gained 15% while the broad fund gained 7%. Since then the split has cost about 0.15% a year in growth. It does not protect against inflation: in 2022 stocks, Treasuries and the broad fund all fell.
+
 ### An example
 
 This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. They could live with a fall of 270 thousand. The split assumes a world market of 64% US, 26% other developed countries and 10% emerging markets, rounded so that every holding is a multiple of 5%.
 
-| Stocks in total | US | Other developed | Emerging | Bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 270? |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 40% | 25% | 10% | 5% | 55% | 5% | 23% | 220 | Yes |
-| 45% | 30% | 10% | 5% | 50% | 5% | 26% | 248 | Yes |
-| 50% | 30% | 15% | 5% | 45% | 5% | 29% | 279 | **No** |
-| 60% | 40% | 15% | 5% | 35% | 5% | 34% | 330 | **No** |
+| Stocks in total | US | Other developed | Emerging | Treasuries | Other bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 270? |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 40% | 25% | 10% | 5% | 30% | 25% | 5% | 21% | 201 | Yes |
+| 45% | 30% | 10% | 5% | 25% | 25% | 5% | 24% | 233 | Yes |
+| 50% | 30% | 15% | 5% | 25% | 20% | 5% | 28% | 265 | Yes, narrowly |
+| 60% | 40% | 15% | 5% | 20% | 15% | 5% | 33% | 319 | **No** |
 
-The falls are measured from the month-end prices of five funds. The IPS example held US stocks only, to keep it simple, and its half-in-stocks mix fell by 259. Spread around the world, the same half fell by 279, because foreign markets fell further in those years. In other periods they have done better. This is why the firm measures the mix you will hold, and not a simpler one.
+The falls are measured from the month-end prices of six funds. They are history, before fees and tax, and a future fall could be larger. The mix with half in stocks passes by only 5 thousand, so the firm would say that it leaves no room. With every bond in the broad fund, it would have fallen by 279 and failed.
+
+The IPS example used one US stock fund and one bond fund, to keep it simple, and its half-in-stocks mix fell by 259. Foreign markets fell further in those years, though in other periods they have done better. This is why the firm measures the mix you will hold, and not a simpler one.
 
 ### Why a computer does not choose the mix
 
@@ -88,18 +96,18 @@ Asset allocation is the fourth link in the [chain of advice](README.md#how-the-p
 
 | # | Policy | Basis |
 |---|---|---|
-| P1 | The portfolio manager must build mixes only from the asset classes on the firm's list, except under X7. A class may be on the list only if it is different in kind from the others and does not overlap them, has a written reason to improve a portfolio, can be bought in a fund that can be sold within a day, and has a fund whose monthly prices include 2007 to 2009 to measure it by. | CFA Program, Level III (choosing asset classes); firm policy |
-| P2 | The list, the measuring funds, the starting split and the expected returns must be reviewed at least every 12 months, and approved in writing by the COO before they are used for a client. | CFA Institute Standard V(A) (reasonable basis); firm policy |
-| P3 | Stocks must start divided among US, other developed and emerging markets in proportion to their share of a published world stock index, dated within three months of the review. A different starting split needs a written reason, approved with the list. | Firm policy |
-| P4 | A class's expected return must come from the firm's approved capital market assumptions. A class they do not cover must use the estimate of the closest class they do cover, as named on the list, and be marked wherever it is shown. A past average return must not be used as an expected return. | Standard V(A); [IPS SOP](investment-policy-statement-sop.md#3-policy), P8; firm policy |
+| P1 | The portfolio manager must build mixes only from the asset classes on the firm's list, except under X7. A class may be on the list only if it is different in kind from the others and does not overlap them, has a written reason to improve a portfolio, can be bought in a fund that can be sold within a day, and has a fund whose monthly prices include 2007 to 2009 to measure it by. Two overlaps are allowed: intermediate Treasuries beside core bonds, and municipal bonds in place of core bonds. | CFA Program, Level III (choosing asset classes); firm policy |
+| P2 | The list, the measuring funds, the starting splits and the expected returns must be reviewed at least every 12 months, and approved in writing by the COO before they are used for a client. | CFA Institute Standard V(A) (reasonable basis); firm policy |
+| P3 | Stocks must start divided among US, other developed and emerging markets in proportion to their share of a published world stock index, dated within three months of the review. Bonds must start as half intermediate Treasuries and half core bonds, in steps of 5 points, with any odd 5 points in Treasuries. A different starting split needs a written reason, approved with the list. | Firm policy |
+| P4 | A class's expected return must come from the firm's approved capital market assumptions. A class they do not cover must use the estimate named for it on the list, from the closest class they do cover, and be marked wherever it is shown. A past average return must not be used as an expected return. | Standard V(A); [IPS SOP](investment-policy-statement-sop.md#3-policy), P8; firm policy |
 
 **A client's mix**
 
 | # | Policy | Basis |
 |---|---|---|
-| P5 | The share in stocks must be chosen before the split. Every weight must be a multiple of 5 points, and no class may be held at less than 5%. | Firm policy |
+| P5 | The share in stocks must be chosen before the split. Every weight must be a multiple of 5 points, and no class may be held at less than 5%. Commodities may be held only at 5%, taken from US stocks. | Firm policy |
 | P6 | Every mix shown to a client must be measured on the same date, with the same funds and with the plan's costs. The measures must include the worst fall in price history that includes 2007 to 2009. | Firm policy |
-| P7 | A client's mix may differ from the starting split only for a written reason: a restriction, a tax cost, a large holding they keep, or the firm's estimates. If the reason is an estimate, the change must still raise the expected return at no more risk after the estimate for each class it adds to is cut by half a point a year. | Firm policy |
+| P7 | A client's mix may differ from the starting split only for a written reason: a restriction, a tax reason, a large holding they keep, a purpose the list states for a class, or the firm's estimates. If the reason is an estimate, the change must still raise the expected return at no more risk after the estimate for each class it adds to is cut by half a point a year. | Firm policy |
 | P8 | An optimizer that needs expected returns must not be used until the firm's estimates are approved. Its answer must be compared with a second method, and must never be adopted without meeting P5 to P7. | Standard V(A); firm policy |
 | P9 | An SAA takes effect only as part of an IPS the client has approved. | IPS SOP, P1 and P15 |
 | P10 | Every SAA must be tested again within 30 days of new estimates being approved. It may be changed only by a new version of the IPS, and only because the client's circumstances changed, the mix no longer reaches the required return or breaks a limit, or a class left the firm's list. A market forecast, a recent return or the news is not a reason. | SEC Release IA-5248, section II.B (advice that fits the client's objectives, and monitoring); firm policy |
@@ -198,17 +206,26 @@ Start from this list. Test each class, and any proposed addition, against P1.
 | US stocks | The whole US market, large and small companies | Every mix with stocks |
 | Other developed stocks | Companies in developed countries outside the US | Every mix with stocks |
 | Emerging-market stocks | Companies in developing countries | Every mix with stocks, unless it rounds to nothing (A3) |
-| US core bonds | US government, mortgage and high-quality company bonds | Every mix |
-| Inflation-protected bonds | US Treasury bonds whose payments rise with inflation (TIPS) | When the plan has core spending tied to inflation within 10 years |
+| Intermediate Treasuries | US government bonds due in three to seven years | Every mix, for about half of the bonds |
+| US core bonds | US government, mortgage and high-quality company bonds | Every mix, for the rest of the bonds |
 | Cash | Treasury bills and money market funds | Every mix |
+| Inflation-protected bonds | US Treasury bonds whose payments rise with inflation (TIPS) | For a purpose: a reserve against inflation, in short-term bonds, or core spending on known dates, in bonds that match them |
+| Municipal bonds | Bonds of US states and cities, whose interest is free of federal income tax | For a purpose: in place of core bonds, in the taxable accounts of a client who keeps more after tax that way |
+| Broad commodities | Futures on energy, metals and crops | For a purpose: 5%, for a client whose spending is exposed to inflation that Social Security and inflation-protected bonds do not cover |
 
 Left out, with the reason:
 
-- **Real estate funds:** the US stock market already holds them.
-- **High-yield bonds:** they fall when stocks fall, which is when bonds are needed.
-- **Commodities:** they pay no income, so there is little to base an expected return on.
+- **Real estate funds:** the US stock market already holds them, and they fell further than stocks in 2007 to 2009.
+- **Listed infrastructure:** mostly utility, transport and energy companies that the stock funds hold.
+- **Gold:** it tested well, but mostly because of one large price rise. It pays no income to base an expected return on.
+- **High-yield, corporate and emerging-market bonds:** they fall when stocks fall, which is when bonds are needed. Core bonds already hold corporate bonds.
+- **Long Treasuries:** they lost 31% in 2022.
+- **Foreign bonds:** with the currency risk removed they behave much like core bonds, and the measuring fund has no prices before 2013. Look again at each yearly review.
 - **Private funds:** they cannot be sold within a day.
-- **Foreign bonds:** they add currency risk or the cost of removing it.
+- **Crypto assets:** they pay no income, and have no prices from 2007.
+- **Small, value or other parts of the stock market:** they are a tilt inside a class already on the list.
+
+The reasons that give a figure come from fund prices for January 2007 to November 2026, measured on 2026-12-25. They are one stretch of history, with one deep crisis and one bout of high inflation.
 
 - **Who:** Portfolio manager
 - **Check:** Each class has its reason in the note, and an answer to each test in P1. Each class left out has its reason too.
@@ -217,7 +234,7 @@ Left out, with the reason:
 
 #### A2. Choose a measuring fund for each class
 
-Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM, AGG, TIP and BIL, in the order of the table above.
+Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM, IEI, AGG, BIL, TIP, MUB and DBC, in the order of the table above. If a client's inflation reserve will be in short-term bonds, X1 applies, because short-term funds start only in 2012.
 
 - **Who:** Portfolio manager, with the operator
 - **With:** `duk ph`, month-end adjusted prices
@@ -225,9 +242,11 @@ Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM,
 - **If not:** Choose another fund for the class, or X1.
 - **Meets:** P1, P6
 
-#### A3. Set the starting split of stocks
+#### A3. Set the starting splits
 
-Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page with its date. For each total share in stocks, multiply, then round to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks.
+**Stocks.** Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page with its date. For each total share in stocks, multiply, then round to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks.
+
+**Bonds.** Put half in intermediate Treasuries and half in core bonds. If the halves are not multiples of 5%, Treasuries take the larger part.
 
 - **Who:** Operator
 - **Check:** The three shares add up to 100%, the source is dated within three months, and a second person or a later-day repeat gets the same table.
@@ -240,10 +259,14 @@ Save the approved CMAs, with their model version and date. For a class they do n
 
 | Class | Estimate used today | Why |
 |---|---|---|
-| US stocks, cash | Its own | Covered |
+| US stocks, intermediate Treasuries, cash | Its own | Covered |
 | Other developed and emerging stocks | US stocks | They are held to spread risk, and the firm claims no extra return for them |
 | US core bonds | Intermediate US Treasuries | The closest in length. It claims nothing for the extra yield on company and mortgage bonds. |
 | Inflation-protected bonds | Intermediate US Treasuries | The two should earn about the same if inflation is as expected |
+| Municipal bonds | Intermediate US Treasuries | It claims no advantage. The choice rests on the after-tax test in step B2. |
+| Broad commodities | Cash | No class is close. The fund earns interest on the cash it holds, and the firm claims nothing more. |
+
+The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own.
 
 - **Who:** Portfolio manager
 - **With:** `duk forecast cma`
@@ -275,11 +298,17 @@ Take the acceptable loss and the capacity for loss from the draft IPS. Choose at
 
 #### B2. Split each one
 
-Apply the table from A3. Then apply the client's restrictions, and record each departure with its reason.
+Apply the splits from A3. Then apply the client's restrictions, and any class held for a purpose:
+
+- **Municipal bonds** replace core bonds, never Treasuries, and only in taxable accounts. Use them when their yield is higher than what the client would keep, after tax, from a Treasury of similar length. Record both yields and the tax rate.
+- **Commodities** take 5% from US stocks, so stocks in total are 5 points lower. Record the spending that is exposed. Hold them in a retirement account where possible.
+- **Inflation-protected bonds** take the place of core bonds. Record which of the two purposes applies.
+
+Record each departure with its reason.
 
 - **Who:** Portfolio manager
-- **Check:** Each mix adds up to 100%, and every weight is 0% or a multiple of 5%. Every departure from the starting split has a reason that P7 allows.
-- **If not:** Return to the starting split.
+- **Check:** Each mix adds up to 100%, and every weight is 0% or a multiple of 5%. Every departure from the starting splits has a reason that P7 allows.
+- **If not:** Return to the starting splits.
 - **Meets:** P5, P7
 
 #### B3. Measure each mix [Critical]
@@ -468,14 +497,14 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
 
-- **Mixes:** the falls in section 2, on fafnir's month-end prices. The optimizer runs used placeholder estimates, SPY for US stocks, and 119 months of history.
+- **Mixes:** the falls in section 2, on fafnir's month-end prices of VTI, EFA, EEM, IEI, AGG and BIL. The optimizer runs used placeholder estimates, SPY for US stocks, and 119 months of history.
 - **`portfolio-optimization`, Task 1:** run from plan to report on a mix of three funds. Its checks passed, with a warning that the IPS was a draft.
 - **Tilts and drift:** steps C2, C4 and D1, on a copy of the repository's invented test household.
 - **Not tried:** `duk forecast cma`, because no CMAs are approved, and steps D3 and E4.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A1 to A3, B1, B2 | None | Manual | There is no file for the class list, funds and split, and no command that builds the mixes. Write the note, and work out the table by hand. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) |
+| A1 to A3, B1, B2 | None | Manual | There is no file for the class list, funds and splits, and no command that builds the mixes. Write the note, and work out the table by hand. Look up municipal yields on the fund company's site. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) |
 | A4, B3, E1 | `duk forecast cma`; `investment-policy` `expected` | Partial | The first model covers US stocks, Treasuries and cash only, and `expected` refuses any other class. Write the expected-returns file for `po` by hand from the table in A4, less the plan's costs, and mark the borrowed figures. Until CMAs are approved, X2. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49), [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
 | B3 | `plan_tool.py fall`; `bmk`; `po frontier`; `ips_tool.py compare` | Aligned | Build a benchmark file for each mix first. | None needed |
 | B4 | `portfolio-optimization`, Task 1 | Partial | It does not repeat a run with lower estimates. Copy the file, lower one figure, and run it again. The limits file it reads has no limit on stocks in total, so add one by hand. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
@@ -505,3 +534,4 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfoli
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-25 | Claude, for the owner | The owner agreed the policies: no tilts at first (P11), stocks by world market share (P3), borrowed estimates (P4) and monthly drift checks (P17, P18). After research into other classes, intermediate Treasuries take half of the bonds, and municipal bonds and commodities may be used for a purpose (P1, P3, P5, P7, A1 to A4, B2). The example is measured again. |

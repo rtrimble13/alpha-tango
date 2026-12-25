@@ -84,9 +84,9 @@ The tools were written for one person managing their own money, so some of their
 | **Target in force** | The target weights that apply today: the SAA, or the SAA with an approved tilt. |
 | **Drift** | The difference between a class's actual weight and its target in force. |
 | **Policy benchmark** | The SAA held as investable indexes or funds, against which the portfolio is measured. It stays at SAA weights, so the effect of a tilt can be seen. |
-| **Building blocks** | The firm's approved list of asset classes, with the measuring fund, starting split of stocks and expected return for each. Reviewed every year. |
+| **Building blocks** | The firm's approved list of asset classes, with the measuring fund and expected return for each, and the starting splits. Reviewed every year. |
 | **Measuring fund** | The fund whose past prices stand for an asset class when a mix is measured. Not always the fund a client owns. |
-| **Starting split** | How stocks are divided among US, other developed and emerging markets before any departure: their share of the world market. |
+| **Starting split** | How stocks and bonds are divided before any departure. Stocks: by each region's share of the world market. Bonds: half intermediate Treasuries, half core bonds. |
 | **Capital market assumptions (CMAs)** | Dated, sourced estimates of expected return, volatility and correlation for each asset class. |
 
 ## Measurement

@@ -17,7 +17,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 |---|---|---|
 | `equity-research` | Active | `equity-valuation` (released). `equity-screening` 0.1.0 (bottom-up on fundamentals; released with fafnir 3.11.0; 0.2 and 0.3 planned, see the [proposal](#proposal-equity-screening)). Candidates: `earnings-review` (a quarter's results against history, guidance and the prior model); `sum-of-the-parts` for conglomerates |
 | `fixed-income` | Planned | `treasury-curve` (curve construction and forward analysis with fit and dismal); `corporate-bond-relative-value` (z-spread against rating and sector curves); `credit-analysis` (issuer credit profile, covenants, recovery) |
-| `macro-research` | Planned (EI-10, approved at Gate B, 2026-12-06; build not started) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard`, `recession-indicators` and `business-cycle-regime`. Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
+| `macro-research` | Active (EI-10) | Three skills on fafnir's point-in-time economic indicators, read through `duk macro`: `economic-dashboard` 0.1.0 and `recession-indicators` 0.1.0 (built), and `business-cycle-regime` (planned, after the regime model is published). Decided in [ADR 0003](adr/0003-macro-research-domain.md); see the [proposal](#proposal-macro-research). |
 | `market-analysis` | Planned | `technical-analysis`: trend, momentum, volatility and volume indicators, support and resistance, and relative strength against a benchmark or sector ETF. Runs on fafnir daily prices; signals are stated as conditions, not forecasts. See the [proposal](#proposal-technical-analysis). |
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Planned | Four skills on fafnir's forecast platform: `volatility-outlook`, `capital-market-assumptions`, `expected-return-review`, `forecast-model-health`. Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
@@ -180,13 +180,13 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 ### Proposal: macro-research
 
-**Status.** Approved at Gate B, 2026-12-06; build not started. The owner approved with one change: the recession probit is dropped (see [Settled at Gate B](#settled-at-gate-b)). The work is milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), with one issue per skill.
+**Status.** Approved at Gate B, 2026-12-06. Steps 1 and 2, `economic-dashboard` 0.1.0 and `recession-indicators` 0.1.0, are built (2026-12-25). The owner approved with one change: the recession probit is dropped (see [Settled at Gate B](#settled-at-gate-b)). The work is milestone [EI-10 · macro-research domain](https://github.com/rtrimble13/alpha-tango/milestone/1), with one issue per skill.
 
 This is milestone EI-10 of Operation Fafnir: Economic Indicators, whose master roadmap is in fafnir: [operation-fafnir-indicators-master-roadmap.md](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-fafnir-indicators-master-roadmap.md). That project stores U.S. leading, coincident and lagging macro indicators in fafnir with their full revision history, and serves them point in time through `duk macro`. The owner's Gate A decisions (2026-12-05 and 2026-12-06) are in fafnir's `doc/plans/indicators-decision-brief.md`. Milestone IDs (EI-6, EI-13 and so on) and requirement IDs (EI-R1 and so on) below are that project's.
 
 The domain's rules are [ADR 0003](adr/0003-macro-research-domain.md), accepted at Gate B (2026-12-06). This section says what is planned and in what order; the ADR says why.
 
-**What the project provides.** Everything here was approved for fafnir and fu at Gate B (2026-12-06), and none of it is built yet.
+**What the project provides.** Approved for fafnir and fu at Gate B (2026-12-06). As of 2026-12-25 fafnir serves all of it except the regime probabilities: their read is built, and no run is loaded.
 
 - **Panels.** Three panels (leading, coincident, lagging) of 27 core U.S. series, plus the recession labels `USREC` and `USRECM`. Every vintage is stored and never overwritten (EI-R1, EI-R2).
 - **Reads.** Each read is as known at a date, or latest (revised). Reads come at native frequency, or on NYSE-session and month-end grids with an `age_days` column. Transforms are computed within one vintage (EI-4).
@@ -264,8 +264,8 @@ The domain's rules are [ADR 0003](adr/0003-macro-research-domain.md), accepted a
 
 | Step | Skill | Why this order |
 |---|---|---|
-| 1 | `economic-dashboard` (creates the domain) | Reads only. It proves the data path, the as-of rules and the lineage block. If EI-13 is not released by then, it reports the composites as not yet available, and a MINOR release adds them |
-| 2 | `recession-indicators` | Adds the rule scripts and the evidence table on the same data path |
+| 1 (built, 0.1.0) | `economic-dashboard` (creates the domain) | Reads only. It proves the data path, the as-of rules and the lineage block. If EI-13 is not released by then, it reports the composites as not yet available, and a MINOR release adds them |
+| 2 (built, 0.1.0) | `recession-indicators` | Adds the rule scripts and the evidence table on the same data path |
 | 3 | `business-cycle-regime` | Waits on EI-14 and the owner's review of the first regime model version |
 
 **Testing.** Synthetic `duk macro` answers go in `tests/fixtures/macro_research/`. Report wording is not snapshot-tested. Trigger and no-trigger cases join the domain's evaluation suite when R1 lands. Each skill gets:
@@ -459,6 +459,12 @@ Decided in [ADR 0005](adr/0005-portfolio-management-domain.md), with optimizatio
 | 3. Check the book against the IPS: the stored policy and benchmark, drift against the ranges and corridors, the guidelines, each ex-ante limit on the book, each ex-post limit on the track record, the review date | 0.3.0 | `pt info`, `account list`, `allocation target show`, `allocation drift`, `holdings`, `benchmark show`, `risk-free show`, `pert risk`, `po frontier`, `risky var`, `risky vol` |
 
 **Depends on** (investment policy). portable 0.34.0 or later; the output schemas `po-frontier-1`, `risky-vol-1` and `risky-var-1`, and for Task 3 `holdings-2`, `allocation-drift-1` and `risk-1`. The IPS file's schema is `ips/1.2`. `portfolio-optimization` 0.2.0 reads it through `derive`'s `optimization-ips/1.0` as its plan's `ips_file`, and `portfolio-analytics` 0.4.0 through `ips.json` and `build --ips`, its §12. Deferred, to revisit: a reference to the IPS from the `.port`, and tactical ranges in `pt allocation drift`.
+
+| Task (spending plan, Operation Longevity Planning) | Status | Reads |
+|---|---|---|
+| 1. The yearly spending plan by ARVA (Sharkansky 2025, *FAJ* 81:4): the owner's floor of essential spending from beans' schedule, a TIPS ladder for it built by fit, the sleeve's target from `po`, the year's budget from `spend`, and the withdrawal raised by `po rebalance --raise`; the plan presented with its inputs' hashes, its `d` and its source, and the notes `spend` carries | Planned (LP-9, [#47](https://github.com/rtrimble13/alpha-tango/issues/47)) | `beans economic` (the schedule, beans#56), fit (the ladder file), `po optimize`, `spend budget`, `po rebalance --raise` |
+
+**Spending plan.** The owner approved [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md) on 2026-12-19, and decided that this domain runs the ARVA analysis. portable computes the plan in `spend` ([portable ADR 0068](https://github.com/rtrimble13/portable/blob/main/docs/adr/0068-spend-the-arva-budget.md)). portable does not call beans or fit; the skill chains them. Each tool writes a file that the next reads by path, and `duk` stays the only route to fafnir. The skill computes no figure itself. The owner placed it in this domain. Its ADR at LP-9 settles which skill holds it, and how it meets `financial-plan` in `wealth-planning` ([ADR 0009](adr/0009-wealth-planning-domain.md)), which tests the same household's goals against the same balance sheet and hands over to the IPS. The spending plan starts where that hand-over ends: the floor is the plan's essential goals, and the budget is what the book can pay each year. A first version needs portable's LP-4 ([portable#126](https://github.com/rtrimble13/portable/issues/126), the floor), [beans#56](https://github.com/rtrimble13/beans/issues/56) and fit's LP-6 ([fit#12](https://github.com/rtrimble13/fit/issues/12)). The whole needs portable's LP-7 ([portable#127](https://github.com/rtrimble13/portable/issues/127), TIPS in the book) and LP-8 ([portable#128](https://github.com/rtrimble13/portable/issues/128), the confidence check). Gate G4 is the owner's review of the whole plan through the skill.
 
 **Possible requests to portable**, none needed for 0.3.0:
 

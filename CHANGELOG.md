@@ -6,7 +6,9 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
-- [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 0.1, a draft that is not in force: the firm's asset classes, a client's candidate mixes, tilts, monthly drift checks and reassessment. Its policies wait for the owner's decisions.
+- [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 0.1, a draft that is not in force: the firm's asset classes, a client's candidate mixes, tilts, monthly drift checks and reassessment. 0.2 records the owner's decisions on its policies, and adds intermediate Treasuries, municipal bonds and commodities to the class list.
+- [`economic-dashboard`](skills/macro-research/economic-dashboard/README.md) 0.1.0 and the `macro-research` domain ([ADR 0003](docs/adr/0003-macro-research-domain.md)): the leading, coincident and lagging indicators and their composites as known at a date, with no forecast. Its tests ask a synthetic store the same question before and after later news arrives.
+- [`recession-indicators`](skills/macro-research/recession-indicators/README.md) 0.1.0: the real-time Sahm rule, term-spread inversions, claims, composites, regime, recession labels and measured leads and lags as known at a date, with no probability of a future recession.
 - `investment-policy` 0.6.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)) and `financial-plan` 0.3.0 ([changelog](skills/wealth-planning/financial-plan/CHANGELOG.md)): a plan and its IPS share inflation, costs, dates and returns without retyping, and a difference is refused.
 - `investment-policy` 0.5.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the candidate mixes side by side, and who prepared and reviewed the IPS. A final IPS must hold them, and the three losses.
 

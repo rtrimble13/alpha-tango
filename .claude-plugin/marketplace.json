@@ -73,6 +73,24 @@
         "beans",
         "cfa"
       ]
+    },
+    {
+      "name": "macro-research",
+      "description": "U.S. macro research on fafnir's point-in-time indicator store: leading, coincident and lagging indicators and composites as they were known at a date, with their vintages, and never a forecast.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/macro-research/economic-dashboard",
+        "./skills/macro-research/recession-indicators"
+      ],
+      "category": "finance",
+      "tags": [
+        "macro",
+        "economic-indicators",
+        "point-in-time",
+        "fafnir",
+        "cfa"
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@
   - **Economic balance sheet:** version 1.1. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
-  - **Asset allocation:** version 0.1. Its policies wait for the owner's decisions. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
+  - **Asset allocation:** version 0.2. The owner decided its policies on 2026-12-25. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -84,7 +84,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [norn#95](https://github.com/rtrimble13/norn/issues/95) Expected returns for foreign stocks, credit and core US bonds | Borrow the closest class's estimate |
 | P3 | [portable#8](https://github.com/rtrimble13/portable/issues/8) How much of a result came from the tilts | Not needed while there are none |
 
-**Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Mixes can be built without them, and the IPS says that its return was not tested.
+**Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Mixes can be built without them, and the IPS says that its return was not tested. The owner asked on 2026-12-25 for the assumptions to cover every class on the list.
 
 ## Operator actions
 
