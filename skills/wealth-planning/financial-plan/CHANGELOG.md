@@ -4,6 +4,13 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- `project --ips --cma`: tests the plan with the IPS's mix, its worst fall and fafnir's returns, without a copy of the plan file, and sets each goal level's result beside the plan's. Section M.12.
+- `handover` also writes the inflation, and the entry that cites this plan in the IPS.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

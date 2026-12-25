@@ -487,6 +487,132 @@ def test_the_1_2_fields_need_schema_1_2(mixes):
     assert has(found, "V23") and has(found, "V24")
 
 
+# ── the figures shared with the plan, D7 and V25 ────────────────────────────────────────────
+
+PLAN = REPO / "tests" / "fixtures" / "wealth_planning" / "plan" / "plan-sample.toml"
+CMA_HEAD = (
+    "class_code,origin_date,horizon_years,exp_return_geo,exp_return_arith,inflation_assumption,"
+    "model_name,model_version,run_id"
+)
+
+
+def cma_text(classes: dict[str, str], origin="2026-11-30", inflation="0.02", version="1") -> str:
+    """Rows shaped like `duk forecast cma --csv`, with invented figures."""
+    rows = [
+        f"{c},{origin},{years},{Decimal(a) - Decimal('0.01')},{a},{inflation},placeholder,{version},r1"
+        for c, a in classes.items()
+        for years in ("3", "10")
+    ]
+    return "\n".join([CMA_HEAD, *rows]) + "\n"
+
+
+@pytest.fixture
+def planned(doc, tmp_path):
+    """The sample IPS on the sample plan's date, value and costs, with fafnir-shaped assumptions."""
+    base = tmp_path / "ips"
+    shutil.copytree(FIX, base)
+    shutil.copy(PLAN, base / "plan.toml")
+    (base / "fafnir.csv").write_text(cma_text(PROXY), encoding="utf-8")
+    doc["schema"] = "ips/1.2"
+    doc["document"]["plan"] = {"file": "plan.toml", "sha256": ips.sha256_of(base / "plan.toml")}
+    as_of = ips.dt.date(2026, 11, 30)
+    doc["return_objective"]["derivation"] |= {
+        "as_of": as_of,
+        "portfolio_value": "960000",
+        "inflation": "0.020",
+        "costs": "0.007",
+    }
+    doc["allocation"]["cma"] = {
+        "file": "fafnir.csv",
+        "source": "placeholder",
+        "as_of": as_of,
+        "sha256": ips.sha256_of(base / "fafnir.csv"),
+    }
+    # Less 0.006 of fee, 0.001 of fund costs and 0.004 of tax drag.
+    lines = ["symbol,expected_return", "EQTF,0.074", "BNDF,0.034", "BILF,0.024"]
+    (base / "expected.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    doc["implementation"]["expected_returns"] |= {"file": "expected.csv", "as_of": as_of}
+    return doc, base
+
+
+def test_v25_the_shared_figures_agree(planned):
+    assert ips.plan_problems(*planned) == []
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("as_of", ips.dt.date(2026, 10, 31)),
+        ("portfolio_value", "950000"),
+        ("inflation", "0.025"),
+        ("costs", "0.006"),
+    ],
+)
+def test_v25_a_difference_from_the_plan_is_refused(planned, key, value):
+    doc, base = planned
+    doc["return_objective"]["derivation"][key] = value
+    assert [p for p in ips.validate(doc, base) if p.startswith(f"V25 return_objective.derivation.{key}:")]
+
+
+def test_v25_the_returns_are_the_assumptions_less_the_plans_costs(planned):
+    doc, base = planned
+    (base / "expected.csv").write_text("symbol,expected_return\nEQTF,0.085\nBNDF,0.034\nBILF,0.024\n")
+    assert any("less the plan's costs" in p for p in ips.plan_problems(doc, base))
+    (base / "expected.csv").unlink()
+    assert any(p.startswith("V25") for p in ips.plan_problems(doc, base))
+
+
+def test_v25_leaves_an_owners_own_assumptions_alone(planned):
+    doc, base = planned
+    doc["allocation"]["cma"]["file"] = "cma.csv"
+    assert ips.plan_problems(doc, base) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"inflation": "0.03"}, "inflation"),
+        ({"origin": "2026-10-31"}, "the plan used"),
+        ({"version": "2"}, "the plan used"),
+    ],
+)
+def test_d7_refuses_assumptions_the_plan_did_not_use(planned, change, says):
+    doc, base = planned
+    (base / "fafnir.csv").write_text(cma_text(PROXY, **change), encoding="utf-8")
+    with pytest.raises(ips.IpsError, match=says):
+        ips.expected_returns(doc, ips.read_plan(doc, base), base / "fafnir.csv")
+
+
+def test_d7_refuses_old_assumptions_and_a_class_without_one(planned):
+    doc, base = planned
+    shared = ips.read_plan(doc, base) | {"origin": None}
+    (base / "fafnir.csv").write_text(cma_text(PROXY, origin="2026-08-31"), encoding="utf-8")
+    with pytest.raises(ips.IpsError, match="latest month-end"):
+        ips.expected_returns(doc, shared, base / "fafnir.csv")
+    (base / "fafnir.csv").write_text(cma_text({"us_equity": "0.085", "cash": "0.035"}), encoding="utf-8")
+    with pytest.raises(ips.IpsError, match="us_bonds"):
+        ips.expected_returns(doc, shared, base / "fafnir.csv")
+
+
+def test_expected_writes_the_file_and_what_to_paste(planned, capsys):
+    _, base = planned
+    sha = ips.sha256_of(base / "plan.toml")
+    text = (base / "ips-sample.toml").read_text(encoding="utf-8").replace("ips/1.0", "ips/1.2")
+    text = text.replace("[document]\n", f'[document]\nplan = {{ file = "plan.toml", sha256 = "{sha}" }}\n', 1)
+    (base / "ips.toml").write_text(text, encoding="utf-8")
+    out = base / "written.csv"
+    args = ["expected", str(base / "ips.toml"), "--cma", str(base / "fafnir.csv"), "--out", str(out)]
+    assert ips.main(args) == 0
+    assert ips.read_supplied(out) == ips.read_supplied(base / "expected.csv")
+    pasted = tomllib.loads(capsys.readouterr().out)
+    assert pasted["allocation"]["cma"]["sha256"] == ips.sha256_of(base / "fafnir.csv")
+    found: list[str] = []
+    ips.check_table(ips.SPEC["allocation"]["of"]["cma"]["of"], pasted["allocation"]["cma"], "", found)
+    exp = pasted["implementation"]["expected_returns"]
+    ips.check_table(ips.SPEC["implementation"]["of"]["expected_returns"]["of"], exp, "", found)
+    assert found == [] and exp["file"] == "written.csv"
+
+
 def test_v18_held_and_excluded(doc):
     doc["constraints"]["unique"]["exclusions"] = ["LGCY"]
     assert has(problems(doc), "V18")

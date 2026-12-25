@@ -121,7 +121,7 @@ An approved vehicle, a diversified fund the IPS names for a class, is exempt fro
 
 | Stop | What to do |
 |---|---|
-| A rule refuses (V1 to V24) | The message names the rule and the element; decide it |
+| A rule refuses (V1 to V25) | The message names the rule and the element; decide it |
 | No rate funds your goals, or more than one does | Change the goals, the flows or the horizon |
 | A limit with no measurement | Say which measure, horizon, confidence and tool you mean |
 | An evidence file changed after it was cited | Rerun the measurement, or restore the file |
@@ -142,11 +142,11 @@ investment-policy/
 ├── SKILL.md                         Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md              Section I: the discovery interview and the ability rubric
-│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V24
+│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V25
 │   ├── 04-portable-mapping.md       Section P: where each element lands in portable, evidence, apply.sh, collect
 │   └── 05-reporting-standard.md     Section R: the document, tables, language, QA; the check report
 ├── scripts/
-│   └── ips_tool.py                  required-return, validate, render, derive, diff, collect, check, schema
+│   └── ips_tool.py                  required-return, expected, compare, validate, render, derive, diff, collect, check, schema
 ├── assets/
 │   ├── ips-template.toml            The blank IPS
 │   ├── ips-1.2.schema.json          Its JSON Schema

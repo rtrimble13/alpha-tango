@@ -6,11 +6,12 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
+- `investment-policy` 0.6.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)) and `financial-plan` 0.3.0 ([changelog](skills/wealth-planning/financial-plan/CHANGELOG.md)): a plan and its IPS share inflation, costs, dates and returns without retyping, and a difference is refused.
 - `investment-policy` 0.5.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the candidate mixes side by side, and who prepared and reviewed the IPS. A final IPS must hold them, and the three losses.
 
 ### Changed
 
-- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 0.3, still a draft: it uses what `investment-policy` 0.5.0 added. No policy changes.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 0.3 and 0.4, still a draft: it uses what `investment-policy` 0.5.0 and 0.6.0 and `financial-plan` 0.3.0 added. No policy changes. The COO approved 0.3 on 2026-12-25.
 
 - [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.0 and [financial plan SOP](docs/sop/financial-plan-sop.md) 1.0, approved and in force. Nothing in their policy, steps or records changes from 0.5.
 

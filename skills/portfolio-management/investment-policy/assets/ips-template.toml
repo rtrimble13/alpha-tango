@@ -17,7 +17,7 @@ prepared_on = 2026-12-14                  # set
 # reviewed_by = "REPLACE"
 # reviewed_on = 2026-12-15               # a later day, when the preparer reviews
 # sop_version = "REPLACE: the procedure and its version"
-# plan = { file = "plan.toml", sha256 = "REPLACE" }
+# plan = { file = "plan.toml", sha256 = "REPLACE" }   # printed by `plan_tool.py handover`
 review_frequency = "annual"               # quarterly | semiannual | annual
 next_review = 2027-12-31                  # set
 review_triggers = ["REPLACE: an event that reopens the IPS"]

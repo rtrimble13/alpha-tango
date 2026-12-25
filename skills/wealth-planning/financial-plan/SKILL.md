@@ -4,7 +4,7 @@ description: Builds or updates a household's comprehensive financial plan from a
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The balance sheet comes from beans 1.4.0 or later. The planning return and market history come from fafnir through duk; without approved capital market assumptions the plan still runs, and no goal can be called Secure. The tax estimate uses ouch.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   domain: wealth-planning
   summary: "Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS."
 ---
@@ -26,7 +26,7 @@ Asked for the economic balance sheet, hand over to `beans-economic`. Asked for a
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | I | The interview: goals in the client's words, their order, and each planning subject | [references/02-interview.md](references/02-interview.md) | Before Phase 2 |
-| M | Method: the three market figures, the projection, the results, protection, the reserve, the hand-over, the rules V1 to V14 and capacity for loss | [references/03-method.md](references/03-method.md) | Before Phase 3 |
+| M | Method: the three market figures, the projection, the results, protection, the reserve, the hand-over, the rules V1 to V14, capacity for loss and the test of the IPS's mix | [references/03-method.md](references/03-method.md) | Before Phase 3 |
 | R | The plan: its sections, language and the quality checklist | [references/04-report.md](references/04-report.md) | Before Phase 5 |
 
 `scripts/plan_tool.py` (standard library, Python 3.11 or later) does every calculation, check and rendering. `assets/plan-template.toml` is the blank plan file. Run the script. Never redo its work in prose, a spreadsheet or a new script.
@@ -35,6 +35,7 @@ Asked for the economic balance sheet, hand over to `beans-economic`. Asked for a
 python scripts/plan_tool.py validate plan.toml
 python scripts/plan_tool.py fall --mix SPY.csv=0.60 --mix AGG.csv=0.40
 python scripts/plan_tool.py project plan.toml --csv worksheet.csv
+python scripts/plan_tool.py project plan.toml --ips ips.toml --cma cma.csv
 python scripts/plan_tool.py capacity plan.toml
 python scripts/plan_tool.py reconcile plan.toml --npv npv.json
 python scripts/plan_tool.py handover plan.toml --level 2 --out ips-goals.toml
@@ -114,6 +115,7 @@ For each gap and each issue, test the present course and at least one alternativ
 2. Give the adviser: any need that is not Secure; anything not run or missing; the three actions that matter most; then the files.
 3. The plan stays a **draft** until someone who did not prepare it reviews it, or the preparer does on a later day (V13).
 4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity` for the IPS.
+5. When the IPS has a mix, run `project` with `--ips` and `--cma` (M.12). Tell the adviser of every goal level marked `worse` before the IPS is approved.
 
 ### Task 2: Update
 

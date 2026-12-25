@@ -12,8 +12,8 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.6 Constraints and guidelines](#m6-constraints-and-guidelines)
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
-- [M.9 The rules V1 to V24](#m9-the-rules-v1-to-v24)
-- [M.10 The derivations D1 to D6](#m10-the-derivations-d1-to-d6)
+- [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
+- [M.10 The derivations D1 to D7](#m10-the-derivations-d1-to-d7)
 
 ### M.1 The IPS's parts
 
@@ -97,6 +97,8 @@ Approaches, as the curriculum names them, and when each fits:
 
 Expected returns given to `po` are **arithmetic** annual means (mean-variance needs them; `compounding = "arithmetic"` in `[implementation]`). The required return is geometric. T-12 compares them through D3; the IPS states that it is an approximation.
 
+**From fafnir's assumptions.** `expected` writes the file `po` reads: each class's 10-year `exp_return_arith` from `duk forecast cma`, less the plan's advisory fee, fund costs and tax drag, keyed by the class's proxy. The result is nominal, after tax and net of fees, the basis the required return needs. It refuses assumptions whose inflation, date or model is not the plan's, and a class fafnir has no code for.
+
 When T-12 shows the SAA **falls short** of the required return or **breaches** a limit, put the trade-off to the owner: more risk (within ability), a lower requirement (goals, savings, horizon), or accept the shortfall knowingly. Record the decision in the rationale.
 
 ### M.8 Tactical ranges, corridors, benchmark and rebalancing
@@ -106,7 +108,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 - **Rebalancing method**: calendar, corridor, or a calendar review with corridor triggers (the usual proposal: quarterly review). Rebalance back to target, to the corridor's edge, or halfway: to the edge costs least, to target removes the drift; halfway is a common middle. Use contributions and withdrawals first, and rebalance tax-aware.
 - **Policy benchmark**: the SAA's proxies at its weights, total return (V11), rebalanced as stated. Check the SAMURAI criteria: specified in advance, appropriate, measurable, unambiguous, reflective of current investment opinions, accountable, investable. A criterion not met is disclosed.
 
-### M.9 The rules V1 to V24
+### M.9 The rules V1 to V25
 
 `validate` refuses a file that breaks any of these, naming the rule and the element. The structure is checked first: every required key, every value's type, and **no unknown key** (a misspelt key would drop a limit without a word).
 
@@ -136,8 +138,9 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V22 | The SAA's worst past fall (D5) is no larger than the loss accepted or `capacity_base`; if it is larger than `capacity_hardest`, `decision` records what the owner chose. A final `ips/1.2` file must hold the three losses, and either questionnaire answers or a `questionnaire_note` that the owner declined |
 | V23 | Each candidate's weights sum to 1, use the SAA's classes and match its `po` run. Exactly one has the SAA's targets, and its worst fall is `risk.loss.worst_fall`. `choice_reason` is present when a less risky one also reaches the required return. A final `ips/1.2` file has at least three |
 | V24 | A final `ips/1.2` file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
+| V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
 
-### M.10 The derivations D1 to D6
+### M.10 The derivations D1 to D7
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -149,3 +152,4 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |
 | D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |
 | D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the three losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
+| D7 | Each class's expected return for `po`: fafnir's 10-year arithmetic return less the plan's advisory fee, fund costs and tax drag | `expected`, V25 |
