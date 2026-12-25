@@ -6,7 +6,7 @@ Develops the investment policy statement (IPS) for a portfolio kept in [portable
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md), [ADR 0007](../../../docs/adr/0007-investment-policy-skill.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **IPS schema** | `ips/1.0` ([assets/ips-1.0.schema.json](assets/ips-1.0.schema.json)) |
+| **IPS schema** | `ips/1.1` ([assets/ips-1.1.schema.json](assets/ips-1.1.schema.json)). A 1.0 file still reads |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.11 or later, and portable 0.34.0 or later |
 | **License** | MIT |
 
@@ -121,7 +121,7 @@ An approved vehicle, a diversified fund the IPS names for a class, is exempt fro
 
 | Stop | What to do |
 |---|---|
-| A rule refuses (V1 to V20) | The message names the rule and the element; decide it |
+| A rule refuses (V1 to V22) | The message names the rule and the element; decide it |
 | No rate funds your goals, or more than one does | Change the goals, the flows or the horizon |
 | A limit with no measurement | Say which measure, horizon, confidence and tool you mean |
 | An evidence file changed after it was cited | Rerun the measurement, or restore the file |
@@ -142,14 +142,15 @@ investment-policy/
 ├── SKILL.md                         Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md              Section I: the discovery interview and the ability rubric
-│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V20
+│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V22
 │   ├── 04-portable-mapping.md       Section P: where each element lands in portable, evidence, apply.sh, collect
 │   └── 05-reporting-standard.md     Section R: the document, tables, language, QA; the check report
 ├── scripts/
 │   └── ips_tool.py                  required-return, validate, render, derive, diff, collect, check, schema
 ├── assets/
 │   ├── ips-template.toml            The blank IPS
-│   ├── ips-1.0.schema.json          Its JSON Schema
+│   ├── ips-1.1.schema.json          Its JSON Schema
+│   ├── risk-questionnaire-1.0.json  The firm's risk questions, points, bands and flags
 │   └── ips.css                      The print stylesheet
 ├── README.md                        This guide (not shipped in release packages)
 └── CHANGELOG.md                     Version history (not shipped in release packages)
@@ -159,7 +160,7 @@ The tests run on a synthetic household IPS and real `po` and `risky` output for 
 
 ## Versions
 
-The skill version is in `metadata.version` in SKILL.md. The IPS file's schema is versioned separately, `ips/1.0`; a new major is a change for every skill that reads it. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+The skill version is in `metadata.version` in SKILL.md. The IPS file's schema is versioned separately, `ips/1.1`; a new major is a change for every skill that reads it. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

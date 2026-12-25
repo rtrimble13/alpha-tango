@@ -24,7 +24,7 @@ It gives each goal one of three results, and never a probability of success:
 
 | Result | Meaning |
 |---|---|
-| **Secure** | Paid for if investments earn only what inflation-protected Treasury bonds pay, in the base case and every scenario, and after a market fall just as work stops |
+| **Secure** | Paid for if investments earn only what inflation-protected Treasury bonds pay, less the firm's fee and fund costs, in the base case and every scenario, and after a market fall just as work stops |
 | **Conditional** | Paid for in the base case, but not Secure. The plan names what it depends on |
 | **Not funded** | Not paid for, even at the return the firm expects |
 
@@ -38,7 +38,7 @@ It gives each goal one of three results, and never a probability of success:
 | **[ouch](https://github.com/rtrimble13/ouch)** | This year's tax estimate |
 | **The `investment-policy` skill** | Takes the hand-over |
 
-**Until fafnir holds approved capital market assumptions,** the skill still tests every goal at the discount rate. It reports the market-fall test as not run, and calls no goal Secure.
+**Until fafnir holds approved capital market assumptions,** the skill still tests every goal at the cautious return, which is that bond yield less the costs. It reports the market-fall test as not run, and calls no goal Secure.
 
 ## Using the skill
 
@@ -50,6 +50,7 @@ You can also run the script yourself:
 cp assets/plan-template.toml plan.toml          # fill it in
 python scripts/plan_tool.py validate plan.toml
 python scripts/plan_tool.py project plan.toml
+python scripts/plan_tool.py capacity plan.toml
 python scripts/plan_tool.py render plan.toml --out plan/
 ```
 
@@ -96,10 +97,10 @@ financial-plan/
 ├── SKILL.md                    Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md         Section I: goals, their order, the eight subjects
-│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V14
+│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V14, capacity for loss
 │   └── 04-report.md            Section R: the plan, language, quality checklist
 ├── scripts/
-│   └── plan_tool.py            validate, fall, project, reconcile, handover, render
+│   └── plan_tool.py            validate, fall, project, capacity, reconcile, handover, render
 ├── assets/
 │   └── plan-template.toml      The blank plan file
 ├── README.md                   This guide (not shipped in release packages)

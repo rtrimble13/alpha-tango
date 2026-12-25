@@ -66,17 +66,36 @@ Score each factor, then take the overall ability as the level most factors suppo
 | Liquidity needs over the next 3 years, as a share of the portfolio | Over 15% | 5% to 15% | Under 5% |
 | Other resources (pension, other assets, insurance) | None | Some | Substantial |
 
+**Capacity for loss, in dollars.** Where there is a `financial-plan` file, run its `plan_tool.py capacity`. It gives the largest permanent loss that leaves the core goals paid for: `base`, if all else goes to plan, and `hardest`, if the hardest scenario also happens. Record both in `[risk.loss]` and cite them in `ability_evidence`. Never ask an owner to estimate this, and never take it from a questionnaire.
+
 The funded ratio is the owner's estimate or a figure they give; the skill does not compute it beyond D1. A high required return against a low ability is itself a finding: the goals may need to change.
 
 ### I.6 Willingness to bear risk
 
 Ask, and record the answers verbatim:
 
-1. "In a bad year, how large a loss in the portfolio could you live with without changing course?" Ask in dollars as well as percent; people answer differently.
+1. "In a bad year, how large a loss in the portfolio could you live with without changing course?" Ask in dollars as well as percent; people answer differently. Record it in `[risk.loss]` as `accepted`.
 2. "What did you do in early 2020, and in 2022?" (and in 2008, for an investor active then). Selling near a low says more than any stated tolerance.
 3. "Would you rather have a steadier path or a higher expected end value?"
 4. "How often do you look at the portfolio, and what do you do when it is down?"
 5. "Have you ever sold an investment because of its losses and regretted it?"
+
+**The questionnaire.** Ask each owner to answer the firm's 12 questions, alone and before seeing any mix. `ips_tool.py questionnaire --investments N --pdf` writes the form, with dollar amounts scaled to what they have invested. Record the answers, not a score, in `[[risk.questionnaires]]`: a number for question 1, then a letter for each. `score` works out the result, and `validate` and `render` do the same from the file.
+
+| Score, 0 to 100 | Band |
+|---|---|
+| 39 or less | Below average |
+| 40 to 60 | Average |
+| 61 or more | Above average |
+
+The questions, points, bands and the answers to raise are in `assets/risk-questionnaire-1.0.json`. A website that asks them must read that file, so that both give the same score. Each question gives up to 30 points and counts equally.
+
+- **It is one input.** It measures willingness only. It never sets a mix, and a high score never raises the tolerance by itself.
+- **Discuss what it raises.** `score` lists answers that disagree with each other or with the score. Those, and a band that is not the willingness recorded, need an outcome in `questionnaire_note` (V21). Compare the two owners as well.
+- **It is not yet tested.** Two questions come from the Federal Reserve's Survey of Consumer Finances. The other ten are the firm's own. The bands rest on the two: households with $500,000 or more in financial assets averaged 50 in 2022, with a standard deviation of 19. Never call the questionnaire validated until its reliability has been measured, on about 100 completed forms, at 0.70 or more.
+- **Treat small differences as chance.** Until it is measured, read a score as good to about 10 points either way, and a change of less than 15 points between two years as possibly chance. Both are estimates.
+- **An owner may decline.** Then use questions 1 to 5.
+- **Never edit a version in use.** A changed question, band or flag is a new file with a new version. Past answers are scored by the version the owner took.
 
 Score willingness below average, average or above average from the answers taken together, citing them. Where stated tolerance and past behaviour disagree, behaviour weighs more.
 

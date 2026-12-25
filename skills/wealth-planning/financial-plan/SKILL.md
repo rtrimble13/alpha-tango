@@ -4,7 +4,7 @@ description: Builds or updates a household's comprehensive financial plan from a
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The balance sheet comes from beans 1.4.0 or later. The planning return and market history come from fafnir through duk; without approved capital market assumptions the plan still runs, and no goal can be called Secure. The tax estimate uses ouch.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: wealth-planning
   summary: "Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS."
 ---
@@ -26,7 +26,7 @@ Asked for the economic balance sheet, hand over to `beans-economic`. Asked for a
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | I | The interview: goals in the client's words, their order, and each planning subject | [references/02-interview.md](references/02-interview.md) | Before Phase 2 |
-| M | Method: the three market figures, the projection, the results, protection, the reserve, the hand-over and the rules V1 to V14 | [references/03-method.md](references/03-method.md) | Before Phase 3 |
+| M | Method: the three market figures, the projection, the results, protection, the reserve, the hand-over, the rules V1 to V14 and capacity for loss | [references/03-method.md](references/03-method.md) | Before Phase 3 |
 | R | The plan: its sections, language and the quality checklist | [references/04-report.md](references/04-report.md) | Before Phase 5 |
 
 `scripts/plan_tool.py` (standard library, Python 3.11 or later) does every calculation, check and rendering. `assets/plan-template.toml` is the blank plan file. Run the script. Never redo its work in prose, a spreadsheet or a new script.
@@ -35,6 +35,7 @@ Asked for the economic balance sheet, hand over to `beans-economic`. Asked for a
 python scripts/plan_tool.py validate plan.toml
 python scripts/plan_tool.py fall --mix SPY.csv=0.60 --mix AGG.csv=0.40
 python scripts/plan_tool.py project plan.toml --csv worksheet.csv
+python scripts/plan_tool.py capacity plan.toml
 python scripts/plan_tool.py reconcile plan.toml --npv npv.json
 python scripts/plan_tool.py handover plan.toml --level 2 --out ips-goals.toml
 python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.toml]
@@ -46,7 +47,7 @@ python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.t
 
 1. **The client decides.** Never add, drop, price or rerank a goal. Record the client's words. A goal without an amount or a date is "Not yet priced", never estimated for them.
 2. **Start from a confirmed economic balance sheet.** Same as-of date, base case, discount rate and horizon. Without one, stop and hand over to `beans-economic`.
-3. **Three market figures, kept apart** (M.1). The discount rate is an inflation-protected Treasury yield. The planning return is fafnir's approved assumptions. The size of the fall is market history. Never use one in place of another, and never supply one from memory.
+3. **Three market figures, kept apart** (M.1). The discount rate is an inflation-protected Treasury yield; less the advisory fee and fund costs, it is the cautious return that tests for Secure. The planning return is fafnir's approved assumptions. The size of the fall is market history. Never use one in place of another, and never supply one from memory.
 4. **No probability of success**, in any words. Name what fails, and when (V12).
 5. **Count only money the household can use at the time.** A plan that is short in one month is short.
 6. **Every need must be Secure, or page 1 says it is not**, with at least two ways to close the gap (V14). A higher investment return is never one of them. If the only fault is a scenario that was not run, page 1 names it instead.
@@ -67,6 +68,7 @@ python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.t
 | The planning return | `duk forecast cma --date MONTH-END --horizon 10y --csv` | `exp_return_geo` for each class, `inflation_assumption`, the model version and the run (M.2). If fafnir has none approved, leave `[rates.planning]` out |
 | Market history | `duk ph SPY --adj --close -f month -s 1999-01-01 -e MONTH-END --csv -o SPY.csv`, for a fund of each class | For `fall` (M.5). End on a complete month |
 | This year's tax, and a choice that changes it | `ouch estimate`, `ouch scenario compare` | Today's law, 2025 and 2026. For a later year, say so |
+| The client's capacity for loss, for the IPS | `plan_tool.py capacity` | Dollars, for the goals the client counts on (M.11) |
 | The required return as the IPS computes it | `ips_tool.py required-return`, in `investment-policy` | Checks the hand-over (M.7) |
 
 ---
@@ -111,7 +113,7 @@ For each gap and each issue, test the present course and at least one alternativ
 1. Read Section R. `render`, then complete the checklist in R.4.
 2. Give the adviser: any need that is not Secure; anything not run or missing; the three actions that matter most; then the files.
 3. The plan stays a **draft** until someone who did not prepare it reviews it, or the preparer does on a later day (V13).
-4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept.
+4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity` for the IPS.
 
 ### Task 2: Update
 

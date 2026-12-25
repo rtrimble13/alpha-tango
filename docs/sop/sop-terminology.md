@@ -49,6 +49,7 @@ The tools were written for one person managing their own money, so some of their
 |---|---|
 | **Goal level** | A set of goals tested together: the needs; the needs and wants; then each further goal in the client's order. |
 | **Secure, Conditional, Not funded** | The three results a goal can have, defined in the [financial plan SOP](financial-plan-sop.md#three-results-instead-of-one-probability). |
+| **Cautious return** | The discount rate less the firm's fee and fund costs. The return a goal is tested at before it can be called Secure. |
 | **Planning return** | The return the plan expects from the client's investments, after fees, tax and inflation, from a dated source. An estimate, and never the basis for calling a goal Secure. |
 | **Planning worksheet** | The year-by-year projection of the client's money for each goal level. |
 | **Usable money** | Money the client can spend at the time without a penalty. |
@@ -63,6 +64,11 @@ The tools were written for one person managing their own money, so some of their
 | **Ability to take risk** | The client's financial capacity to bear loss: time horizon, funding, income stability, liquidity needs. |
 | **Willingness to take risk** | The client's attitude to loss, from what they say and what they have done. |
 | **Risk tolerance** | The lower of ability and willingness. |
+| **Need to take risk** | The risk the client's goals require: the return that would pay for them. Never a reason to exceed risk tolerance. |
+| **Acceptable loss** | The largest fall, in dollars, the client says they could live through without changing course. |
+| **Capacity for loss** | The largest lasting loss, in dollars, that still leaves the client's core goals paid for. Calculated from the financial plan. |
+| **Core goals** | The client's needs, and the wants in the economic balance sheet. |
+| **Worst fall** | The largest drop of a mix from a month-end high, measured on past prices that include 2007 to 2009. History, not a forecast or a floor. |
 | **Risk limit** | A measured ceiling on risk in the IPS, with its measure, horizon, confidence level and the action if it is breached. |
 | **Constraints** | Time horizon, liquidity, taxes, legal and regulatory matters, and unique circumstances. |
 

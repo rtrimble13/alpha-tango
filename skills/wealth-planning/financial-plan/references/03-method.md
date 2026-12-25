@@ -14,14 +14,17 @@ Part of the `financial-plan` skill ([SKILL.md](../SKILL.md)). What `plan_tool.py
 - [M.8 The reserve](#m8-the-reserve)
 - [M.9 The rules](#m9-the-rules)
 - [M.10 Limits of the method](#m10-limits-of-the-method)
+- [M.11 Capacity for loss](#m11-capacity-for-loss)
 
 ### M.1 Three market figures
 
 | Figure | Source | Used for |
 |---|---|---|
-| Discount rate | A TIPS yield, as set in the economic balance sheet | Every projection except the poor start; the test for Secure |
+| Discount rate | A TIPS yield, as set in the economic balance sheet | Agreement with the balance sheet; the starting point for the cautious return |
 | Planning return | fafnir's capital market assumptions, in the version the owner approved | Telling Conditional from Not funded; the poor start |
 | The worst fall | fafnir's price history | The size of the fall in the poor start |
+
+**The cautious return** is the discount rate less `advisory_fee` and `fund_costs`. A client can lock in a TIPS yield, but still pays the firm and the funds. Every projection except the poor start uses it, and so does the test for Secure. State both costs in every plan, even as 0. Tax on investment income in taxable accounts is not taken off.
 
 The scenarios in the balance sheet change the household's own future. They never ask what markets do.
 
@@ -53,8 +56,8 @@ A level is **paid for** when no month is short and the ending balance is not neg
 
 | Result | Test |
 |---|---|
-| **Secure** | Paid for at the discount rate in the base case and in every scenario that applies, and paid for after a poor start. Every scenario must have been run |
-| **Conditional** | Paid for in the base case, at the discount rate or the planning return, but not Secure |
+| **Secure** | Paid for at the cautious return in the base case and in every scenario that applies, and paid for after a poor start. Every scenario must have been run |
+| **Conditional** | Paid for in the base case, at the cautious return or the planning return, but not Secure |
 | **Not funded** | Not paid for in the base case at either |
 
 A goal takes the result of the level that first includes it.
@@ -80,7 +83,7 @@ A scenario that cannot apply, such as lower income when nobody works, goes in `[
 
 ### M.6 Protection
 
-For each earner and each event, the script removes that person's pay and finds the cash which, held today, leaves no month short at the discount rate. It does this for the needs, and for the needs and the wants in the balance sheet.
+For each earner and each event, the script removes that person's pay and finds the cash which, held today, leaves no month short at the cautious return. It does this for the needs, and for the needs and the wants in the balance sheet.
 
 - **Death:** living costs fall to `spending_share`, and `survivor_benefits` replaces the household's Social Security.
 - **Disability:** pay ends; costs and Social Security stay as they are.
@@ -105,7 +108,7 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | V2 | A named date that is not in `[dates]`; pay without a `stop` date |
 | V3 | A goal with two forms, a date outside the plan, no order where one is needed, or a repeated name |
 | V4 | Restricted money without an opening date; saving into an account that is not restricted |
-| V5 | A discount rate that looks nominal; class weights that do not sum to 1; an old set of assumptions; a planning return with a deduction left out |
+| V5 | A discount rate that looks nominal; class weights that do not sum to 1; an old set of assumptions; a planning return without `tax_drag` |
 | V6 | A standard scenario with neither a size nor a reason; a fall below 30% |
 | V7 | An earner without a `[[loss]]` row |
 | V8 | A subject missing from a final plan |
@@ -122,3 +125,18 @@ The standard is a number of months of living costs and debt payments: 3 with two
 - Tax on retirement withdrawals is the single amount in the balance sheet, not a yearly calculation.
 - Early-withdrawal exceptions are ignored, which is cautious.
 - With several restricted accounts, saving is modelled into the last to open.
+
+### M.11 Capacity for loss
+
+`capacity` finds how much the household could lose today, for good, and still pay for its core goals. The answer is in dollars, for the IPS to set beside the loss the client says they could live with and the worst past fall of the mix.
+
+- **Core goals:** the second level, needs and the wants in the balance sheet. `--level` chooses another. A goal added later, such as stopping sooner, can be given up after a loss, so it is not protected.
+- **Growth:** the cautious return (M.1). The loss is not recovered. This is stricter than history, where falls have recovered in time.
+- **Cases:** the base case and every scenario except the poor start, which is a fall itself. Usable and restricted money lose the same share. Each answer is rounded down to the thousand.
+
+| Figure | Meaning |
+|---|---|
+| `base` | The largest loss if everything else goes to plan. A mix that has fallen further than this could cost the client a core goal by itself |
+| `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
+
+`paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.

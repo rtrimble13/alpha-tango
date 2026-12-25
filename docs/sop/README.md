@@ -89,7 +89,7 @@ Two consequences:
 |---|---|---|---|---|---|
 | 1 | [`economic-balance-sheet-sop.md`](economic-balance-sheet-sop.md) | Building the client's EBS, testing its assumptions, updating it | beans, `beans-economic` | Partial | Approved |
 | 2 | [`financial-plan-sop.md`](financial-plan-sop.md) | Goals, cash flow, funding, protection, tax and estate topics; the written plan; its periodic update | `financial-plan`, `ouch` (tax estimates), the EBS | Partial | Draft |
-| 3 | `investment-policy-statement-sop.md` | Developing, approving, reviewing and amending the IPS | `investment-policy` | Good | Planned |
+| 3 | [`investment-policy-statement-sop.md`](investment-policy-statement-sop.md) | Developing, approving, reviewing and amending the IPS; checking the portfolio against it | `investment-policy`, `financial-plan`, `po`, `bmk` | Partial | Draft |
 | 4 | `asset-allocation-sop.md` | Producing the SAA for an IPS, deciding tactical tilts, monitoring drift, periodic reassessment | `portfolio-optimization`, `investment-policy`, `po`, `risky` | Good | Planned |
 | Later | `portfolio-implementation-sop.md` | Rebalancing, tax-aware trade proposals, approval, execution, trade errors | `portfolio-optimization`, `po` | Partial | Planned |
 | Later | `security-research-sop.md` | Screening, valuing and approving securities and funds | `equity-screening`, `equity-valuation` | Partial | Planned |

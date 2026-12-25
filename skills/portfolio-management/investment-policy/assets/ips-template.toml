@@ -1,9 +1,9 @@
-# An investment policy statement, schema ips/1.0 (references/03-ips-method.md, Section M).
+# An investment policy statement, schema ips/1.1 (references/03-ips-method.md, Section M).
 # Replace every REPLACE and every 0 marked "# set". Numbers are strings so that 0.05 stays exactly
 # 0.05; dates are unquoted TOML dates. Delete optional tables you do not use. Then run:
 #   python scripts/ips_tool.py required-return ips.toml   (copy its rounded figure to `required`)
 #   python scripts/ips_tool.py validate ips.toml --json-out ips.json
-schema = "ips/1.0"
+schema = "ips/1.1"
 
 [document]
 title = "Investment Policy Statement"
@@ -51,6 +51,26 @@ willingness = "average"
 willingness_evidence = ["REPLACE: stated loss tolerance and past behaviour"]
 overall = "average"                       # the lower of the two (V7)
 narrative = "REPLACE: the risk objective in words"
+# questionnaire_note = "What was discussed about the scores, and why willingness is right (V21)"
+
+[[risk.questionnaires]]                   # one for each owner (I.6); delete if they decline
+person = "REPLACE"
+version = "1.0"                           # of the firm's questionnaire
+taken_on = 2026-01-01                     # set
+investments = "0"                         # set: the amount the questions were shown with
+answers = "REPLACE: 7 C C A C C C C B B C B"  # in order; the tool scores them
+
+[risk.loss]                               # dollars; V22 compares them
+accepted = "0"                            # set: the loss the owner says they could live with (I.6)
+accepted_on = 2026-01-01                  # set
+capacity_base = "0"                       # set: `base` of `plan_tool.py capacity` (I.5)
+capacity_hardest = "0"                    # set: its `hardest`
+hardest_case = "REPLACE: the hardest scenario's name"
+capacity_source = "REPLACE: plan_tool.py capacity, plan of DATE"
+worst_fall = "0"                          # set: a fraction, from `plan_tool.py fall` at the SAA's weights
+fall_period = "REPLACE: from month to month"
+fall_source = "REPLACE: the funds and the price source"
+# decision = "What the owner chose, when the fall is more than capacity_hardest"
 
 [[risk.limits]]
 measure = "volatility"                    # see M.5 for every measure and its convention

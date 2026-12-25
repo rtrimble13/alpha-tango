@@ -26,9 +26,9 @@ discount_source = "REPLACE"
 discount_on = 2026-11-30               # set
 inflation = "0"                        # set: for fixed debt payments
 inflation_source = "REPLACE"
-# advisory_fee = "0"                   # these three are required with a planning return
-# fund_costs = "0"
-# tax_drag = "0"
+advisory_fee = "0"                     # set: the firm's fee, a share of investments each year
+fund_costs = "0"                       # set: the funds' own yearly costs
+# tax_drag = "0"                       # required with a planning return
 # [rates.planning]                     # from `duk forecast cma --horizon 10y`; leave out if none is approved
 # model = "REPLACE: us_cma_v1@1"
 # run_id = "REPLACE"
