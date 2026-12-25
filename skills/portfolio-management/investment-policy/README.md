@@ -102,15 +102,16 @@ An excerpt of T-12, from the synthetic household in the tests:
 
 ## One list of asset classes for every IPS
 
-A firm with more than one client can keep its asset classes in one dated file, `building-blocks.toml`: the fund that measures each class, how stocks and bonds start out divided, the classes held only for a purpose, and which class's expected return stands in when fafnir gives one none. From it:
+A firm with more than one client can keep its asset classes in one dated file, `building-blocks.toml`: the fund that measures each class, the firm's own reference mix and limits, how the optimizer is set, the classes held only for a purpose, and which class's expected return stands in when fafnir gives one none. From it:
 
 | Command | What it does |
 |---|---|
 | `blocks` | Checks the file and prints it |
 | `assumptions` | Fills fafnir's assumptions with the borrowed returns, each marked in the IPS |
-| `mixes` | Writes candidate mixes, for example 40%, 45% and 50% in stocks, and a script that measures each one's volatility and worst past fall |
+| `optimize` | Writes fafnir's return forecasts, the limits and a script that has `po` divide each mix: Black-Litterman returns that start from the reference mix, and a robust objective |
+| `mixes` | Reads the answers and writes candidate mixes, for example 40%, 45% and 50% in stocks, and a script that measures each one's volatility and worst past fall |
 
-Start from [assets/building-blocks-template.toml](assets/building-blocks-template.toml). The rules are in [Section M.11](references/03-ips-method.md#m11-the-firms-building-blocks).
+Start from [assets/building-blocks-template.toml](assets/building-blocks-template.toml). The rules are in [Section M.11](references/03-ips-method.md#m11-the-firms-building-blocks), and the method in [Section M.12](references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer).
 
 ## Checking the book against the IPS
 

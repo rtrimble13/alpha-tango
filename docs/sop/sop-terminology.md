@@ -84,9 +84,12 @@ The tools were written for one person managing their own money, so some of their
 | **Target in force** | The target weights that apply today: the SAA, or the SAA with an approved tilt. |
 | **Drift** | The difference between a class's actual weight and its target in force. |
 | **Policy benchmark** | The SAA held as investable indexes or funds, against which the portfolio is measured. It stays at SAA weights, so the effect of a tilt can be seen. |
-| **Building blocks** | The firm's approved list of asset classes, with the measuring fund and expected return for each, and the starting splits. Reviewed every year. |
+| **Building blocks** | The firm's approved list of asset classes, with the measuring fund and expected return for each, the reference mix, the limits and the optimizer's settings. Reviewed every year. |
 | **Measuring fund** | The fund whose past prices stand for an asset class when a mix is measured. Not always the fund a client owns. |
-| **Starting split** | How stocks and bonds are divided before any departure. Stocks: by each region's share of the world market. Bonds: half intermediate Treasuries, half core bonds. |
+| **Reference mix** | The firm's own judgement of a sensible portfolio for an average investor, approved every year. The optimizer starts from it. It is not a client's target and not copied from an index. |
+| **Optimizer** | A program that searches for the mix with the most expected return for the risk taken, inside the firm's limits. |
+| **Robust** | Said of a method whose answer still holds up when a forecast is somewhat wrong. |
+| **Black-Litterman method** | A way to blend the returns that would make the reference mix the right one with the firm's forecasts, each given a stated weight. |
 | **Capital market assumptions (CMAs)** | Dated, sourced estimates of expected return, volatility and correlation for each asset class. |
 
 ## Measurement

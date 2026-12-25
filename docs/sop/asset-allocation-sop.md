@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -16,7 +16,7 @@
 
 Asset allocation is how your money is divided among stocks, bonds and cash. It decides most of how much your portfolio can grow and how far it can fall.
 
-The firm keeps one short list of the kinds of investment it uses, reviewed every year. For you, it builds several mixes from that list and shows you how each would have done in the worst fall of the past. You choose one when you approve your [investment policy statement](investment-policy-statement-sop.md) (IPS). It then becomes your long-term target.
+The firm keeps one short list of the kinds of investment it uses, reviewed every year. For you, it builds several mixes from that list, using its own forecasts of return and risk, and shows you how each would have done in the worst fall of the past. You choose one when you approve your [investment policy statement](investment-policy-statement-sop.md) (IPS). It then becomes your long-term target.
 
 **What you provide:** the loss you could live with, the goals the money is for, and anything you do not want to own. You give these once, for your financial plan and IPS.
 
@@ -26,7 +26,7 @@ The firm keeps one short list of the kinds of investment it uses, reviewed every
 - a target that stays the same when the news changes;
 - a check of your portfolio against that target every month.
 
-Markets move a portfolio away from its target. When it has moved too far, the firm brings it back, or records why it is waiting. The firm does not move your money in and out of markets on a forecast. If that ever changes, it will be under a written, tested method, and inside the limits you approved.
+Markets move a portfolio away from its target. When it has moved too far, the firm brings it back, or records why it is waiting. The firm uses forecasts to build your long-term mix, and does not move your money in and out of markets when they change. If that ever changes, it will be under a written, tested method, and inside the limits you approved.
 
 ## 2. Concept
 
@@ -36,36 +36,50 @@ One number does more than any other to set how a portfolio behaves: the share in
 
 How the stocks are divided comes second. It matters, but less.
 
-### Dividing the stocks
+### Dividing the stocks and the bonds
 
-The firm starts from the world's stock market as it is. If US companies make up about 64% of its value, about 64% of your stocks start in US companies. This takes no view on which country will do best. A different split needs a written reason.
+The firm divides them with a computer program called an **optimizer**. It searches for the mix that gives the most expected return for the risk taken. It works from two kinds of forecast, both the firm's own: what each kind of investment may earn, and how much its price may swing. For now the second is worked out from past prices, until the optimizer can read the firm's forecast ([section 8](#8-skills-and-tools)).
 
-### Dividing the bonds
+Nobody knows closely what an investment will earn, and a simple optimizer behaves as if they did. In a test, one that split half of a portfolio among three stock markets put 42% of the portfolio in US stocks. When the forecast for US stocks alone was lowered by half a point a year, it put 19%. That is not a sound basis for a long-term target.
 
-About half of the bonds are US Treasuries, which are loans to the US government. The rest are in a broad fund that also holds mortgage and company bonds. The two overlap, because the broad fund holds Treasuries too. That is deliberate.
+The firm therefore uses a **robust** method, one whose answer holds up when a forecast is wrong. It has three parts:
 
-Bonds are there to hold up when stocks fall, and government bonds have done that best. In the crisis of 2007 to 2009, Treasuries due in three to seven years gained 15% while the broad fund gained 7%. Since then the split has cost about 0.15% a year in growth. It does not protect against inflation: in 2022 stocks, Treasuries and the broad fund all fell.
+1. **A starting point.** The firm keeps a **reference mix**, its own judgement of a sensible portfolio for an average investor. The program works out what returns would make that mix the right one. These are cautious starting estimates.
+2. **A blend.** It then moves those estimates part of the way toward the firm's forecasts. The firm gives the two equal weight. This is the **Black-Litterman method**, widely used by professional investors since the 1990s.
+3. **An allowance for error.** Of the possible mixes, it picks the one that does best if the forecasts turn out somewhat wrong, and not the one that does best only if they are right.
+
+The reference mix is the firm's own, approved each year. The firm does not copy it from a stock index, or keep an index company's weights.
+
+### The limits
+
+The optimizer works inside limits that the firm sets by judgement:
+
+- **US companies are at least half of the stocks**, because clients spend in dollars.
+- **Emerging markets are at most 15% of the stocks**, because their prices swing the most.
+- **US Treasuries are between half and three quarters of the bonds.** Bonds are there to hold up when stocks fall, and government bonds have done that best. In the crisis of 2007 to 2009, Treasuries due in three to seven years gained 15%, while a broad bond fund gained 7%. The other bonds are in that broad fund, which also holds mortgage and company bonds. Neither protects against inflation: in 2022 stocks and both kinds of bonds fell.
+
+The limits matter most for bonds. Without them, the optimizer in the example below would have divided the stocks almost the same way, but put nearly all the bonds of the mix with half in stocks in the broad fund, for its higher forecast return. The firm's notes name every weight that a limit decided.
 
 ### An example
 
-This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. They could live with a fall of 270 thousand. The split assumes a world market of 64% US, 26% other developed countries and 10% emerging markets, rounded so that every holding is a multiple of 5%.
+This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. They could live with a fall of 270 thousand. The forecasts are invented too. Every holding is rounded to a multiple of 5%.
 
 | Stocks in total | US | Other developed | Emerging | Treasuries | Other bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 270? |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 40% | 25% | 10% | 5% | 30% | 25% | 5% | 21% | 201 | Yes |
-| 45% | 30% | 10% | 5% | 25% | 25% | 5% | 24% | 233 | Yes |
-| 50% | 30% | 15% | 5% | 25% | 20% | 5% | 28% | 265 | Yes, narrowly |
-| 60% | 40% | 15% | 5% | 20% | 15% | 5% | 33% | 319 | **No** |
+| 40% | 20% | 15% | 5% | 30% | 25% | 5% | 21% | 206 | Yes |
+| 45% | 25% | 15% | 5% | 25% | 25% | 5% | 25% | 238 | Yes |
+| 50% | 25% | 20% | 5% | 25% | 20% | 5% | 28% | 269 | Only just |
+| 60% | 30% | 25% | 5% | 20% | 15% | 5% | 34% | 328 | **No** |
 
-The falls are measured from the month-end prices of six funds. They are history, before fees and tax, and a future fall could be larger. The mix with half in stocks passes by only 5 thousand, so the firm would say that it leaves no room. With every bond in the broad fund, it would have fallen by 279 and failed.
+The falls are measured from the month-end prices of six funds. They are history, before fees and tax, and a future fall could be larger. The mix with half in stocks passes by less than 1 thousand, so the firm would say that it leaves no room.
+
+The firm then lowered each of the five forecasts by half a point a year, one at a time. No stock holding in any of the four mixes changed after rounding. In one case, 5% of the portfolio moved from other bonds to Treasuries.
 
 The IPS example used one US stock fund and one bond fund, to keep it simple, and its half-in-stocks mix fell by 259. Foreign markets fell further in those years, though in other periods they have done better. This is why the firm measures the mix you will hold, and not a simpler one.
 
-### Why a computer does not choose the mix
+### What people still decide
 
-Software can search for the "best" mix. The trouble is its starting point: an estimate of what each investment will earn, which nobody knows closely. In a test on this household, the software put 28% in stocks of other developed countries. When the estimate for that one group was lowered by half a point a year, from 8.3% to 7.8%, it put 4%.
-
-An answer that moves that far on so small a change is not a sound basis for a long-term target. The firm uses such software to question a mix, and people decide.
+The program does not know you. People choose how much of your money to put in stocks, set the reference mix and the limits, read every answer before it is used, and allow for your taxes and restrictions. You choose the mix.
 
 ### Strategic and tactical
 
@@ -78,7 +92,7 @@ A tilt has to be right twice, going out and coming back, and each move can cost 
 
 If stocks rise faster than bonds, a portfolio that began at 45% in stocks slowly becomes one with 55%. It now has more risk than you agreed to, although nobody decided it. This is **drift**.
 
-Your IPS sets a corridor around each target. The firm also watches stocks in total. In the 45% mix above, each of the three stock holdings could stay inside its own corridor while stocks in total rose to almost 54%.
+Your IPS sets a corridor around each target. The firm also watches stocks in total. In the 45% mix above, each of the three stock holdings could stay inside its own corridor while stocks in total rose to 55%.
 
 ### Where it fits
 
@@ -87,7 +101,7 @@ Asset allocation is the fourth link in the [chain of advice](README.md#how-the-p
 ### What it does not do
 
 - It does not choose funds or securities. The funds used for measuring stand in for a kind of investment, and are not always the ones you will own.
-- It does not predict markets or promise a return.
+- It does not promise a return. Its forecasts are long-term estimates, and they will often be wrong.
 - It does not place trades.
 
 ## 3. Policy
@@ -97,20 +111,20 @@ Asset allocation is the fourth link in the [chain of advice](README.md#how-the-p
 | # | Policy | Basis |
 |---|---|---|
 | P1 | The portfolio manager must build mixes only from the asset classes on the firm's list, except under X7. A class may be on the list only if it is different in kind from the others and does not overlap them, has a written reason to improve a portfolio, can be bought in a fund that can be sold within a day, and has a fund whose monthly prices include 2007 to 2009 to measure it by. Two overlaps are allowed: intermediate Treasuries beside core bonds, and municipal bonds in place of core bonds. | CFA Program, Level III (choosing asset classes); firm policy |
-| P2 | The list, the measuring funds, the starting splits and the expected returns must be reviewed at least every 12 months, and approved in writing by the COO before they are used for a client. | CFA Institute Standard V(A) (reasonable basis); firm policy |
-| P3 | Stocks must start divided among US, other developed and emerging markets in proportion to their share of a published world stock index, dated within three months of the review. Bonds must start as half intermediate Treasuries and half core bonds, in steps of 5 points, with any odd 5 points in Treasuries. A different starting split needs a written reason, approved with the list. | Firm policy |
-| P4 | A class's expected return must come from the firm's approved capital market assumptions. A class they do not cover must use the estimate named for it on the list, from the closest class they do cover, and be marked wherever it is shown. A past average return must not be used as an expected return. | Standard V(A); [IPS SOP](investment-policy-statement-sop.md#3-policy), P8; firm policy |
+| P2 | The list, the measuring funds, the reference mix, the limits, the optimizer's settings and the source of each expected return must be reviewed at least every 12 months, and approved in writing by the COO before they are used for a client. | CFA Institute Standard V(A) (reasonable basis); firm policy |
+| P3 | Stocks and bonds must be divided by an optimizer that uses the firm's approved return and volatility forecasts, the Black-Litterman method starting from the firm's reference mix, and a robust objective. Every client's mixes for the same date must use the same forecasts, reference mix, limits and settings. Until the optimizer can read a volatility forecast, it must use the volatility of the funds' past prices, compared with the forecast in step B2. The reference mix must be the firm's own judgement: a third party's index weights must not be stored or used. | Standard V(A); [CFA Institute Standard III(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b) (fair dealing); firm policy |
+| P4 | A class's expected return must come from the firm's approved capital market assumptions. A past average return must not be used as an expected return. The optimizer must be given no forecast for a class they do not cover. Where such a class needs a return, to work out what a mix may earn, it uses the estimate named for it on the list, from the closest class they do cover, and is marked wherever it is shown. | Standard V(A); [IPS SOP](investment-policy-statement-sop.md#3-policy), P8; firm policy |
 
 **A client's mix**
 
 | # | Policy | Basis |
 |---|---|---|
-| P5 | The share in stocks must be chosen before the split. Every weight must be a multiple of 5 points, and no class may be held at less than 5%. Commodities may be held only at 5%, taken from US stocks. | Firm policy |
+| P5 | The share in stocks must be chosen before the split. US stocks must be at least half of the stocks, emerging markets at most 15% of them, and intermediate Treasuries from half to three quarters of the bonds. Every weight must be a multiple of 5 points, and no class may be held at less than 5%. Commodities may be held only at 5%, taken from US stocks. The limits apply before a class is held for a purpose. | Firm policy |
 | P6 | Every mix shown to a client must be measured on the same date, with the same funds and with the plan's costs. The measures must include the worst fall in price history that includes 2007 to 2009. | Firm policy |
-| P7 | A client's mix may differ from the starting split only for a written reason: a restriction, a tax reason, a large holding they keep, a purpose the list states for a class, or the firm's estimates. If the reason is an estimate, the change must still raise the expected return at no more risk after the estimate for each class it adds to is cut by half a point a year. | Firm policy |
-| P8 | An optimizer that needs expected returns must not be used until the firm's estimates are approved. Its answer must be compared with a second method, and must never be adopted without meeting P5 to P7. | Standard V(A); firm policy |
+| P7 | A client's mix may differ from the optimizer's rounded answer only for a written reason: a restriction, a tax reason, a large holding they keep, or a purpose the list states for a class. The portfolio manager's own view of markets is not a reason. | Firm policy |
+| P8 | Every mix must be tested by cutting each forecast by half a point a year, one at a time. If any weight then moves by more than 5 points, the mix must not be shown to a client until the portfolio manager has recorded why it is still sound. The notes must name every weight that a limit decided. | Standard V(A); firm policy |
 | P9 | An SAA takes effect only as part of an IPS the client has approved. | IPS SOP, P1 and P15 |
-| P10 | Every SAA must be tested again within 30 days of new estimates being approved. It may be changed only by a new version of the IPS, and only because the client's circumstances changed, the mix no longer reaches the required return or breaks a limit, or a class left the firm's list. A market forecast, a recent return or the news is not a reason. | SEC Release IA-5248, section II.B (advice that fits the client's objectives, and monitoring); firm policy |
+| P10 | Every SAA must be tested again within 30 days of new estimates being approved. It may be changed only by a new version of the IPS, and only because the client's circumstances changed, the mix no longer reaches the required return or breaks a limit, or a class left the firm's list. A new forecast or a new answer from the optimizer, a recent return or the news is not a reason on its own. | SEC Release IA-5248, section II.B (advice that fits the client's objectives, and monitoring); firm policy |
 
 **Tilts**
 
@@ -119,7 +133,7 @@ Asset allocation is the fourth link in the [chain of advice](README.md#how-the-p
 | P11 | The firm must not make a tilt until the COO has approved a written method for deciding them. The method must have been tested after costs and tax, on a period that was not used to design it. No method is approved today. | Standard V(A); firm policy |
 | P12 | A tilted target plus or minus its corridor must stay inside the client's tactical range. All tilts together must not move more than 5 points of the portfolio. The tilted mix must stay inside every risk limit and loss in the IPS. | IPS SOP, P9 and P10; firm policy |
 | P13 | Every tilt must state its reason, sources, size, cost and tax, what would end it early, and an end date no more than 12 months away. It must be reviewed before use by someone who did not propose it, or by the proposer on a later day ([independent review](sop-guidelines.md#independent-review)). | Firm policy |
-| P14 | A tilt must be made for every client whose IPS, advisory agreement and tax position allow it, in the same trading round. The reason for leaving a client out must be recorded. | CFA Institute Standard III(B) (fair dealing); firm policy |
+| P14 | A tilt must be made for every client whose IPS, advisory agreement and tax position allow it, in the same trading round. The reason for leaving a client out must be recorded. | Standard III(B); firm policy |
 | P15 | A tilt must not start while any class, or stocks in total, is outside its corridor, or while the client's IPS review is late. The policy benchmark must not change because of a tilt. | Firm policy |
 | P16 | The result of all tilts, losing ones included, must be measured against the SAA after costs at least every 12 months. If tilts have lost money over three years, the method must be suspended unless the COO renews it in writing. | Firm policy |
 
@@ -135,7 +149,7 @@ Asset allocation is the fourth link in the [chain of advice](README.md#how-the-p
 
 ```mermaid
 flowchart LR
-    A["A. Set the building blocks<br/>classes, funds, split,<br/>estimates (yearly)"] --> B["B. Build a client's mixes<br/>stocks first,<br/>then the split"]
+    A["A. Set the building blocks<br/>classes, funds, reference mix,<br/>limits, forecasts (yearly)"] --> B["B. Build a client's mixes<br/>stocks first, then the<br/>optimizer divides them"]
     B -->|"at least three mixes"| I["IPS<br/>the client chooses<br/>and approves"]
     I -->|"SAA in force"| D["D. Watch drift<br/>every month"]
     C["C. Decide a tilt<br/>not used today"] -.-> D
@@ -170,8 +184,7 @@ flowchart LR
 | Input | Form and home | Comes from |
 |---|---|---|
 | Month-end and daily prices of the measuring funds | fafnir | The nightly load |
-| Capital market assumptions (CMAs), with their model version and date | A dated file | fafnir |
-| World stock index weights | A dated page or factsheet, saved as a file | The index provider |
+| Capital market assumptions (CMAs): return and volatility forecasts, with their model version and date | A dated file | fafnir |
 | Required return, acceptable loss, capacity for loss, limits and restrictions | `ips.toml`, in draft | [IPS SOP](investment-policy-statement-sop.md), steps B1 to B3 |
 | The plan's costs and inflation | `plan.toml` | [Financial plan SOP](financial-plan-sop.md) |
 | Holdings, and the target in force | The client's `.port` file | Book of record |
@@ -181,7 +194,7 @@ flowchart LR
 | Output | Form and home | Goes to |
 |---|---|---|
 | The building blocks | `building-blocks.toml`, a dated note and the source files, in the firm's private files, `allocation/<date>/` | Every client's mix |
-| The candidate mixes, with their measurements | `ips/<version>/` in the client folder | IPS SOP, step B4 |
+| The candidate mixes, with the optimizer's answers and their measurements | `ips/<version>/` in the client folder | IPS SOP, step B4 |
 | Tilt decision, if any | `allocation/tilts/<date>/` in the firm's private files, with a copy in each client folder | Book of record; implementation |
 | Monthly drift sheet, and each decision | `allocation/drift/<month>/` in the firm's private files | Implementation; the quarterly check |
 
@@ -205,8 +218,8 @@ Copy the `investment-policy` skill's [blank file](../../skills/portfolio-managem
 |---|---|---|
 | US stocks | The whole US market, large and small companies | Every mix with stocks |
 | Other developed stocks | Companies in developed countries outside the US | Every mix with stocks |
-| Emerging-market stocks | Companies in developing countries | Every mix with stocks, unless it rounds to nothing (A3) |
-| Intermediate Treasuries | US government bonds due in three to seven years | Every mix, for about half of the bonds |
+| Emerging-market stocks | Companies in developing countries | Every mix with stocks, unless it rounds to nothing |
+| Intermediate Treasuries | US government bonds due in three to seven years | Every mix, for at least half of the bonds |
 | US core bonds | US government, mortgage and high-quality company bonds | Every mix, for the rest of the bonds |
 | Cash | Treasury bills and money market funds | Every mix |
 | Inflation-protected bonds | US Treasury bonds whose payments rise with inflation (TIPS) | For a purpose: a reserve against inflation, in short-term bonds, or core spending on known dates, in bonds that match them |
@@ -242,44 +255,62 @@ Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM,
 - **If not:** Choose another fund for the class, or X1.
 - **Meets:** P1, P6
 
-#### A3. Set the starting splits
+#### A3. Set the reference mix, the limits and the optimizer
 
-**Stocks.** Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page, and enter the shares, the source and its date in the file.
+Enter each in the file. Start from last year's, or from these:
 
-**Bonds.** Put half in intermediate Treasuries and half in core bonds.
+| Class | Reference mix | Limit |
+|---|---:|---|
+| US stocks | 40% | At least half of the stocks |
+| Other developed stocks | 15% | None |
+| Emerging-market stocks | 5% | At most 15% of the stocks |
+| Intermediate Treasuries | 20% | From half to three quarters of the bonds |
+| US core bonds | 15% | None |
+| Cash | 5% | None |
 
-**Rounding.** The skill builds each mix from these splits. For each total share in stocks it multiplies, then rounds to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks. If the halves of the bonds are not multiples of 5%, Treasuries take the larger part.
+The stock weights are those the owner confirmed on 2026-12-15 for norn's own check of its forecasts. The rest is the same portfolio in this shorter list of classes.
 
-- **Who:** Operator
+| Setting | Value | What it does |
+|---|---:|---|
+| Risk aversion | 2.5 | The extra return an average investor asks for taking more risk. The value of He and Litterman (1999), and norn's. |
+| Confidence in the forecasts | 50% | How far each estimate moves from the reference mix's toward the forecast. At 0% the forecasts would not matter. At 100% the reference mix would not. |
+| Robust confidence | 50% | How much of the forecasts' own error to guard against. A higher value gives a more cautious and more even split. |
+
+A change to the reference mix or a setting changes the mix of every future client. Give the reason in the note, and show the example mixes before and after.
+
+- **Who:** Portfolio manager
 - **With:** `ips_tool.py blocks`
-- **Check:** The command accepts the file. It refuses shares that do not add up to 100%, or a source more than three months older than the file. The shares match the saved page.
-- **If not:** Use the next month-end's figures.
+- **Check:** The command accepts the file. It refuses a reference mix that does not add up to 100% or that breaks its own limits. The note gives a reason for each weight, limit and setting, and none is copied from an index.
+- **If not:** Keep last year's value.
 - **Meets:** P3, P5
 
-#### A4. Set the expected returns
+#### A4. Set the forecasts
 
-Save the approved CMAs, with their model version and date. For a class they do not cover, the file names the class whose estimate it uses, and why. The skill then writes a second copy of the CMAs with those estimates filled in and marked. Keep both. Start from:
+Save the approved CMAs, with their model version and date. They hold a return and a volatility forecast for each class.
 
-| Class | Estimate used today | Why |
+The optimizer sets one class's forecast against another's, so all the stock classes must be made the same way. The first US figure allows for how expensive the market is, and the foreign ones do not. Until that is settled ([alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57)), do not give them to the optimizer together, and use X2.
+
+The expected return of a whole mix needs a figure for every class. For a class the CMAs do not cover, the file names the class whose estimate it uses, and why. The skill writes a second copy of the CMAs with those estimates filled in and marked. Keep both. The optimizer ignores the marked ones. Start from:
+
+| Class | If the CMAs have none, use | Why |
 |---|---|---|
-| US stocks, intermediate Treasuries, cash | Its own | Covered |
-| Other developed and emerging stocks | US stocks | They are held to spread risk, and the firm claims no extra return for them |
+| Other developed and emerging stocks | US stocks | The firm claims no extra return for them |
 | US core bonds | Intermediate US Treasuries | The closest in length. It claims nothing for the extra yield on company and mortgage bonds. |
 | Inflation-protected bonds | Intermediate US Treasuries | The two should earn about the same if inflation is as expected |
-| Municipal bonds | Intermediate US Treasuries | It claims no advantage. The choice rests on the after-tax test in step B2. |
+| Municipal bonds | Intermediate US Treasuries | It claims no advantage. The choice rests on the after-tax test in step B3. |
 | Broad commodities | Cash | No class is close. The fund earns interest on the cash it holds, and the firm claims nothing more. |
 
-The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own, and the skill stops borrowing for it. First check that it is on the same basis as the figures beside it: whether it allows for how expensive the market is, and whether tax has been taken off.
+The model now covers all nine classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)), and its first version waits for approval. From then on a class uses its own figure, and the skill stops borrowing for it.
 
 - **Who:** Portfolio manager
 - **With:** `duk forecast cma`, then `ips_tool.py assumptions`
-- **Check:** Every class has an estimate, its source, and a mark if it is borrowed. No figure is a past average.
-- **If not:** If no CMAs are approved, record "no expected returns". Mixes are then built without them (X2).
-- **Meets:** P4
+- **Check:** Every class has a return, its source, and a mark if it is borrowed. No figure is a past average. The stock classes are on the same basis.
+- **If not:** If no CMAs are approved, record "no forecasts". Mixes are then built without them (X2).
+- **Meets:** P3, P4
 
 #### A5. Review and approve the building blocks [Critical]
 
-The reviewer compares the shares with the saved page, checks each fund's first date and last price, and asks what the list leaves out. The COO then approves it, and the file's status becomes `final`.
+The reviewer checks the reason for each reference weight, limit and setting, runs the example mixes again, checks each fund's first date and last price, and asks what the list leaves out. The COO then approves it, and the file's status becomes `final`.
 
 - **Who:** Reviewer, then COO
 - **With:** `ips_tool.py blocks`, which refuses a final file without the names and dates
@@ -300,41 +331,43 @@ Take the acceptable loss and the capacity for loss from the draft IPS. Choose at
 - **If not:** If no share within the limits reaches the required return, IPS SOP X3.
 - **Meets:** P5
 
-#### B2. Split each one
+#### B2. Let the optimizer divide each one [Critical]
 
-Apply the splits from A3. Then apply the client's restrictions, and any class held for a purpose:
+The skill writes the forecasts, the limits of each mix and a script. The script runs the optimizer once for each share in stocks. The skill then reads the answers and rounds them to 5 points, so that the parts add up to the total and no limit is broken.
+
+Compare the volatility the optimizer used, which the skill prints, with the forecast volatility in the CMAs. The optimizer works its own out from fund prices, because it cannot yet read the forecast ([portable#132](https://github.com/rtrimble13/portable/issues/132)).
+
+- **Who:** Operator
+- **With:** `ips_tool.py optimize`, then `optimize.sh`, which runs `po optimize`, then `ips_tool.py mixes --optimized`
+- **Check:** The forecasts shown equal the approved CMAs, less the return on cash. Each mix adds up to 100%. No class's volatility differs from its forecast by more than a quarter, or the notes say what the difference would change.
+- **If not:** Correct the input and run every mix again. If the optimizer finds no answer, the limits conflict: return to A3.
+- **Meets:** P3, P4, P5
+
+#### B3. Test the answers, then allow for the client
+
+**Test.** Run each mix again with each forecast cut by half a point, one at a time. Then read the optimizer's answers, and note each weight that sits on a limit.
+
+**Allow for the client.** Apply their restrictions, and any class held for a purpose:
 
 - **Municipal bonds** replace core bonds, never Treasuries, and only in taxable accounts. Use them when their yield is higher than what the client would keep, after tax, from a Treasury of similar length. Record both yields and the tax rate.
 - **Commodities** take 5% from US stocks, so stocks in total are 5 points lower. Record the spending that is exposed. Hold them in a retirement account where possible.
 - **Inflation-protected bonds** take the place of core bonds. Record which of the two purposes applies.
 
-Record each departure with its reason.
-
 - **Who:** Portfolio manager
-- **With:** `ips_tool.py mixes`, with `--hold` for a class held for a purpose. For a restriction or another reason, change the weights by hand and say so.
-- **Check:** Each mix adds up to 100%, and every weight is 0% or a multiple of 5%. Every departure from the starting splits has a reason that P7 allows.
-- **If not:** Return to the starting splits.
-- **Meets:** P5, P7
+- **With:** For the test, a copy of `views.toml` with one figure lowered, and the same `po` command. For the client, `ips_tool.py mixes`, with `--hold` for a class held for a purpose. For a restriction or another reason, change the weights by hand and say so.
+- **Check:** The notes show the largest move of any weight in the test, and the limits that decided a weight. Every difference from the optimizer's rounded answer has a reason that P7 allows.
+- **If not:** If a weight moved by more than 5 points, record why the mix is still sound, or choose another share in stocks. If a difference has no reason, return to the optimizer's answer.
+- **Meets:** P5, P7, P8
 
-#### B3. Measure each mix [Critical]
+#### B4. Measure each mix [Critical]
 
 Find each mix's worst fall, in percent and in dollars, its volatility, and its expected return after the plan's costs.
 
 - **Who:** Operator
-- **With:** `ips_tool.py expected` for the returns; `measure.sh`, which step B2 wrote, for a benchmark file, the volatility and the worst fall of each mix; `ips_tool.py compare` to set them side by side
+- **With:** `ips_tool.py expected` for the returns; `measure.sh`, which `mixes` wrote, for a benchmark file, the volatility and the worst fall of each mix; `ips_tool.py compare` to set them side by side
 - **Check:** Every mix has the same as-of date, funds and costs. Each fall runs from a high in 2007 to a low in 2009, or the notes explain why not. A borrowed estimate is marked.
 - **If not:** Correct the input and measure every mix again, not only the one that was wrong.
 - **Meets:** P4, P6
-
-#### B4. Test whether a different split would serve better
-
-Do this only when the CMAs are approved. Compare each mix with the best split at the same share in stocks, and with an answer that uses no expected returns. If a different split looks better, cut the estimate of each class it adds to by half a point, and compare again.
-
-- **Who:** Portfolio manager
-- **With:** The [`portfolio-optimization`](../../skills/portfolio-management/portfolio-optimization/README.md) skill, Task 1, on the measuring funds (`"ips_scope": "saa"`)
-- **Check:** The notes show both answers and the test with the lower estimates. The mixes changed only if the gain survived it.
-- **If not:** Keep the starting split. This is the usual result.
-- **Meets:** P7, P8
 
 #### B5. Hand the mixes to the IPS
 
@@ -436,7 +469,7 @@ Use cash coming in or going out first, then sales that cost the least tax. Go ba
 
 - **Who:** Operator, reviewed by the portfolio manager
 - **With:** `ips_tool.py assumptions` and `expected`, then `po frontier`
-- **Check:** Within 30 days of new CMAs being approved, each client's mix has a new expected return beside its required return.
+- **Check:** Within 30 days of new CMAs being approved, each client's mix has a new expected return beside its required return. The optimizer's new answer may be recorded beside it, but P10 does not let it change the mix.
 - **If not:** Record the late ones in the exception log.
 - **Meets:** P10
 
@@ -471,7 +504,7 @@ Repeat stage A. List each change and the clients it affects.
 | # | What happened | Do now | Who decides | Recorded in |
 |---|---|---|---|---|
 | X1 | A class has no fund with prices from 2007 | Measure it with the closest class's fund for the missing years, and say so. If no class is close, leave it off the list. | Portfolio manager, approved by the COO | Building-blocks note |
-| X2 | No CMAs are approved | Build mixes from the starting split, and measure falls and volatility only. IPS SOP P8 applies: the IPS says that its return was not tested. | Portfolio manager | IPS |
+| X2 | No CMAs are approved, or the stock classes are not on the same basis | Do not run the optimizer. Divide each mix as the reference mix is (`ips_tool.py mixes` without `--optimized`), and measure falls and volatility only. IPS SOP P8 applies: the IPS says that its return was not tested. | Portfolio manager | IPS |
 | X3 | The building blocks are more than 12 months old | Finish the review before building a new mix. SAAs in force stay in force. | COO | Exception log |
 | X4 | A client's drift cannot be measured | Find the missing price or class the same day. If it is not solved in five trading days, work out the weights by hand from the custodian's values. | Operator, then portfolio manager | Drift sheet |
 | X5 | A tilt has passed its end date | End it by the end of the next trading day. Tell the CCO. | Portfolio manager | Exception log |
@@ -487,7 +520,7 @@ Client records are kept in the client folder. The rest are in the firm's private
 |---|---|---|---|
 | Building-blocks file and note, with their sources, review and approval | What every mix rests on, and who approved it | `allocation/<date>/` | Portfolio manager |
 | Candidate mixes, their measurements and reasons for any departure | The client had a real choice, measured the same way | `ips/<version>/` | Portfolio manager |
-| Optimizer runs, with their inputs | What was tested, and why it was or was not followed | `ips/<version>/` | Operator |
+| Forecasts, limits, optimizer runs and the test with lower forecasts | How each mix was divided, and that it does not rest on one forecast | `ips/<version>/` | Operator |
 | Tilt method, notes, client list, reviews and results | Tilts were decided by the method, and shared fairly | `allocation/tilts/` | Portfolio manager |
 | Monthly drift sheet, with each decision | Every client was checked, and nothing was left to run | `allocation/drift/<month>/` | Operator |
 | Test of each SAA against new estimates | The mix still fits, or the date it stopped fitting | Client folder, `ips/checks/<date>/` | Operator |
@@ -502,18 +535,21 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.7.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
 
-- **Mixes:** the falls in section 2, on fafnir's month-end prices of VTI, EFA, EEM, IEI, AGG and BIL. The optimizer runs used placeholder estimates, SPY for US stocks, and 119 months of history.
-- **Steps A3, A4 and B2 to B3:** run in order on the invented household, with placeholder estimates for US stocks, Treasuries and cash. The commands wrote the mixes in section 2 with the same weights and falls, and named the three borrowed estimates in the comparison.
+- **Steps A3, A4 and B2 to B4:** run in order on fafnir's prices for VTI, EFA, EEM, IEI, AGG and BIL, 233 months to November 2026. They gave the mixes and falls in section 2. The forecasts were invented: a return above cash of 5% for US and other developed stocks, 5.5% for emerging markets, 1% for Treasuries and 1.5% for core bonds.
+- **The test in B3:** each of the five forecasts was cut by half a point, in all four mixes. One mix changed, by 5 points between the two kinds of bonds. With a cut of a whole point, the largest change was 10 points, again between the bonds.
+- **The same method without the firm's limits**, half in stocks: 24% US, 19% other developed, 7% emerging, 1% Treasuries and 44% core bonds. Cutting one stock forecast by half a point moved no stock weight by more than 2 points.
+- **The simple optimizer in section 2:** `po optimize --objective mean_variance` with the same forecasts, half in stocks and none of the firm's limits. It also put every bond in the broad fund.
 - **`portfolio-optimization`, Task 1:** run from plan to report on a mix of three funds. Its checks passed, with a warning that the IPS was a draft.
 - **Tilts and drift:** steps C2, C4 and D1, on a copy of the repository's invented test household.
 - **Not tried:** `duk forecast cma`, because no CMAs are approved, and steps D3 and E4.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A1 to A3, B1, B2 | `investment-policy` `blocks` and `mixes` | Aligned | Look up municipal yields on the fund company's site. A mix changed for a restriction is written by hand. | None needed |
-| A4, B3, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The first model covers US stocks, Treasuries and cash only, and the other classes borrow. The figures being built for foreign stocks and municipal bonds are on a different basis from the rest, so settle that before they are used. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95), [alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57) |
-| B3 | `investment-policy`: `measure.sh` and `compare`; `plan_tool.py fall`; `bmk`; `po frontier` | Aligned | | None needed |
-| B4 | `portfolio-optimization`, Task 1 | Partial | It does not repeat a run with lower estimates. Copy the file, lower one figure, and run it again. The limits file it reads has no limit on stocks in total, so add one by hand. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
+| A1 to A3, B1 | `investment-policy` `blocks` and `mixes` | Aligned | Look up municipal yields on the fund company's site. A mix changed for a restriction is written by hand. | None needed |
+| A4, B4, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The US and foreign stock figures are made in different ways, so settle that before the optimizer compares them. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95), [alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57) |
+| B2 | `investment-policy`: `optimize`; `po optimize` | Partial | `po` cannot read a volatility forecast. It estimates volatility from every month in which all the funds have prices. Compare the two by hand. | [portable#132](https://github.com/rtrimble13/portable/issues/132) |
+| B4 | `investment-policy`: `measure.sh` and `compare`; `plan_tool.py fall`; `bmk`; `po frontier` | Aligned | | None needed |
+| B3 | `investment-policy`: `optimize` | Partial | It does not repeat a run with lower forecasts. Copy the file, lower one figure, and run it again. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
 | B6 | `pt`; `investment-policy`, Task 3 | Aligned | | None needed |
 | C1 to C5 | `pt allocation target set`; `investment-policy`, Task 3 | Partial | `pt` accepts a target outside the range, a tilt can hide drift, and nothing watches the end date. Do the checks in C2 by hand, in that order, and use the calendar. | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) |
 | D1, D2 | `pt allocation drift` | Partial | It checks one client at a time, does not add up stocks in total, and does not say when drift began. Keep the sheet by hand. | [alpha-tango#50](https://github.com/rtrimble13/alpha-tango/issues/50) |
@@ -528,10 +564,10 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.7.0, `portfoli
   - Advisers Act Rule 204-2: books and records
   - Advisers Act Rule 206(4)-1: a mix's past fall or expected return is hypothetical performance if it is shown to a prospective client. IPS SOP P21 applies.
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(B) Fair Dealing](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b), [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c) and V(A) Diligence and Reasonable Basis
-- **Concepts:** CFA Program, Level III: the tests for an asset class; strategic and tactical asset allocation; the sensitivity of mean-variance optimization to its inputs; rebalancing corridors
+- **Concepts:** CFA Program, Level III: the tests for an asset class; strategic and tactical asset allocation; the sensitivity of mean-variance optimization to its inputs; reverse optimization and the Black-Litterman model; rebalancing corridors. Black and Litterman, "Global Portfolio Optimization", *Financial Analysts Journal*, 1992. He and Litterman, "The Intuition Behind Black-Litterman Model Portfolios", 1999. Idzorek, "A Step-by-Step Guide to the Black-Litterman Model", 2005, on confidence. Goldfarb and Iyengar, "Robust Portfolio Selection Problems", *Mathematics of Operations Research*, 2003.
 - **Decisions and methods in the codebases:**
-  - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts, and section M.11, on the building-blocks file
-  - portable: [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
+  - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts, sections M.11 and M.12, on the building-blocks file and the optimizer
+  - portable: [ADR 0061](https://github.com/rtrimble13/portable/blob/main/docs/adr/0061-po-from-first-principles.md), the optimizer, Black-Litterman and the robust objective; [ADR 0063](https://github.com/rtrimble13/portable/blob/main/docs/adr/0063-forecasts-are-read-through-duk.md), forecasts; [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
   - norn: [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8: which classes have an expected return, and how it is made
 - **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); `portfolio-implementation-sop.md` and `capital-market-assumptions-sop.md`, planned
 
@@ -542,3 +578,4 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.7.0, `portfoli
 | 0.1 | 2026-12-25 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-25 | Claude, for the owner | The owner agreed the policies: no tilts at first (P11), stocks by world market share (P3), borrowed estimates (P4) and monthly drift checks (P17, P18). After research into other classes, intermediate Treasuries take half of the bonds, and municipal bonds and commodities may be used for a purpose (P1, P3, P5, P7, A1 to A4, B2). The example is measured again. |
 | 0.3 | 2026-12-25 | Claude, for the owner | Steps A1 to A5, B2, B3 and E1 use what `investment-policy` 0.7.0 added: the building blocks as one file, borrowed estimates filled in and marked, and the mixes built and measured by the skill. No policy changes. |
+| 0.4 | 2026-12-25 | Claude, for the owner | The owner decided that the firm's return and volatility forecasts and a robust optimization method set each mix, and that no third party's index weights are kept. The Black-Litterman method starts from the firm's own reference mix, inside stated limits (P2 to P5, P7, P8, P10; A3, A4, B2 to B4, X2). The example is measured again. |

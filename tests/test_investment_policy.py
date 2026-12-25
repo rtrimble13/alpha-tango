@@ -613,7 +613,7 @@ def test_expected_writes_the_file_and_what_to_paste(planned, capsys):
     assert found == [] and exp["file"] == "written.csv"
 
 
-# ── the building blocks (M.11, D8, D9) ──────────────────────────────────────────────────────
+# ── the building blocks (M.11, M.12, D8 to D10) ──────────────────────────────────────────────────────
 
 BLOCKS = SKILL / "assets" / "building-blocks-template.toml"
 # What fafnir gives today: a return for three of the nine classes, and a blank one for a fourth.
@@ -641,6 +641,11 @@ def test_the_building_blocks_template_is_valid(blocks):
     ]
 
 
+def _no_cash(blocks: dict) -> None:
+    _row(blocks, "cash")["reference"] = "0"
+    _row(blocks, "us_core_bonds")["reference"] = "0.20"
+
+
 def _row(blocks: dict, name: str) -> dict:
     return next(r for r in blocks["class"] if r["class"] == name)
 
@@ -650,14 +655,18 @@ def _row(blocks: dict, name: str) -> dict:
     [
         (lambda b: _row(b, "emerging").update(proxy="EFA"), "B1 "),
         (lambda b: b.update(step="0.03"), "B2 "),
-        (lambda b: _row(b, "emerging").update(share="0.11"), "B3 "),
-        (lambda b: _row(b, "tips").update(share="0.10"), "B4 "),
+        (lambda b: _row(b, "emerging").update(reference="0.06"), "B3 "),
+        (lambda b: _no_cash(b), "B3 "),
+        (lambda b: _row(b, "tips").update(reference="0.10"), "B4 "),
         (lambda b: _row(b, "tips").update(replaces="commodities"), "B4 "),
         (lambda b: _row(b, "us_core_bonds").pop("borrows_why"), "B5 "),
         (lambda b: _row(b, "us_core_bonds").update(borrows="us_core_bonds"), "B5 "),
-        (lambda b: b["split"]["stocks"].update(as_of=ips.dt.date(2025, 9, 1)), "B6 "),
+        (lambda b: _row(b, "emerging").update(max_share="0.05"), "B6 "),
+        (lambda b: _row(b, "us_equity").update(min_share="0.70"), "B6 "),
         (lambda b: b["document"].update(status="final"), "B7 "),
-        (lambda b: b["split"].pop("bonds"), "split.bonds: required"),
+        (lambda b: b["optimizer"].update(view_confidence="1"), "B8 "),
+        (lambda b: b["optimizer"].update(risk_aversion="0"), "B8 "),
+        (lambda b: b.pop("optimizer"), "optimizer: required"),
         (lambda b: b["document"].update(owner="x"), "document.owner: not a key of building-blocks/1.0"),
     ],
 )
@@ -669,13 +678,15 @@ def test_building_blocks_that_do_not_hold_together(blocks, change, says):
 @pytest.mark.parametrize(
     ("stocks", "weights"),
     [
-        # US, developed, emerging, Treasuries, core bonds, cash: the asset allocation SOP's example.
+        # US, developed, emerging, Treasuries, core bonds, cash: divided as the reference mix is.
         ("0.40", "25 10 5 30 25 5"),
-        ("0.45", "30 10 5 25 25 5"),
-        ("0.50", "30 15 5 25 20 5"),
+        ("0.45", "30 10 5 30 20 5"),
+        ("0.50", "35 10 5 25 20 5"),
         ("0.60", "40 15 5 20 15 5"),
-        ("0.05", "5 0 0 45 45 5"),
-        ("0.95", "60 25 10 0 0 5"),
+        ("0.05", "5 0 0 50 40 5"),
+        # Emerging stocks have the largest remainder, but 5% would be a fifth of the stocks.
+        ("0.25", "20 5 0 40 30 5"),
+        ("0.95", "65 25 5 0 0 5"),
     ],
 )
 def test_d9_a_mix_by_hand(blocks, stocks, weights):
@@ -688,7 +699,7 @@ def test_d9_a_mix_by_hand(blocks, stocks, weights):
 def test_d9_a_class_for_a_purpose_replaces_the_one_named(blocks):
     hold = {"commodities": Decimal("0.05"), "municipal": Decimal("0.20")}
     got = ips.build_mix(blocks, Decimal("0.50"), Decimal("0.05"), hold)
-    assert got["us_equity"] == Decimal("0.25") and "us_core_bonds" not in got
+    assert got["us_equity"] == Decimal("0.30") and "us_core_bonds" not in got
     assert sum(got.values()) == 1
 
 
@@ -785,7 +796,8 @@ def test_the_mixes_command_writes_a_script_that_measures_them(tmp_path, capsys):
     command += ["--start", "2016-01-29", "--out", str(out), "--stocks"]
     assert ips.main([*command, "0.50", "0.40"]) == 0
     shown = capsys.readouterr().out
-    assert "| stocks-50 | 30% | 15% | 5% | 25% | 20% | 5% |" in shown and "draft" in shown
+    assert "| stocks-50 | 35% | 10% | 5% | 25% | 20% | 5% |" in shown and "draft" in shown
+    assert "no forecast was used" in shown
     bin_.mkdir()
     for tool in ("duk", "bmk", "po"):
         (bin_ / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >>"{tmp_path}/calls"\necho "{{}}"\n')
@@ -795,7 +807,7 @@ def test_the_mixes_command_writes_a_script_that_measures_them(tmp_path, capsys):
     subprocess.run([out / "measure.sh"], env=env, check=True, capture_output=True, text=True)
     calls = (tmp_path / "calls").read_text().splitlines()
     assert sum(c.startswith("duk ph ") for c in calls) == 6
-    assert any("reconstitute VTI=0.30 EFA=0.15 EEM=0.05 IEI=0.25 AGG=0.20 BIL=0.05" in c for c in calls)
+    assert any("reconstitute VTI=0.35 EFA=0.10 EEM=0.05 IEI=0.25 AGG=0.20 BIL=0.05" in c for c in calls)
     assert sum(c.startswith("po ") and "--expected historical" in c for c in calls) == 2
     fall = json.loads((out / "stocks-40.fall.json").read_text())
     assert fall[:3] == ["fall", "--mix", "prices/VTI.csv=0.25"]
@@ -806,6 +818,107 @@ def test_the_mixes_command_writes_a_script_that_measures_them(tmp_path, capsys):
     assert rows[0]["fall"]["sha256"] == ips.sha256_of(out / "stocks-40.fall.json")
 
 
+def _optimize(out: Path, cma: Path, *stocks: str) -> int:
+    args = ["optimize", "--blocks", str(BLOCKS), "--cma", str(cma), "--cash", "0.05", "--out", str(out)]
+    return ips.main([*args, "--start", "2007-06-29", "--as-of", "2026-11-30", "--stocks", *stocks])
+
+
+def _answer(folder: Path, blocks: dict, name: str, targets: dict[str, str], **change) -> None:
+    """What po writes for one mix, as far as `mixes` reads it."""
+    proxies = [r["proxy"] for r in blocks["class"][:6]]
+    data = {
+        "book": {"as_of": "2026-11-30"},
+        "objective": {
+            "name": "robust_mean_variance",
+            "parameters": {"risk_aversion": "2.5", "robust_confidence": "0.5"},
+        },
+        "black_litterman": {
+            "views": [{"confidence": "0.5"}],
+            "prior": {
+                "weights": [{"asset": r["proxy"], "weight": r["reference"]} for r in blocks["class"][:6]]
+            },
+            "posterior_covariance": {
+                "assets": proxies,
+                "matrix": [["0.04" if i == j else "0" for j in range(6)] for i in range(6)],
+            },
+        },
+        "hashes": {
+            "views": ips.sha256_of(folder / "views.toml"),
+            "constraints": ips.sha256_of(folder / f"{name}.limits.toml"),
+        },
+        "diagnostics": {"status": "optimal"},
+        "rows": [{"asset": p, "target": targets[p]} for p in proxies],
+    }
+    path = folder / f"{name}.optimize.json"
+    path.write_text(json.dumps({"data": data | change, "warnings": []}), encoding="utf-8")
+
+
+def test_d10_the_forecasts_become_views_inside_the_firm_limits(tmp_path, capsys):
+    (tmp_path / "own.csv").write_text(cma_text(FAFNIR | {"emerging": "0.095"}), encoding="utf-8")
+    args = ["assumptions", "--blocks", str(BLOCKS), "--cma", str(tmp_path / "own.csv")]
+    assert ips.main([*args, "--out", str(tmp_path / "cma.csv")]) == 0
+    out = tmp_path / "mixes"
+    assert _optimize(out, tmp_path / "cma.csv", "0.50", "0.05") == 0
+    shown = capsys.readouterr().out
+    # A borrowed return is not a forecast, so the optimizer gets no view of that class.
+    assert "| intl developed | None: inferred from the reference mix |" in shown
+    views = tomllib.loads((out / "views.toml").read_text(), parse_float=Decimal)["view"]
+    assert {v["asset"]: v["return"] for v in views} == {
+        "VTI": Decimal("0.05"),
+        "EEM": Decimal("0.06"),
+        "IEI": Decimal("0.01"),
+    }
+    limits = tomllib.loads((out / "stocks-50.limits.toml").read_text(), parse_float=Decimal)
+    low, high = limits["box"]["min_by_asset"], limits["box"]["max_by_asset"]
+    # Half of 50% and of 45% round up, 15% of 50% and 75% of 45% round down: whole steps, by hand.
+    assert (low["VTI"], low["IEI"], high["EEM"], high["IEI"]) == tuple(
+        map(Decimal, ("0.25", "0.25", "0.05", "0.30"))
+    )
+    assert [(g["name"], g["min"], g["max"]) for g in limits["group"]] == [
+        ("stocks", Decimal("0.50"), Decimal("0.50")),
+        ("bonds", Decimal("0.45"), Decimal("0.45")),
+        ("cash", Decimal("0.05"), Decimal("0.05")),
+    ]
+    script = (out / "optimize.sh").read_text()
+    assert "VTI=0.4 EFA=0.15 EEM=0.05 IEI=0.2 AGG=0.15 BIL=0.05" in script.replace("0.40", "0.4").replace(
+        "0.20", "0.2"
+    )
+    assert "--months 233" in script and "--objective robust_mean_variance" in script
+
+
+def test_d10_refuses_forecasts_it_cannot_use(tmp_path, capsys):
+    cma = tmp_path / "cma.csv"
+    for returns, says in (
+        ({"us_equity": "0.085"}, "no 10-year return for cash"),
+        ({"cash": "0.035"}, "any class"),
+    ):
+        cma.write_text(cma_text(returns), encoding="utf-8")
+        assert _optimize(tmp_path / "out", cma, "0.50") == ips.EXIT_VALIDATION
+        assert says in capsys.readouterr().err
+    cma.write_text(cma_text(FAFNIR).replace("2026-11-30", "2026-06-30"), encoding="utf-8")
+    assert _optimize(tmp_path / "out", cma, "0.50") == ips.EXIT_VALIDATION
+    assert "not within three months" in capsys.readouterr().err
+
+
+def test_d9_the_optimizer_answer_is_rounded_into_a_mix(blocks, tmp_path, capsys):
+    (tmp_path / "cma.csv").write_text(cma_text(FAFNIR), encoding="utf-8")
+    assert _optimize(tmp_path, tmp_path / "cma.csv", "0.50") == 0
+    targets = dict(VTI="0.2631", EFA="0.1869", EEM="0.0500", IEI="0.2701", AGG="0.1799", BIL="0.0500")
+    command = ["mixes", "--blocks", str(BLOCKS), "--optimized", str(tmp_path), "--out", str(tmp_path)]
+    command += ["--stocks", "0.50", "--cash", "0.05", "--as-of", "2026-11-30", "--start", "2016-12-30"]
+    assert ips.main(command) == ips.EXIT_VALIDATION and "run optimize.sh" in capsys.readouterr().err
+    _answer(tmp_path, blocks, "stocks-50", targets)
+    assert ips.main(command) == 0
+    shown = capsys.readouterr().out
+    assert "| stocks-50 | 25% | 20% | 5% | 25% | 20% | 5% |" in shown and "us equity 20.00%" in shown
+    _answer(tmp_path, blocks, "stocks-50", targets, diagnostics={"status": "infeasible"})
+    assert ips.main(command) == ips.EXIT_VALIDATION and "another solution" in capsys.readouterr().err
+    _answer(tmp_path, blocks, "stocks-50", targets)
+    views = tmp_path / "views.toml"
+    views.write_text(views.read_text().replace("0.050", "0.060"), encoding="utf-8")
+    assert ips.main(command) == ips.EXIT_VALIDATION and "another forecasts" in capsys.readouterr().err
+
+
 def test_the_mixes_command_wants_a_current_file(tmp_path):
     command = ["mixes", "--blocks", str(BLOCKS), "--stocks", "0.50", "--cash", "0.05", "--out", str(tmp_path)]
     assert ips.main([*command, "--as-of", "2027-02-28", "--start", "2017-01-31"]) == ips.EXIT_VALIDATION
@@ -813,7 +926,9 @@ def test_the_mixes_command_wants_a_current_file(tmp_path):
 
 def test_the_blocks_command_prints_the_list(capsys):
     assert ips.main(["blocks", str(BLOCKS)]) == 0
-    assert "| us core bonds | AGG | 50% of bonds | Its own, or ust intermediate's:" in capsys.readouterr().out
+    shown = capsys.readouterr().out
+    assert "| us core bonds | AGG | 15% of the reference mix | Its own, or ust intermediate's:" in shown
+    assert "at least 50% and at most 75% of bonds" in shown and "50% robust confidence" in shown
 
 
 def test_v18_held_and_excluded(doc):

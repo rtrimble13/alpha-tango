@@ -13,8 +13,9 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
 - [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
-- [M.10 The derivations D1 to D9](#m10-the-derivations-d1-to-d9)
+- [M.10 The derivations D1 to D10](#m10-the-derivations-d1-to-d10)
 - [M.11 The firm's building blocks](#m11-the-firms-building-blocks)
+- [M.12 Dividing a mix with the optimizer](#m12-dividing-a-mix-with-the-optimizer)
 
 ### M.1 The IPS's parts
 
@@ -141,7 +142,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V24 | A final `ips/1.2` file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
 | V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
 
-### M.10 The derivations D1 to D9
+### M.10 The derivations D1 to D10
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -155,7 +156,8 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the three losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
 | D7 | Each class's expected return for `po`: fafnir's 10-year arithmetic return less the plan's advisory fee, fund costs and tax drag | `expected`, V25 |
 | D8 | The return of a class fafnir gives none: every return figure of the class the building blocks name, at each horizon, with that class in the column `borrowed_from` | `assumptions`, T-21 |
-| D9 | A candidate mix's weights: each total times its group's shares, in whole steps, the largest remainders rounded up and a tie to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
+| D9 | A candidate mix's weights: the totals in stocks, bonds and cash, each divided in proportion to the optimizer's answer, or to the reference mix without one, in whole steps. The largest remainders round up, none past its limit, and a tie goes to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
+| D10 | The forecast given to the optimizer: a class's 10-year arithmetic return in fafnir's file less cash's | `optimize` |
 
 ### M.11 The firm's building blocks
 
@@ -163,19 +165,38 @@ A firm that keeps more than one IPS keeps one list of the asset classes they may
 
 Each class has a name (fafnir's class code where it has one), the fund it is measured by, its group (`stocks`, `bonds`, `cash` or `other`) and why it is on the list, and is one of two kinds:
 
-- **a core class** has a `share` of its group, and is in every mix;
+- **a core class** has a weight in the firm's `reference` mix, may have limits on its part of its group (`min_share`, `max_share`), and may be in every mix;
 - **a class held for a purpose** states the `purpose` and the core class it `replaces`, and may state a `max`. It is in a mix only when the owner has that purpose.
 
 | Rule | What it requires |
 |---|---|
 | B1 | No class or fund appears twice |
 | B2 | `step`, the smallest move in a weight, divides 1 evenly |
-| B3 | The core shares of stocks, of bonds and of cash each sum to exactly 1 |
-| B4 | A class has a share or a purpose, never both. A class held for a purpose replaces a core class. The group `other` is only for a purpose |
+| B3 | The reference weights sum to exactly 1, with something in stocks, in bonds and in cash |
+| B4 | A class has a reference weight or a purpose, never both. A class held for a purpose replaces a core class. The group `other` is only for a purpose |
 | B5 | A class that `borrows` a return names another class, and says why in `borrows_why` |
-| B6 | Each split's source is dated within three months before the file |
+| B6 | The reference mix is inside its own limits |
 | B7 | A `final` file says who prepared, reviewed and approved it, and when |
+| B8 | `[optimizer]` states the risk aversion, above 0, the confidence in the forecasts and the robust confidence, each between 0 and 1, and why |
+
+The reference mix, the limits and the settings are the firm's own judgement. The skill asks for them, and takes none from an index.
 
 **Borrowed returns.** fafnir may give a class no expected return. `assumptions` takes its CSV and writes another in which each listed class without one has the return of the class it `borrows` (D8). A class fafnir covers always keeps its own, so an estimate stops being borrowed on the first set of assumptions that has one. Keep both files, and cite the filled one as `[allocation.cma]`: `expected`, V25 and `financial-plan`'s `project --cma` all read it. The IPS names each borrowed return beside T-21 and in Appendix A. `assumptions` refuses a class with no return and nothing to borrow.
 
-**Mixes.** `mixes` takes the total in stocks for each mix, the cash, and any class held for a purpose (`--hold commodities=0.05`), and writes each mix's weights (D9) into one script, `measure.sh`. It refuses a list more than a year old, a total that is not a multiple of the step, and a purpose class over its maximum or larger than what it replaces. `measure.sh` gets the funds' prices from fafnir, builds a `.bmk` for each mix, runs `po frontier` and `plan_tool.py fall`, and writes `candidates.toml` to paste into the IPS. Pass `EXPECTED`, the file `expected` wrote; without it `po` uses past averages only to find the volatility, and the returns are not to be tested. To write `expected.csv` before the mixes exist, give every class in them an `[[saa]]` row, at the middle mix's weights.
+**Mixes.** `mixes` takes the total in stocks for each mix, the cash, any class held for a purpose (`--hold commodities=0.05`) and the optimizer's answers (`--optimized`, M.12), and writes each mix's weights (D9) into one script, `measure.sh`. It refuses a list more than a year old, a total that is not a multiple of the step, and a purpose class over its maximum or larger than what it replaces. `measure.sh` gets the funds' prices from fafnir, builds a `.bmk` for each mix, runs `po frontier` and `plan_tool.py fall`, and writes `candidates.toml` to paste into the IPS. Pass `EXPECTED`, the file `expected` wrote; without it `po` uses past averages only to find the volatility, and the returns are not to be tested. To write `expected.csv` before the mixes exist, give every class in them an `[[saa]]` row, at the middle mix's weights.
+
+### M.12 Dividing a mix with the optimizer
+
+The owner chooses the total in stocks. `po` divides the stocks and the bonds, by Black-Litterman returns and a robust objective. `portfolio-optimization` S.3 compares the methods; this one is used because plain mean-variance moves a long way on a small change in one forecast.
+
+1. **`optimize`** reads fafnir's assumptions, or the filled copy, and writes `views.toml`, a limits file for each mix and `optimize.sh`. Each class's own forecast becomes an absolute view, in excess of cash (D10), at the building blocks' `view_confidence`. A class with no return, or a borrowed one, gets no view, and Black-Litterman infers its return from the others and the reference mix. It refuses a file with no return for cash, more than one date or model, or a date more than three months before `--as-of`.
+2. **`optimize.sh`** builds `reference.bmk`, the reference mix, and runs `po optimize --objective robust_mean_variance --expected black_litterman --prior book` once for each mix. The covariance is the sample estimate over every month from `--start`, so give the first month-end from which every fund has a price: with few classes and many months, shrinkage would mostly raise the volatility of bonds and cash.
+3. **`mixes --optimized`** checks that each answer is the run `optimize` wrote (its date, method, settings, reference mix, and the SHA-256 of its forecasts and limits), rounds it (D9) and prints the volatility `po` used. Without `--optimized`, the mix is divided as the reference mix is, and the output says that no forecast was used.
+
+**Limits in whole steps.** The limits file gives each class the firm's limit rounded inward to a whole step, so rounding cannot break one.
+
+**Read the answer** as `portfolio-optimization` S.10 says. Name each weight that sits on a limit: there the firm's judgement decided, not the forecast. Repeat each mix with each forecast cut by half a point, and look again at any weight that moves by more than one step.
+
+**What it does not do.** `po` cannot read a volatility forecast ([portable#132](https://github.com/rtrimble13/portable/issues/132)), so compare the volatilities `mixes` prints with fafnir's. All stock forecasts must be on the same basis, for example all without a valuation term ([alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57)). When forecasts all rise together, Black-Litterman moves the most volatile classes furthest, since it reads the rise as one common cause.
+
+In the IPS, set `[allocation] method = "black_litterman"` and cite the chosen mix's `po` run as evidence (V16).

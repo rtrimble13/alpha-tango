@@ -10,9 +10,10 @@ The IPS file's schema is unchanged, `ips/1.2`. portable requirements unchanged (
 
 ### Added
 
-- A building-blocks file, `building-blocks/1.0`: the firm's asset classes, the fund that measures each, the starting splits, the classes held only for a purpose, and the class whose expected return each borrows when fafnir gives it none (Section M.11). `assets/building-blocks-template.toml` is the blank file, and `ips_tool.py blocks` checks and prints it.
+- A building-blocks file, `building-blocks/1.0`: the firm's asset classes, the fund that measures each, the firm's reference mix, its limits and optimizer settings, the classes held only for a purpose, and the class whose expected return each borrows when fafnir gives it none (Section M.11). `assets/building-blocks-template.toml` is the blank file, and `ips_tool.py blocks` checks and prints it.
 - `ips_tool.py assumptions`: fills the CSV of `duk forecast cma` with the borrowed returns (derivation D8). `expected`, T-21 and Appendix A name each borrowed return.
-- `ips_tool.py mixes`: writes candidate mixes from a total for stocks and for cash (derivation D9), and `measure.sh`, which builds each mix, runs `po frontier` and `plan_tool.py fall`, and prints the entries to paste into the IPS.
+- `ips_tool.py optimize`: writes fafnir's return forecasts as Black-Litterman views, the limits of each mix and `optimize.sh`, which has `po` divide the stocks and bonds with a robust objective (Section M.12, derivation D10).
+- `ips_tool.py mixes`: rounds the optimizer's answers into candidate mixes, or divides them as the reference mix is when there are no forecasts (derivation D9), and writes `measure.sh`, which builds each mix, runs `po frontier` and `plan_tool.py fall`, and prints the entries to paste into the IPS.
 
 ### Fixed
 

@@ -7,9 +7,10 @@ output is generated from it. Subcommands:
   validate         check the file's structure and the cross-field rules V1 to V25 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
-  blocks           check the firm's building blocks: its asset classes, funds and starting splits (M.11)
+  blocks           check the firm's building blocks: its asset classes, funds and reference mix (M.11)
   assumptions      fill the classes fafnir gives no expected return, as the building blocks say (D8)
-  mixes            write candidate mixes from the building blocks, and measure.sh to measure them (D9)
+  optimize         write the optimizer's inputs from fafnir's forecasts, and optimize.sh to run it (D10)
+  mixes            write candidate mixes from its answers, and measure.sh to measure them (D9)
   compare          print the candidate mixes side by side, to choose from (T-21)
   render           write ips.md and ips.html, and ips.pdf where a PDF engine is found
   derive           write po's constraints files, the optimization skill's limits, and apply.sh,
@@ -31,8 +32,10 @@ library only; Python 3.11+.
   python scripts/ips_tool.py required-return ips.toml
   python scripts/ips_tool.py blocks building-blocks.toml
   python scripts/ips_tool.py assumptions --blocks building-blocks.toml --cma fafnir.csv --out cma.csv
-  python scripts/ips_tool.py mixes --blocks building-blocks.toml --stocks 0.40 0.45 0.50 --cash 0.05 \\
-      --start 2016-12-30 --as-of 2026-11-30 --out mixes/
+  python scripts/ips_tool.py optimize --blocks building-blocks.toml --cma cma.csv --cash 0.05 \\
+      --stocks 0.40 0.45 0.50 --start 2007-06-29 --as-of 2026-11-30 --out mixes/
+  python scripts/ips_tool.py mixes --blocks building-blocks.toml --optimized mixes/ --cash 0.05 \\
+      --stocks 0.40 0.45 0.50 --start 2016-12-30 --as-of 2026-11-30 --out mixes/
   python scripts/ips_tool.py compare ips.toml
   python scripts/ips_tool.py render ips.toml --out docs/ [--previous old.toml] [--pdf]
   python scripts/ips_tool.py derive ips.toml --out derived/ --through 2026-11-30
@@ -59,7 +62,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
+from decimal import ROUND_CEILING, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -1044,9 +1047,15 @@ BLOCKS_SPEC: dict[str, Any] = {
         },
     ),
     "step": req("fraction"),
-    "split": req(
+    # What `optimize` gives po, and why (Section M.12).
+    "optimizer": req(
         "table",
-        of={g: req("table", of={"source": req("str"), "as_of": req("date")}) for g in ("stocks", "bonds")},
+        of={
+            "risk_aversion": req("decimal"),
+            "view_confidence": req("fraction"),
+            "robust_confidence": req("fraction"),
+            "why": req("str"),
+        },
     ),
     "class": req(
         "array",
@@ -1057,8 +1066,11 @@ BLOCKS_SPEC: dict[str, Any] = {
             "group": req("enum", values=list(GROUPS)),
             "proxy": req("str"),
             "why": req("str"),
-            # A core class has a share of its group. A class held for a purpose replaces another one.
-            "share": opt("fraction"),
+            # A core class has a weight in the firm's reference mix, and may have limits on its share of
+            # its group. A class held for a purpose replaces another one.
+            "reference": opt("fraction"),
+            "min_share": opt("fraction"),
+            "max_share": opt("fraction"),
             "purpose": opt("str"),
             "replaces": opt("classname"),
             "max": opt("fraction"),
@@ -1071,39 +1083,54 @@ BLOCKS_SPEC: dict[str, Any] = {
 
 
 def blocks_problems(doc: dict[str, Any]) -> list[str]:
-    """B1 to B7 (Section M.11), after the structure."""
+    """B1 to B8 (Section M.11), after the structure."""
     p: list[str] = []
     check_table(BLOCKS_SPEC, doc, "", p)
     if p:
         return [x.replace(SCHEMA, BLOCKS_SCHEMA) for x in p]
     d, rows, step = doc["document"], doc["class"], dec(doc["step"])
     names = [r["class"] for r in rows]
-    core = {r["class"]: r for r in rows if "share" in r}
+    core = {r["class"]: r for r in rows if "reference" in r}
     if len(set(names)) != len(names) or len({r["proxy"] for r in rows}) != len(rows):
         p.append("B1 class: a class or a proxy appears more than once")
     if step == 0 or Decimal(1) % step:
         p.append(f"B2 step: {step} does not divide 1 evenly")
+    if (total := sum((dec(r["reference"]) for r in core.values()), Decimal(0))) != 1:
+        p.append(f"B3 class: the reference weights sum to {total}, not exactly 1")
     for g in GROUPS[:3]:
-        total = sum((dec(r["share"]) for r in core.values() if r["group"] == g), Decimal(0))
-        if total != 1:
-            p.append(f"B3 class: the core shares of {g} sum to {total}, not exactly 1")
+        if not any(r["group"] == g and dec(r["reference"]) for r in core.values()):
+            p.append(f"B3 class: the reference mix holds nothing in {g}")
     for r in rows:
         where = f"class {r['class']}"
-        if ("share" in r) == ("purpose" in r):
-            p.append(f"B4 {where}: has either a share of its group, or a purpose")
+        if ("reference" in r) == ("purpose" in r):
+            p.append(f"B4 {where}: has either a weight in the reference mix, or a purpose")
         if "purpose" in r and r.get("replaces") not in core:
-            p.append(f"B4 {where}: a class held for a purpose replaces a class that has a share")
-        if "share" in r and r["group"] == "other":
+            p.append(f"B4 {where}: a class held for a purpose replaces a class of the reference mix")
+        if "reference" in r and r["group"] == "other":
             p.append(f"B4 {where}: a class in the group other is held only for a purpose")
         if "borrows" in r and ("borrows_why" not in r or r["borrows"] == r["class"]):
             p.append(f"B5 {where}: a borrowed estimate names another class, and says why")
-    for g, s in doc["split"].items():
-        if not 0 <= (d["as_of"] - s["as_of"]).days <= 93:
-            p.append(f"B6 split.{g}: its source is dated {s['as_of']}, not within three months of the review")
+    for r in core.values() if not p else ():
+        low, high = dec(r.get("min_share", 0)), dec(r.get("max_share", 1))
+        if not low <= reference_shares(doc, r["group"])[r["class"]] <= high:
+            p.append(f"B6 class {r['class']}: the reference mix is outside the limits {low} to {high}")
+    o = doc["optimizer"]
+    if dec(o["risk_aversion"]) <= 0 or not all(
+        0 < dec(o[k]) < 1 for k in ("view_confidence", "robust_confidence")
+    ):
+        p.append("B8 optimizer: the risk aversion is above 0, and each confidence between 0 and 1")
     if d["status"] == "final":
         needs = ("prepared_by", "reviewed_by", "reviewed_on", "approved_by", "approved_on")
         p += [f"B7 document.{k}: needed in a final file" for k in needs if k not in d]
     return p
+
+
+def reference_shares(blocks: dict[str, Any], group: str) -> dict[str, Decimal]:
+    """Each core class's part of its group in the firm's reference mix."""
+    rows = {
+        r["class"]: dec(r["reference"]) for r in blocks["class"] if r["group"] == group and "purpose" not in r
+    }
+    return {k: w / sum(rows.values()) for k, w in rows.items()}
 
 
 def load_blocks(path: Path) -> tuple[dict[str, Any], str]:
@@ -1160,31 +1187,61 @@ def fill_assumptions(blocks: dict[str, Any], cma: Path) -> tuple[str, dict[str, 
     return text.getvalue(), loans
 
 
-def round_split(total: Decimal, shares: dict[str, Decimal], step: Decimal) -> dict[str, Decimal]:
+def step_limits(blocks: dict[str, Any], group: str, total: Decimal) -> dict[str, tuple[Decimal, Decimal]]:
+    """The least and most of each core class in a group's total, in whole steps inside the firm's limits."""
+    step, out = dec(blocks["step"]), {}
+    for r in blocks["class"]:
+        if r["group"] == group and "reference" in r:
+            steps = total * dec(r.get("min_share", 0)) / step
+            least = steps.to_integral_value(rounding=ROUND_CEILING) * step
+            out[r["class"]] = least, max(total * dec(r.get("max_share", 1)) // step * step, least)
+    return out
+
+
+def round_split(
+    total: Decimal, shares: dict[str, Decimal], step: Decimal, most: dict[str, Decimal]
+) -> dict[str, Decimal]:
     """D9: a total divided by the shares into whole steps that add up to it. The largest remainders round
-    up, and the class listed first wins a tie."""
+    up, but none past the most a class may hold, and the class listed first wins a tie."""
     out = {k: (total * s // step) * step for k, s in shares.items()}
     short = int((total - sum(out.values(), Decimal(0))) / step)
     by_need = sorted(shares, key=lambda k: out[k] - total * shares[k])
-    for k in by_need[:short]:
+    for k in [k for k in by_need if out[k] + step <= most[k]][:short]:
         out[k] += step
+    if sum(out.values(), Decimal(0)) != total:
+        raise IpsError(f"the firm's limits leave no way to divide {total} among {', '.join(shares)}")
     return {k: v for k, v in out.items() if v}
 
 
-def build_mix(
-    blocks: dict[str, Any], stocks: Decimal, cash: Decimal, hold: dict[str, Decimal]
-) -> dict[str, Decimal]:
-    """One mix: the shares of stocks and cash, the starting splits, then what is held for a purpose."""
-    step, listed = dec(blocks["step"]), {r["class"]: r for r in blocks["class"]}
+def group_totals(step: Decimal, stocks: Decimal, cash: Decimal) -> dict[str, Decimal]:
     totals = {"stocks": stocks, "bonds": 1 - stocks - cash, "cash": cash}
-    if min(totals.values()) < 0 or any(v % step for v in (*totals.values(), *hold.values())):
+    if min(totals.values()) < 0 or any(v % step for v in totals.values()):
         raise IpsError(
             f"stocks {stocks} and cash {cash}: every weight is a multiple of {step}, up to 1 in all"
         )
+    return totals
+
+
+def build_mix(
+    blocks: dict[str, Any],
+    stocks: Decimal,
+    cash: Decimal,
+    hold: dict[str, Decimal],
+    answer: dict[str, Decimal] | None = None,
+) -> dict[str, Decimal]:
+    """One mix in whole steps: the totals in stocks and cash, each group divided as the optimizer's answer
+    is, or as the reference mix is without one, then what is held for a purpose."""
+    step, listed = dec(blocks["step"]), {r["class"]: r for r in blocks["class"]}
     mix: dict[str, Decimal] = {}
-    for g, total in totals.items():
-        shares = {k: dec(r["share"]) for k, r in listed.items() if r["group"] == g and "share" in r}
-        mix |= round_split(total, shares, step)
+    for g, total in group_totals(step, stocks, cash).items():
+        shares = reference_shares(blocks, g)
+        if answer and total:
+            held = {k: max(answer.get(k, Decimal(0)), Decimal(0)) for k in shares}
+            shares = {k: w / sum(held.values()) for k, w in held.items()}
+        most = {k: high for k, (_, high) in step_limits(blocks, g, total).items()}
+        mix |= round_split(total, shares, step, most)
+    if any(v % step for v in hold.values()):
+        raise IpsError(f"a class held for a purpose is a multiple of {step}")
     for name, weight in hold.items():
         row = listed.get(name)
         if not row or "purpose" not in row:
@@ -1196,6 +1253,178 @@ def build_mix(
             raise IpsError(f"{name}: replaces {row['replaces']}, and the mix holds less than {weight} of it")
         mix[row["replaces"]], mix[name] = left, weight
     return {k: mix[k] for k in listed if mix.get(k)}
+
+
+def forecasts(blocks: dict[str, Any], cma: Path, as_of: dt.date) -> dict[str, Any]:
+    """D10: fafnir's 10-year arithmetic return of each class of the reference mix, less cash's. A class
+    fafnir gives none, or that borrows one, has no forecast: Black-Litterman then infers its return."""
+    if not is_forecast(cma):
+        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
+    rows = {r["class_code"]: r for r in _csv_rows(cma) if dec(r["horizon_years"]) == 10}
+    own = {k: r for k, r in rows.items() if r["exp_return_arith"].strip() and not r.get("borrowed_from")}
+    core = [r for r in blocks["class"] if "reference" in r]
+    cash = [r["class"] for r in core if r["group"] == "cash"]
+    if missing := [c for c in cash if c not in own]:
+        raise IpsError(
+            f"{cma.name}: no 10-year return for {', '.join(missing)}, which the others are set against"
+        )
+    found = [r["class"] for r in core if r["group"] != "cash" and r["class"] in own]
+    if not found:
+        raise IpsError(f"{cma.name}: no 10-year return for any class of stocks or bonds")
+    if (
+        len(
+            which := {
+                (r["origin_date"], r["model_name"], r["model_version"], r["run_id"]) for r in own.values()
+            }
+        )
+        > 1
+    ):
+        raise IpsError(f"{cma.name}: holds more than one date, model or run")
+    origin, model, version, run = which.pop()
+    if not 0 <= (as_of - dt.date.fromisoformat(origin)).days <= 93:
+        raise IpsError(f"{cma.name}: the assumptions are of {origin}, not within three months before {as_of}")
+    riskless = dec(own[cash[0]]["exp_return_arith"])
+    return {
+        "excess": {k: dec(own[k]["exp_return_arith"]) - riskless for k in found},
+        "none": [r["class"] for r in core if r["group"] != "cash" and r["class"] not in own],
+        "volatility": {k: dec(v) for k in found if (v := (own[k].get("volatility") or "").strip())},
+        "origin": origin,
+        "source": f"{model} {version}, run {run}",
+    }
+
+
+def views_text(blocks: dict[str, Any], sha: str, f: dict[str, Any]) -> str:
+    """Each forecast as an absolute view, for `po --views`."""
+    proxy = {r["class"]: r["proxy"] for r in blocks["class"]}
+    out = [f"# Generated by ips_tool.py optimize from building blocks {sha}: regenerate, do not edit."]
+    for k, excess in f["excess"].items():
+        out += [
+            "",
+            "[[view]]",
+            'kind = "absolute"',
+            f"asset = {_toml_str(proxy[k])}",
+            f"return = {excess:f}",
+            f"source = {_toml_str(f['source'])}",
+            f"date = {f['origin']}",
+            f"confidence = {dec(blocks['optimizer']['view_confidence']):f}",
+        ]
+    return "\n".join([*out, ""])
+
+
+def limits_text(blocks: dict[str, Any], sha: str, stocks: Decimal, cash: Decimal) -> str:
+    """The limits of one mix, for `po --constraints`: each total, and each class's share of its group in
+    whole steps inside the firm's limits, so that rounding the answer cannot break one."""
+    proxy = {r["class"]: r["proxy"] for r in blocks["class"]}
+    low, high, groups = {}, {}, []
+    for g, total in group_totals(dec(blocks["step"]), stocks, cash).items():
+        limits = step_limits(blocks, g, total)
+        for k, (least, most) in limits.items():
+            low[proxy[k]], high[proxy[k]] = least, most
+        members = ", ".join(_toml_str(proxy[k]) for k in limits)
+        groups += [
+            "",
+            "[[group]]",
+            f'name = "{g}"',
+            f"members = [{members}]",
+            f"min = {total:f}",
+            f"max = {total:f}",
+        ]
+
+    def table(limits: dict[str, Decimal]) -> str:
+        return "{ " + ", ".join(f"{k} = {v:f}" for k, v in limits.items()) + " }"
+
+    return "\n".join(
+        [
+            f"# Generated by ips_tool.py optimize from building blocks {sha}: regenerate, do not edit.",
+            "[box]",
+            "long_only = true",
+            f"min_by_asset = {table(low)}",
+            f"max_by_asset = {table(high)}",
+            *groups,
+            "",
+        ]
+    )
+
+
+def mix_name(stocks: Decimal) -> str:
+    return f"stocks-{_num((stocks * 100).normalize())}"
+
+
+BUILD_BMK = """build() {  # name, base date, last date, then SYMBOL=WEIGHT for each fund
+  local name=$1 start=$2 end=$3 b x
+  shift 3
+  rm -f "$name.bmk" "$name.bmk-shm" "$name.bmk-wal"
+  b=(bmk --bmk "$name.bmk")
+  {
+    bmk init "$name.bmk" --name "$name" --description "A mix of asset classes" --base-date "$start"
+    for x in "$@"; do "${b[@]}" --as-of "$start" security add "${x%%=*}"; done
+    "${b[@]}" methodology set --weighting custom --rebalance quarterly --effective-from "$start"
+    "${b[@]}" reconstitute "$@" --effective-date "$start"
+    "${b[@]}" refresh --through "$end"
+    "${b[@]}" schedule propose
+    "${b[@]}" schedule accept
+    "${b[@]}" build
+  } >"$name.log"
+}"""
+
+
+def optimize_script(
+    blocks: dict[str, Any], sha: str, stocks: list[Decimal], start: dt.date, as_of: dt.date
+) -> str:
+    o = blocks["optimizer"]
+    months = (as_of.year - start.year) * 12 + as_of.month - start.month
+    mix = " ".join(
+        f"{r['proxy']}={_num(r['reference'])}" for r in blocks["class"] if dec(r.get("reference", 0))
+    )
+    return f"""#!/usr/bin/env bash
+# Finds the best division of each mix. Generated by ips_tool.py optimize from building blocks
+# {blocks["document"]["version"]} (SHA-256 {sha}): regenerate, do not edit. Writes only in this folder.
+# Prices come from fafnir: bmk reads PORTABLE_SOURCE (fafnir).
+set -euo pipefail
+cd "$(dirname "$0")"
+export PORTABLE_SOURCE="${{PORTABLE_SOURCE:-fafnir}}"
+{BUILD_BMK}
+build reference {iso(start)} {iso(as_of)} {mix}
+for name in {" ".join(mix_name(s) for s in stocks)}; do
+  po --bmk reference.bmk --as-of {iso(as_of)} --format json optimize \\
+    --objective robust_mean_variance --robust-confidence {dec(o["robust_confidence"]):f} \\
+    --risk-aversion {dec(o["risk_aversion"]):f} --expected black_litterman --views views.toml --prior book \\
+    --covariance sample --months {months} --constraints "$name.limits.toml" >"$name.optimize.json"
+done
+echo "wrote an answer for each mix"
+"""
+
+
+def read_answer(blocks: dict[str, Any], folder: Path, stocks: Decimal, as_of: dt.date) -> dict[str, Any]:
+    """po's answer for one mix, once it is shown to be the run `optimize` wrote."""
+    name = mix_name(stocks)
+    path = folder / f"{name}.optimize.json"
+    o, proxy = blocks["optimizer"], {r["proxy"]: r["class"] for r in blocks["class"]}
+    reference = {r["proxy"]: dec(r["reference"]) for r in blocks["class"] if dec(r.get("reference", 0))}
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))["data"]
+        bl, asked = d["black_litterman"], d["objective"]["parameters"]
+        same = {
+            "date": d["book"]["as_of"] == iso(as_of),
+            "method": d["objective"]["name"] == "robust_mean_variance",
+            "settings": dec(asked["risk_aversion"]) == dec(o["risk_aversion"])
+            and dec(asked["robust_confidence"]) == dec(o["robust_confidence"])
+            and all(dec(v["confidence"]) == dec(o["view_confidence"]) for v in bl["views"]),
+            "reference mix": {w["asset"]: dec(w["weight"]) for w in bl["prior"]["weights"]} == reference,
+            "forecasts": d["hashes"]["views"] == sha256_of(folder / "views.toml"),
+            "limits": d["hashes"]["constraints"] == sha256_of(folder / f"{name}.limits.toml"),
+            "solution": d["diagnostics"]["status"] == "optimal",
+        }
+        weights = {proxy[r["asset"]]: dec(r["target"]) for r in d["rows"]}
+        cov = bl["posterior_covariance"]
+        vol = {proxy[a]: dec(cov["matrix"][i][i]).sqrt() for i, a in enumerate(cov["assets"])}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise IpsError(f"{path}: not po's answer for this mix; run optimize.sh") from exc
+    if wrong := [k for k, ok in same.items() if not ok]:
+        raise IpsError(
+            f"{path.name}: another {' and '.join(wrong)} than the building blocks give; run optimize.sh"
+        )
+    return {"weights": weights, "volatility": vol}
 
 
 def measure_script(
@@ -1229,22 +1458,11 @@ def measure_script(
         f'  duk ph "$s" --adj --close -f month -s 1999-01-01 -e {iso(as_of)} --csv \\',
         '    -o "prices/$s.csv" >/dev/null',
         "done",
+        BUILD_BMK,
         "measure() {  # name, then SYMBOL=WEIGHT for each fund",
-        "  local name=$1 b x mix=()",
+        "  local name=$1 x mix=()",
         "  shift",
-        '  rm -f "$name.bmk" "$name.bmk-shm" "$name.bmk-wal"',
-        '  b=(bmk --bmk "$name.bmk")',
-        "  {",
-        f'    bmk init "$name.bmk" --name "$name" --description "A candidate mix" --base-date {iso(start)}',
-        f'    for x in "$@"; do "${{b[@]}}" --as-of {iso(start)} security add "${{x%%=*}}"; done',
-        '    "${b[@]}" methodology set --weighting custom --rebalance quarterly \\',
-        f"      --effective-from {iso(start)}",
-        f'    "${{b[@]}}" reconstitute "$@" --effective-date {iso(start)}',
-        f'    "${{b[@]}}" refresh --through {iso(as_of)}',
-        '    "${b[@]}" schedule propose',
-        '    "${b[@]}" schedule accept',
-        '    "${b[@]}" build',
-        '  } >"$name.log"',
+        f'  build "$name" {iso(start)} {iso(as_of)} "$@"',
         f'  po --bmk "$name.bmk" --as-of {iso(as_of)} --format json frontier "${{returns[@]}}" --points 2 \\',
         '    --months "${MONTHS:-60}" >"$name.frontier.json"',
         '  for x in "$@"; do mix+=(--mix "prices/${x%%=*}.csv=${x#*=}"); done',
@@ -2943,14 +3161,21 @@ def cmd_expected(args: argparse.Namespace) -> int:
     return 0
 
 
+def _share_limits(row: dict[str, Any]) -> str:
+    text = [
+        f"at {w} {pct(row[k], 0)}" for k, w in (("min_share", "least"), ("max_share", "most")) if k in row
+    ]
+    return f"; {' and '.join(text)} of {row['group']}" if text else ""
+
+
 def cmd_blocks(args: argparse.Namespace) -> int:
     doc, sha = load_blocks(args.blocks)
     rows = [
         [
             lab(r["class"]),
             r["proxy"],
-            f"{pct(r['share'], 0)} of {r['group']}"
-            if "share" in r
+            f"{pct(r['reference'], 0)} of the reference mix{_share_limits(r)}"
+            if "reference" in r
             else f"For a purpose, in place of {lab(r['replaces'])}: {r['purpose']}",
             f"Its own, or {lab(r['borrows'])}'s: {r['borrows_why']}" if "borrows" in r else "Its own",
             r["why"],
@@ -2960,8 +3185,12 @@ def cmd_blocks(args: argparse.Namespace) -> int:
     d = doc["document"]
     headers = ["Class", "Measuring fund", "Used", "Expected return", "Why it is on the list"]
     title = f"Building blocks {d['version']} ({d['status']}), as of {iso(d['as_of'])}"
-    split = "; ".join(f"{g}: {s['source']}, {iso(s['as_of'])}" for g, s in doc["split"].items())
-    model = [("table", "B-1", title, headers, rows), ("p", f"Starting splits from {split}. SHA-256 {sha}.")]
+    o = doc["optimizer"]
+    settings = (
+        f"Optimizer: risk aversion {_num(o['risk_aversion'])}, {pct(o['view_confidence'], 0)} confidence in "
+        f"the forecasts, {pct(o['robust_confidence'], 0)} robust confidence. {o['why']}"
+    )
+    model = [("table", "B-1", title, headers, rows), ("p", f"{settings} SHA-256 {sha}.")]
     print(to_markdown(model), end="")
     return 0
 
@@ -3002,17 +3231,44 @@ def _fraction(text: str) -> Decimal:
     return value
 
 
+def _current(blocks: dict[str, Any], as_of: dt.date) -> None:
+    reviewed = blocks["document"]["as_of"]
+    if not 0 <= (as_of - reviewed).days <= 366:
+        raise IpsError(f"the building blocks are as of {reviewed}; review them before a new mix")
+
+
+def cmd_optimize(args: argparse.Namespace) -> int:
+    doc, sha = load_blocks(args.blocks)
+    _current(doc, args.as_of)
+    f = forecasts(doc, args.cma, args.as_of)
+    stocks = sorted(set(args.stocks))
+    texts = {f"{mix_name(s)}.limits.toml": limits_text(doc, sha, s, args.cash) for s in stocks}
+    texts |= {
+        "views.toml": views_text(doc, sha, f),
+        "optimize.sh": optimize_script(doc, sha, stocks, args.start, args.as_of),
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, text in texts.items():
+        (args.out / name).write_text(text, encoding="utf-8")
+    (args.out / "optimize.sh").chmod(0o755)
+    rows = [
+        [lab(k), pct(x), pct(f["volatility"][k]) if k in f["volatility"] else "Not given"]
+        for k, x in f["excess"].items()
+    ]
+    rows += [[lab(k), "None: inferred from the reference mix", "Not given"] for k in f["none"]]
+    title = f"The forecasts given to the optimizer, {f['source']}, as of {f['origin']}"
+    print(to_markdown([("table", "B-3", title, ["Class", "Return above cash", "Volatility"], rows)]), end="")
+    print(f"\nRun {args.out / 'optimize.sh'}, then mixes with --optimized {args.out}.")
+    return 0
+
+
 def cmd_mixes(args: argparse.Namespace) -> int:
     doc, sha = load_blocks(args.blocks)
-    age = (args.as_of - doc["document"]["as_of"]).days
-    if not 0 <= age <= 366:
-        raise IpsError(
-            f"the building blocks are as of {doc['document']['as_of']}; review them before a new mix"
-        )
-    hold = dict(args.hold)
+    _current(doc, args.as_of)
+    hold, stocks = dict(args.hold), sorted(set(args.stocks))
+    answers = {s: read_answer(doc, args.optimized, s, args.as_of) for s in stocks} if args.optimized else {}
     mixes = {
-        f"stocks-{_num((s * 100).normalize())}": build_mix(doc, s, args.cash, hold)
-        for s in sorted(set(args.stocks))
+        mix_name(s): build_mix(doc, s, args.cash, hold, answers.get(s, {}).get("weights")) for s in stocks
     }
     args.out.mkdir(parents=True, exist_ok=True)
     script = args.out / "measure.sh"
@@ -3023,6 +3279,15 @@ def cmd_mixes(args: argparse.Namespace) -> int:
     print(
         to_markdown([("table", "B-2", "Candidate mixes", ["Mix", *(lab(c) for c in classes)], rows)]), end=""
     )
+    if answers:
+        measured = next(iter(answers.values()))["volatility"]
+        print(
+            "\nDivided by the optimizer, then rounded. Volatility it used: "
+            + "; ".join(f"{lab(k)} {pct(v)}" for k, v in measured.items())
+            + "."
+        )
+    else:
+        print("\nDivided as the reference mix is: no forecast was used.")
     if doc["document"]["status"] != "final":
         print("\nThe building blocks are a draft: not for a client until they are approved.")
     return 0
@@ -3805,7 +4070,17 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma`")
     s.add_argument("--out", type=Path, required=True)
     s.set_defaults(func=cmd_assumptions)
+    s = sub.add_parser("optimize", help="write the optimizer's inputs for each mix, and the script (D10)")
+    s.add_argument("--blocks", type=Path, required=True)
+    s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma`")
+    s.add_argument("--stocks", type=_fraction, nargs="+", required=True, help="total stocks in each mix")
+    s.add_argument("--cash", type=_fraction, required=True)
+    s.add_argument("--as-of", type=_date, required=True, help="the month-end the mixes are for")
+    s.add_argument("--start", type=_date, required=True, help="the first month-end every fund has a price")
+    s.add_argument("--out", type=Path, required=True)
+    s.set_defaults(func=cmd_optimize)
     s = sub.add_parser("mixes", help="write candidate mixes and the script that measures them (D9)")
+    s.add_argument("--optimized", type=Path, help="the folder `optimize` wrote, once optimize.sh has run")
     s.add_argument("--blocks", type=Path, required=True)
     s.add_argument("--stocks", type=_fraction, nargs="+", required=True, help="total stocks in each mix")
     s.add_argument("--cash", type=_fraction, required=True)
