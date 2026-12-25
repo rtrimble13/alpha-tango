@@ -15,6 +15,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 - [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 0.3 and 0.4, still a draft: it uses what `investment-policy` 0.5.0 and 0.6.0 and `financial-plan` 0.3.0 added. No policy changes. The COO approved 0.3 on 2026-12-25.
 
+- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.2: corrects the example's result for the loss of the higher earner, from −157 to −37 thousand, and states what it assumes. No policy changes.
 - [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.1: steps A5, B3 and F4 drop the workarounds that beans 1.5.0 makes unnecessary. No policy changes.
 - [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.0 and [financial plan SOP](docs/sop/financial-plan-sop.md) 1.0, approved and in force. Nothing in their policy, steps or records changes from 0.5.
 
