@@ -4,7 +4,7 @@
   - **Economic balance sheet:** version 1.1. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
-  - **Asset allocation:** version 0.2. The owner decided its policies on 2026-12-25. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
+  - **Asset allocation:** version 0.3. The owner decided its policies on 2026-12-25, and the skill now builds and measures its mixes. It waits for the COO's approval, then the CCO's on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -77,7 +77,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 
 | Priority | Issue | Until it is built |
 |---|---|---|
-| P1 | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) The firm's asset classes as one file, and an expected return for the classes fafnir gives none | A note and a table by hand |
+| P1, built | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) The firm's asset classes as one file, and an expected return for the classes fafnir gives none | Done, in `investment-policy` 0.7.0 |
 | P2 | [alpha-tango#50](https://github.com/rtrimble13/alpha-tango/issues/50) The monthly drift sheet for every client | `pt allocation drift` for each client, and a sheet by hand |
 | P3 | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) Check a tilt before it goes in the book, and flag its end. P1 before the first tilt | The firm makes no tilts |
 | P3 | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) Repeat an optimizer run with lower estimates | A second run by hand |

@@ -7,6 +7,9 @@ output is generated from it. Subcommands:
   validate         check the file's structure and the cross-field rules V1 to V25 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
+  blocks           check the firm's building blocks: its asset classes, funds and starting splits (M.11)
+  assumptions      fill the classes fafnir gives no expected return, as the building blocks say (D8)
+  mixes            write candidate mixes from the building blocks, and measure.sh to measure them (D9)
   compare          print the candidate mixes side by side, to choose from (T-21)
   render           write ips.md and ips.html, and ips.pdf where a PDF engine is found
   derive           write po's constraints files, the optimization skill's limits, and apply.sh,
@@ -26,6 +29,10 @@ library only; Python 3.11+.
 
   python scripts/ips_tool.py validate ips.toml --json-out ips.json
   python scripts/ips_tool.py required-return ips.toml
+  python scripts/ips_tool.py blocks building-blocks.toml
+  python scripts/ips_tool.py assumptions --blocks building-blocks.toml --cma fafnir.csv --out cma.csv
+  python scripts/ips_tool.py mixes --blocks building-blocks.toml --stocks 0.40 0.45 0.50 --cash 0.05 \\
+      --start 2016-12-30 --as-of 2026-11-30 --out mixes/
   python scripts/ips_tool.py compare ips.toml
   python scripts/ips_tool.py render ips.toml --out docs/ [--previous old.toml] [--pdf]
   python scripts/ips_tool.py derive ips.toml --out derived/ --through 2026-11-30
@@ -926,7 +933,10 @@ CMA_COLUMNS = {
 
 
 def _csv_rows(path: Path) -> list[dict[str, str]]:
-    return list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+    try:
+        return list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+    except (OSError, UnicodeDecodeError) as exc:
+        raise IpsError(f"cannot read {path}: {exc}", 3) from exc
 
 
 def is_forecast(path: Path) -> bool:
@@ -940,6 +950,28 @@ def read_supplied(path: Path) -> dict[str, Decimal]:
         return {r["symbol"]: dec(r["expected_return"]) for r in _csv_rows(path)}
     except (KeyError, InvalidOperation) as exc:
         raise IpsError(f"{path.name}: needs the columns symbol and expected_return, both filled in") from exc
+
+
+def borrowed(cma: Path) -> dict[str, str]:
+    """Each class whose 10-year return `assumptions` took from another class, and which one."""
+    rows = _csv_rows(cma) if cma.is_file() else []
+    return {
+        r["class_code"]: r["borrowed_from"]
+        for r in rows
+        if r.get("borrowed_from") and r.get("horizon_years") == "10"
+    }
+
+
+def borrowed_text(loans: dict[str, str], classes: set[str]) -> str:
+    return ", ".join(f"{lab(k)} from {lab(v)}" for k, v in sorted(loans.items()) if k in classes)
+
+
+def borrowed_note(doc: dict[str, Any], base: Path) -> str:
+    """The sentence that marks a borrowed estimate beside the mixes, or nothing."""
+    cma = doc["allocation"].get("cma")
+    used = {k for c in doc["allocation"].get("candidates", []) for k, w in c["weights"].items() if dec(w)}
+    text = borrowed_text(borrowed(base / cma["file"]), used) if cma else ""
+    return f" Returns borrowed from another class, because the assumptions give none: {text}." if text else ""
 
 
 def expected_returns(doc: dict[str, Any], plan: dict[str, Any], cma: Path) -> dict[str, Any]:
@@ -969,15 +1001,274 @@ def expected_returns(doc: dict[str, Any], plan: dict[str, Any], cma: Path) -> di
     used = {r["class"] for r in doc["saa"] if dec(r["target"])}
     for c in doc["allocation"].get("candidates", []):
         used |= {k for k, w in c["weights"].items() if dec(w)}
-    if missing := sorted(used - set(by_class)):
-        raise IpsError(f"{cma.name}: no 10-year return for {', '.join(missing)}: use fafnir's class codes")
+    have = {c for c, r in by_class.items() if r["exp_return_arith"].strip()}
+    if missing := sorted(used - have):
+        raise IpsError(
+            f"{cma.name}: no 10-year return for {', '.join(missing)}: use fafnir's class codes, and fill a "
+            "class it gives none from the building blocks with `assumptions`"
+        )
     off = plan["costs"] + plan["tax_drag"]
     returns = {
         r["proxy"]: dec(by_class[r["class"]]["exp_return_arith"]) - off
         for r in doc["saa"]
         if r["class"] in used
     }
-    return {"returns": returns, "origin": origin, "model": model, "run": one["run_id"], "costs": off}
+    loans = borrowed_text(borrowed(cma), used)
+    return {
+        "returns": returns,
+        "origin": origin,
+        "model": model,
+        "run": one["run_id"],
+        "costs": off,
+        "borrowed": loans,
+    }
+
+
+# ── the firm's building blocks ──────────────────────────────────────────────────────────────
+
+BLOCKS_SCHEMA = "building-blocks/1.0"
+GROUPS = ("stocks", "bonds", "cash", "other")
+BLOCKS_SPEC: dict[str, Any] = {
+    "schema": req("const", value=BLOCKS_SCHEMA),
+    "document": req(
+        "table",
+        of={
+            "version": req("semver"),
+            "status": req("enum", values=["draft", "final"]),
+            "as_of": req("date"),
+            "prepared_by": opt("str"),
+            "reviewed_by": opt("str"),
+            "reviewed_on": opt("date"),
+            "approved_by": opt("str"),
+            "approved_on": opt("date"),
+        },
+    ),
+    "step": req("fraction"),
+    "split": req(
+        "table",
+        of={g: req("table", of={"source": req("str"), "as_of": req("date")}) for g in ("stocks", "bonds")},
+    ),
+    "class": req(
+        "array",
+        min=1,
+        of={
+            "class": req("classname"),
+            "description": req("str"),
+            "group": req("enum", values=list(GROUPS)),
+            "proxy": req("str"),
+            "why": req("str"),
+            # A core class has a share of its group. A class held for a purpose replaces another one.
+            "share": opt("fraction"),
+            "purpose": opt("str"),
+            "replaces": opt("classname"),
+            "max": opt("fraction"),
+            # The fafnir class whose return stands in while fafnir gives this one none, and why.
+            "borrows": opt("classname"),
+            "borrows_why": opt("str"),
+        },
+    ),
+}
+
+
+def blocks_problems(doc: dict[str, Any]) -> list[str]:
+    """B1 to B7 (Section M.11), after the structure."""
+    p: list[str] = []
+    check_table(BLOCKS_SPEC, doc, "", p)
+    if p:
+        return [x.replace(SCHEMA, BLOCKS_SCHEMA) for x in p]
+    d, rows, step = doc["document"], doc["class"], dec(doc["step"])
+    names = [r["class"] for r in rows]
+    core = {r["class"]: r for r in rows if "share" in r}
+    if len(set(names)) != len(names) or len({r["proxy"] for r in rows}) != len(rows):
+        p.append("B1 class: a class or a proxy appears more than once")
+    if step == 0 or Decimal(1) % step:
+        p.append(f"B2 step: {step} does not divide 1 evenly")
+    for g in GROUPS[:3]:
+        total = sum((dec(r["share"]) for r in core.values() if r["group"] == g), Decimal(0))
+        if total != 1:
+            p.append(f"B3 class: the core shares of {g} sum to {total}, not exactly 1")
+    for r in rows:
+        where = f"class {r['class']}"
+        if ("share" in r) == ("purpose" in r):
+            p.append(f"B4 {where}: has either a share of its group, or a purpose")
+        if "purpose" in r and r.get("replaces") not in core:
+            p.append(f"B4 {where}: a class held for a purpose replaces a class that has a share")
+        if "share" in r and r["group"] == "other":
+            p.append(f"B4 {where}: a class in the group other is held only for a purpose")
+        if "borrows" in r and ("borrows_why" not in r or r["borrows"] == r["class"]):
+            p.append(f"B5 {where}: a borrowed estimate names another class, and says why")
+    for g, s in doc["split"].items():
+        if not 0 <= (d["as_of"] - s["as_of"]).days <= 93:
+            p.append(f"B6 split.{g}: its source is dated {s['as_of']}, not within three months of the review")
+    if d["status"] == "final":
+        needs = ("prepared_by", "reviewed_by", "reviewed_on", "approved_by", "approved_on")
+        p += [f"B7 document.{k}: needed in a final file" for k in needs if k not in d]
+    return p
+
+
+def load_blocks(path: Path) -> tuple[dict[str, Any], str]:
+    doc, sha = load(path)
+    if p := blocks_problems(doc):
+        raise IpsError(f"{path} is not a valid {BLOCKS_SCHEMA}:\n  " + "\n  ".join(p))
+    return doc, sha
+
+
+def fill_assumptions(blocks: dict[str, Any], cma: Path) -> tuple[str, dict[str, str]]:
+    """D8: fafnir's CSV, with the returns of each listed class it gives none taken from the class the
+    building blocks name. A class fafnir covers keeps its own."""
+    if not is_forecast(cma):
+        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
+    rows = _csv_rows(cma)
+    if "borrowed_from" in rows[0]:
+        raise IpsError(f"{cma.name}: is already filled; start from fafnir's own file")
+    figures = [c for c in rows[0] if c.startswith("exp_return")]
+    keep = {*CMA_COLUMNS, *figures}
+    every = {(r["class_code"], r["horizon_years"]): {**r, "borrowed_from": ""} for r in rows}
+    have = {k: r for k, r in every.items() if all(r[c].strip() for c in figures)}
+    horizons = list(dict.fromkeys(h for _, h in have))
+    loans, wrong = {}, []
+    for row in blocks["class"]:
+        name, source = row["class"], row.get("borrows")
+        lacks = [h for h in horizons if (name, h) not in have]
+        if not lacks:
+            continue
+        if lacks != horizons:
+            wrong.append(f"{name}: has a return at some horizons and not others")
+        elif not source:
+            wrong.append(
+                f"{name}: fafnir gives no expected return, and the building blocks name none to borrow"
+            )
+        elif not all((source, h) in have for h in horizons):
+            wrong.append(f"{name}: borrows from {source}, which has no expected return either")
+        else:
+            loans[name] = source
+            for h in horizons:
+                lender = have[source, h]
+                own = every.get((name, h)) or {k: v if k in keep else "" for k, v in lender.items()}
+                every[name, h] = {
+                    **own,
+                    **{c: lender[c] for c in figures},
+                    "class_code": name,
+                    "borrowed_from": source,
+                }
+    if wrong:
+        raise IpsError("\n  ".join([f"{cma.name}: cannot be filled:", *wrong]))
+    text = io.StringIO()
+    writer = csv.DictWriter(text, [*rows[0], "borrowed_from"], lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(every.values())
+    return text.getvalue(), loans
+
+
+def round_split(total: Decimal, shares: dict[str, Decimal], step: Decimal) -> dict[str, Decimal]:
+    """D9: a total divided by the shares into whole steps that add up to it. The largest remainders round
+    up, and the class listed first wins a tie."""
+    out = {k: (total * s // step) * step for k, s in shares.items()}
+    short = int((total - sum(out.values(), Decimal(0))) / step)
+    by_need = sorted(shares, key=lambda k: out[k] - total * shares[k])
+    for k in by_need[:short]:
+        out[k] += step
+    return {k: v for k, v in out.items() if v}
+
+
+def build_mix(
+    blocks: dict[str, Any], stocks: Decimal, cash: Decimal, hold: dict[str, Decimal]
+) -> dict[str, Decimal]:
+    """One mix: the shares of stocks and cash, the starting splits, then what is held for a purpose."""
+    step, listed = dec(blocks["step"]), {r["class"]: r for r in blocks["class"]}
+    totals = {"stocks": stocks, "bonds": 1 - stocks - cash, "cash": cash}
+    if min(totals.values()) < 0 or any(v % step for v in (*totals.values(), *hold.values())):
+        raise IpsError(
+            f"stocks {stocks} and cash {cash}: every weight is a multiple of {step}, up to 1 in all"
+        )
+    mix: dict[str, Decimal] = {}
+    for g, total in totals.items():
+        shares = {k: dec(r["share"]) for k, r in listed.items() if r["group"] == g and "share" in r}
+        mix |= round_split(total, shares, step)
+    for name, weight in hold.items():
+        row = listed.get(name)
+        if not row or "purpose" not in row:
+            raise IpsError(f"{name}: is not a class the building blocks list for a purpose")
+        if weight > dec(row.get("max", 1)):
+            raise IpsError(f"{name}: {weight} is over the most the building blocks allow, {row['max']}")
+        left = mix.get(row["replaces"], Decimal(0)) - weight
+        if left < 0:
+            raise IpsError(f"{name}: replaces {row['replaces']}, and the mix holds less than {weight} of it")
+        mix[row["replaces"]], mix[name] = left, weight
+    return {k: mix[k] for k in listed if mix.get(k)}
+
+
+def measure_script(
+    blocks: dict[str, Any], sha: str, mixes: dict[str, dict[str, Decimal]], start: dt.date, as_of: dt.date
+) -> str:
+    proxy = {r["class"]: r["proxy"] for r in blocks["class"]}
+    funds = [proxy[k] for k in proxy if any(k in m for m in mixes.values())]
+    out = [
+        "#!/usr/bin/env bash",
+        f"# Measures the candidate mixes. Generated by ips_tool.py mixes from building blocks "
+        f"{blocks['document']['version']}",
+        f"# (SHA-256 {sha}): regenerate, do not edit. Writes only in this folder.",
+        "#",
+        "# Usage: PLAN_TOOL=path/to/plan_tool.py [EXPECTED=expected.csv] ./measure.sh",
+        "#   PLAN_TOOL  the financial-plan skill's script, for the worst fall",
+        "#   EXPECTED   what `ips_tool.py expected` wrote. Without it po uses past average returns, only to",
+        "#              find the volatility: leave the expected returns' basis out of the IPS.",
+        "#   MONTHS     the months of history po reads (60)",
+        "# Prices come from fafnir through duk, and bmk reads PORTABLE_SOURCE (fafnir).",
+        "set -euo pipefail",
+        ': "${PLAN_TOOL:?the path of plan_tool.py}"',
+        "returns=(--expected historical)",
+        'if [[ -n "${EXPECTED:-}" ]]; then',
+        '  returns=(--expected supplied --expected-file "$(realpath "$EXPECTED")")',
+        "fi",
+        'PLAN_TOOL=$(realpath "$PLAN_TOOL")',
+        'cd "$(dirname "$0")"',
+        'export PORTABLE_SOURCE="${PORTABLE_SOURCE:-fafnir}"',
+        "mkdir -p prices",
+        f"for s in {' '.join(funds)}; do",
+        f'  duk ph "$s" --adj --close -f month -s 1999-01-01 -e {iso(as_of)} --csv \\',
+        '    -o "prices/$s.csv" >/dev/null',
+        "done",
+        "measure() {  # name, then SYMBOL=WEIGHT for each fund",
+        "  local name=$1 b x mix=()",
+        "  shift",
+        '  rm -f "$name.bmk" "$name.bmk-shm" "$name.bmk-wal"',
+        '  b=(bmk --bmk "$name.bmk")',
+        "  {",
+        f'    bmk init "$name.bmk" --name "$name" --description "A candidate mix" --base-date {iso(start)}',
+        f'    for x in "$@"; do "${{b[@]}}" --as-of {iso(start)} security add "${{x%%=*}}"; done',
+        '    "${b[@]}" methodology set --weighting custom --rebalance quarterly \\',
+        f"      --effective-from {iso(start)}",
+        f'    "${{b[@]}}" reconstitute "$@" --effective-date {iso(start)}',
+        f'    "${{b[@]}}" refresh --through {iso(as_of)}',
+        '    "${b[@]}" schedule propose',
+        '    "${b[@]}" schedule accept',
+        '    "${b[@]}" build',
+        '  } >"$name.log"',
+        f'  po --bmk "$name.bmk" --as-of {iso(as_of)} --format json frontier "${{returns[@]}}" --points 2 \\',
+        '    --months "${MONTHS:-60}" >"$name.frontier.json"',
+        '  for x in "$@"; do mix+=(--mix "prices/${x%%=*}.csv=${x#*=}"); done',
+        '  python3 "$PLAN_TOOL" fall "${mix[@]}" >"$name.fall.json"',
+        "}",
+        "sha() { sha256sum \"$1\" | cut -d' ' -f1; }",
+        'here=$(basename "$PWD")',
+        'echo "# Paste into the IPS, beside this folder." >candidates.toml',
+    ]
+    for name, mix in mixes.items():
+        weights = ", ".join(f"{k} = {_toml_str(_num(w))}" for k, w in mix.items())
+        out += [
+            "",
+            f"measure {name} " + " ".join(f"{proxy[k]}={_num(w)}" for k, w in mix.items()),
+            "cat >>candidates.toml <<EOF",
+            "",
+            "[[allocation.candidates]]",
+            f"name = {_toml_str(name)}",
+            f"weights = {{ {weights} }}",
+            f'frontier = {{ file = "$here/{name}.frontier.json", sha256 = "$(sha {name}.frontier.json)" }}',
+            f'fall = {{ file = "$here/{name}.fall.json", sha256 = "$(sha {name}.fall.json)" }}',
+            "EOF",
+        ]
+    return "\n".join([*out, 'echo "wrote candidates.toml"', ""])
 
 
 def load_questionnaire(version: str) -> dict[str, Any]:
@@ -1916,7 +2207,8 @@ def build_model(
     if alloc.get("candidates"):
         rows = candidate_rows(doc, read_candidates(doc, base))
         m.append(("table", "T-21", "The mixes considered", CANDIDATE_HEADERS, rows))
-        m.append(("p", f"The required return is {pct(ro['required'])}. {CANDIDATE_NOTE}"))
+        note = CANDIDATE_NOTE + borrowed_note(doc, base)
+        m.append(("p", f"The required return is {pct(ro['required'])}. {note}"))
         if "choice_reason" in alloc:
             m.append(("p", f"Why this mix: {alloc['choice_reason']}"))
     ev = read_evidence(doc, base)
@@ -2638,13 +2930,101 @@ def cmd_expected(args: argparse.Namespace) -> int:
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     cma, made = (_toml_str(os.path.relpath(p, base)) for p in (args.cma, args.out))
     source = _toml_str(f"{out['model']}, run {out['run']}, 10-year arithmetic returns")
-    cited = _toml_str(f"{out['model']} of {out['origin']}, less {out['costs']} a year of costs in the plan")
+    loans = f"; borrowed estimates: {out['borrowed']}" if out["borrowed"] else ""
+    cited = _toml_str(
+        f"{out['model']} of {out['origin']}, less {out['costs']} a year of costs in the plan{loans}"
+    )
     print(
         f"# Paste into the IPS.\n[allocation.cma]\nfile = {cma}\nsource = {source}\nas_of = {out['origin']}\n"
         f'sha256 = "{sha256_of(args.cma)}"\n\n[implementation.expected_returns]\nsource = "supplied"\n'
         f"file = {made}\ncited = {cited}\nas_of = {out['origin']}\n"
         'basis = { real = false, after_tax = true, net_of_fees = true, compounding = "arithmetic" }'
     )
+    return 0
+
+
+def cmd_blocks(args: argparse.Namespace) -> int:
+    doc, sha = load_blocks(args.blocks)
+    rows = [
+        [
+            lab(r["class"]),
+            r["proxy"],
+            f"{pct(r['share'], 0)} of {r['group']}"
+            if "share" in r
+            else f"For a purpose, in place of {lab(r['replaces'])}: {r['purpose']}",
+            f"Its own, or {lab(r['borrows'])}'s: {r['borrows_why']}" if "borrows" in r else "Its own",
+            r["why"],
+        ]
+        for r in doc["class"]
+    ]
+    d = doc["document"]
+    headers = ["Class", "Measuring fund", "Used", "Expected return", "Why it is on the list"]
+    title = f"Building blocks {d['version']} ({d['status']}), as of {iso(d['as_of'])}"
+    split = "; ".join(f"{g}: {s['source']}, {iso(s['as_of'])}" for g, s in doc["split"].items())
+    model = [("table", "B-1", title, headers, rows), ("p", f"Starting splits from {split}. SHA-256 {sha}.")]
+    print(to_markdown(model), end="")
+    return 0
+
+
+def cmd_assumptions(args: argparse.Namespace) -> int:
+    doc, sha = load_blocks(args.blocks)
+    text, loans = fill_assumptions(doc, args.cma)
+    args.out.write_text(text, encoding="utf-8")
+    print(
+        json.dumps(
+            {
+                "written": str(args.out),
+                "sha256": sha256_of(args.out),
+                "borrowed": loans,
+                "from": {"cma_sha256": sha256_of(args.cma), "building_blocks_sha256": sha},
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _holding(text: str) -> tuple[str, Decimal]:
+    name, _, weight = text.partition("=")
+    try:
+        return name, dec(weight)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{text}: write it as class=0.05") from exc
+
+
+def _fraction(text: str) -> Decimal:
+    try:
+        value = dec(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    if not 0 <= value <= 1:
+        raise argparse.ArgumentTypeError(f"{text}: write 45% as 0.45")
+    return value
+
+
+def cmd_mixes(args: argparse.Namespace) -> int:
+    doc, sha = load_blocks(args.blocks)
+    age = (args.as_of - doc["document"]["as_of"]).days
+    if not 0 <= age <= 366:
+        raise IpsError(
+            f"the building blocks are as of {doc['document']['as_of']}; review them before a new mix"
+        )
+    hold = dict(args.hold)
+    mixes = {
+        f"stocks-{_num((s * 100).normalize())}": build_mix(doc, s, args.cash, hold)
+        for s in sorted(set(args.stocks))
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    script = args.out / "measure.sh"
+    script.write_text(measure_script(doc, sha, mixes, args.start, args.as_of), encoding="utf-8")
+    script.chmod(0o755)
+    classes = [r["class"] for r in doc["class"] if any(r["class"] in m for m in mixes.values())]
+    rows = [[n, *(pct(m.get(c, 0), 0) for c in classes)] for n, m in mixes.items()]
+    print(
+        to_markdown([("table", "B-2", "Candidate mixes", ["Mix", *(lab(c) for c in classes)], rows)]), end=""
+    )
+    if doc["document"]["status"] != "final":
+        print("\nThe building blocks are a draft: not for a client until they are approved.")
     return 0
 
 
@@ -2668,7 +3048,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
     required = pct(doc["return_objective"]["required"])
     model = [
         ("table", "T-21", "The mixes considered", CANDIDATE_HEADERS, candidate_rows(doc, mixes)),
-        ("p", f"The required return is {required}. {CANDIDATE_NOTE}"),
+        ("p", f"The required return is {required}. {CANDIDATE_NOTE}{borrowed_note(doc, args.ips.parent)}"),
     ]
     print(to_markdown(model), end="")
     return 0
@@ -3417,6 +3797,25 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma --horizon 10y`")
     s.add_argument("--out", type=Path, required=True)
     s.set_defaults(func=cmd_expected)
+    s = sub.add_parser("blocks", help="check the firm's building blocks and print them")
+    s.add_argument("blocks", type=Path)
+    s.set_defaults(func=cmd_blocks)
+    s = sub.add_parser("assumptions", help="fill the classes fafnir gives no expected return (D8)")
+    s.add_argument("--blocks", type=Path, required=True)
+    s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma`")
+    s.add_argument("--out", type=Path, required=True)
+    s.set_defaults(func=cmd_assumptions)
+    s = sub.add_parser("mixes", help="write candidate mixes and the script that measures them (D9)")
+    s.add_argument("--blocks", type=Path, required=True)
+    s.add_argument("--stocks", type=_fraction, nargs="+", required=True, help="total stocks in each mix")
+    s.add_argument("--cash", type=_fraction, required=True)
+    s.add_argument(
+        "--hold", type=_holding, action="append", default=[], help="a class for a purpose, =weight"
+    )
+    s.add_argument("--as-of", type=_date, required=True, help="the month-end the mixes are measured on")
+    s.add_argument("--start", type=_date, required=True, help="a session at least --months before it, for po")
+    s.add_argument("--out", type=Path, required=True)
+    s.set_defaults(func=cmd_mixes)
     s = sub.add_parser("compare", help="print the candidate mixes side by side, before one is chosen")
     s.add_argument("ips", type=Path)
     s.set_defaults(func=cmd_compare)

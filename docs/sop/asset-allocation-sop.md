@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -180,7 +180,7 @@ flowchart LR
 
 | Output | Form and home | Goes to |
 |---|---|---|
-| The building blocks | A dated note and files in the firm's private files, `allocation/<date>/` | Every client's mix |
+| The building blocks | `building-blocks.toml`, a dated note and the source files, in the firm's private files, `allocation/<date>/` | Every client's mix |
 | The candidate mixes, with their measurements | `ips/<version>/` in the client folder | IPS SOP, step B4 |
 | Tilt decision, if any | `allocation/tilts/<date>/` in the firm's private files, with a copy in each client folder | Book of record; implementation |
 | Monthly drift sheet, and each decision | `allocation/drift/<month>/` in the firm's private files | Implementation; the quarterly check |
@@ -199,7 +199,7 @@ Once a year for the whole firm. No client data is used.
 
 #### A1. List the asset classes
 
-Start from this list. Test each class, and any proposed addition, against P1.
+Copy the `investment-policy` skill's [blank file](../../skills/portfolio-management/investment-policy/assets/building-blocks-template.toml) to `building-blocks.toml`. It already holds this list. Test each class, and any proposed addition, against P1.
 
 | Class | What it holds | When it is used |
 |---|---|---|
@@ -228,7 +228,7 @@ Left out, with the reason:
 The reasons that give a figure come from fund prices for January 2007 to November 2026, measured on 2026-12-25. They are one stretch of history, with one deep crisis and one bout of high inflation.
 
 - **Who:** Portfolio manager
-- **Check:** Each class has its reason in the note, and an answer to each test in P1. Each class left out has its reason too.
+- **Check:** Each class has its reason in the file, and its answer to each test in P1 in the note. Each class left out has its reason in the note too.
 - **If not:** Leave the class off the list.
 - **Meets:** P1, P2
 
@@ -244,18 +244,21 @@ Choose a broad, low-cost index fund with long history. Start from VTI, EFA, EEM,
 
 #### A3. Set the starting splits
 
-**Stocks.** Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page with its date. For each total share in stocks, multiply, then round to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks.
+**Stocks.** Take the three shares from a published world stock index that covers developed and emerging markets, such as MSCI ACWI. Save the page, and enter the shares, the source and its date in the file.
 
-**Bonds.** Put half in intermediate Treasuries and half in core bonds. If the halves are not multiples of 5%, Treasuries take the larger part.
+**Bonds.** Put half in intermediate Treasuries and half in core bonds.
+
+**Rounding.** The skill builds each mix from these splits. For each total share in stocks it multiplies, then rounds to 5 points so that the parts add up to the total. The largest remainders round up. A part that rounds to nothing is left out, which happens only in mixes with few stocks. If the halves of the bonds are not multiples of 5%, Treasuries take the larger part.
 
 - **Who:** Operator
-- **Check:** The three shares add up to 100%, the source is dated within three months, and a second person or a later-day repeat gets the same table.
+- **With:** `ips_tool.py blocks`
+- **Check:** The command accepts the file. It refuses shares that do not add up to 100%, or a source more than three months older than the file. The shares match the saved page.
 - **If not:** Use the next month-end's figures.
 - **Meets:** P3, P5
 
 #### A4. Set the expected returns
 
-Save the approved CMAs, with their model version and date. For a class they do not cover, name the class whose estimate it uses. Start from:
+Save the approved CMAs, with their model version and date. For a class they do not cover, the file names the class whose estimate it uses, and why. The skill then writes a second copy of the CMAs with those estimates filled in and marked. Keep both. Start from:
 
 | Class | Estimate used today | Why |
 |---|---|---|
@@ -266,20 +269,21 @@ Save the approved CMAs, with their model version and date. For a class they do n
 | Municipal bonds | Intermediate US Treasuries | It claims no advantage. The choice rests on the after-tax test in step B2. |
 | Broad commodities | Cash | No class is close. The fund earns interest on the cash it holds, and the firm claims nothing more. |
 
-The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own.
+The owner has asked for the firm's own assumptions to cover these classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)). When approved ones do, a class uses its own, and the skill stops borrowing for it.
 
 - **Who:** Portfolio manager
-- **With:** `duk forecast cma`
+- **With:** `duk forecast cma`, then `ips_tool.py assumptions`
 - **Check:** Every class has an estimate, its source, and a mark if it is borrowed. No figure is a past average.
 - **If not:** If no CMAs are approved, record "no expected returns". Mixes are then built without them (X2).
 - **Meets:** P4
 
 #### A5. Review and approve the building blocks [Critical]
 
-The reviewer repeats A3, checks each fund's first date and last price, and asks what the list leaves out. The COO then approves it.
+The reviewer compares the shares with the saved page, checks each fund's first date and last price, and asks what the list leaves out. The COO then approves it, and the file's status becomes `final`.
 
 - **Who:** Reviewer, then COO
-- **Check:** The note names the preparer, the reviewer, the COO's approval and each date. It says what changed since last year and why.
+- **With:** `ips_tool.py blocks`, which refuses a final file without the names and dates
+- **Check:** The file names the preparer, the reviewer, the COO's approval and each date. The note says what changed since last year and why.
 - **If not:** Last year's building blocks stay in use until they are 12 months old. After that, X3.
 - **Meets:** P2
 
@@ -307,6 +311,7 @@ Apply the splits from A3. Then apply the client's restrictions, and any class he
 Record each departure with its reason.
 
 - **Who:** Portfolio manager
+- **With:** `ips_tool.py mixes`, with `--hold` for a class held for a purpose. For a restriction or another reason, change the weights by hand and say so.
 - **Check:** Each mix adds up to 100%, and every weight is 0% or a multiple of 5%. Every departure from the starting splits has a reason that P7 allows.
 - **If not:** Return to the starting splits.
 - **Meets:** P5, P7
@@ -316,7 +321,7 @@ Record each departure with its reason.
 Find each mix's worst fall, in percent and in dollars, its volatility, and its expected return after the plan's costs.
 
 - **Who:** Operator
-- **With:** `plan_tool.py fall` for the worst fall; `bmk` for a benchmark file of each mix; `ips_tool.py expected` and `po frontier` for the return and volatility; `ips_tool.py compare` to set them side by side
+- **With:** `ips_tool.py expected` for the returns; `measure.sh`, which step B2 wrote, for a benchmark file, the volatility and the worst fall of each mix; `ips_tool.py compare` to set them side by side
 - **Check:** Every mix has the same as-of date, funds and costs. Each fall runs from a high in 2007 to a low in 2009, or the notes explain why not. A borrowed estimate is marked.
 - **If not:** Correct the input and measure every mix again, not only the one that was wrong.
 - **Meets:** P4, P6
@@ -430,7 +435,7 @@ Use cash coming in or going out first, then sales that cost the least tax. Go ba
 #### E1. Test every SAA against new estimates
 
 - **Who:** Operator, reviewed by the portfolio manager
-- **With:** `ips_tool.py expected`, then `po frontier`
+- **With:** `ips_tool.py assumptions` and `expected`, then `po frontier`
 - **Check:** Within 30 days of new CMAs being approved, each client's mix has a new expected return beside its required return.
 - **If not:** Record the late ones in the exception log.
 - **Meets:** P10
@@ -480,7 +485,7 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 | Record | Shows | Home | Kept by |
 |---|---|---|---|
-| Building-blocks note, with its sources, review and approval | What every mix rests on, and who approved it | `allocation/<date>/` | Portfolio manager |
+| Building-blocks file and note, with their sources, review and approval | What every mix rests on, and who approved it | `allocation/<date>/` | Portfolio manager |
 | Candidate mixes, their measurements and reasons for any departure | The client had a real choice, measured the same way | `ips/<version>/` | Portfolio manager |
 | Optimizer runs, with their inputs | What was tested, and why it was or was not followed | `ips/<version>/` | Operator |
 | Tilt method, notes, client list, reviews and results | Tilts were decided by the method, and shared fairly | `allocation/tilts/` | Portfolio manager |
@@ -495,18 +500,19 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 ## 8. Skills and tools
 
-Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
+Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.7.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
 
 - **Mixes:** the falls in section 2, on fafnir's month-end prices of VTI, EFA, EEM, IEI, AGG and BIL. The optimizer runs used placeholder estimates, SPY for US stocks, and 119 months of history.
+- **Steps A3, A4 and B2 to B3:** run in order on the invented household, with placeholder estimates for US stocks, Treasuries and cash. The commands wrote the mixes in section 2 with the same weights and falls, and named the three borrowed estimates in the comparison.
 - **`portfolio-optimization`, Task 1:** run from plan to report on a mix of three funds. Its checks passed, with a warning that the IPS was a draft.
 - **Tilts and drift:** steps C2, C4 and D1, on a copy of the repository's invented test household.
 - **Not tried:** `duk forecast cma`, because no CMAs are approved, and steps D3 and E4.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A1 to A3, B1, B2 | None | Manual | There is no file for the class list, funds and splits, and no command that builds the mixes. Write the note, and work out the table by hand. Look up municipal yields on the fund company's site. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) |
-| A4, B3, E1 | `duk forecast cma`; `investment-policy` `expected` | Partial | The first model covers US stocks, Treasuries and cash only, and `expected` refuses any other class. Write the expected-returns file for `po` by hand from the table in A4, less the plan's costs, and mark the borrowed figures. Until CMAs are approved, X2. | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49), [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
-| B3 | `plan_tool.py fall`; `bmk`; `po frontier`; `ips_tool.py compare` | Aligned | Build a benchmark file for each mix first. | None needed |
+| A1 to A3, B1, B2 | `investment-policy` `blocks` and `mixes` | Aligned | Look up municipal yields on the fund company's site. A mix changed for a restriction is written by hand. | None needed |
+| A4, B3, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The first model covers US stocks, Treasuries and cash only, and the other classes borrow. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
+| B3 | `investment-policy`: `measure.sh` and `compare`; `plan_tool.py fall`; `bmk`; `po frontier` | Aligned | | None needed |
 | B4 | `portfolio-optimization`, Task 1 | Partial | It does not repeat a run with lower estimates. Copy the file, lower one figure, and run it again. The limits file it reads has no limit on stocks in total, so add one by hand. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
 | B6 | `pt`; `investment-policy`, Task 3 | Aligned | | None needed |
 | C1 to C5 | `pt allocation target set`; `investment-policy`, Task 3 | Partial | `pt` accepts a target outside the range, a tilt can hide drift, and nothing watches the end date. Do the checks in C2 by hand, in that order, and use the calendar. | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) |
@@ -524,7 +530,7 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfoli
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(B) Fair Dealing](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b), [III(C) Suitability](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-c) and V(A) Diligence and Reasonable Basis
 - **Concepts:** CFA Program, Level III: the tests for an asset class; strategic and tactical asset allocation; the sensitivity of mean-variance optimization to its inputs; rebalancing corridors
 - **Decisions and methods in the codebases:**
-  - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts
+  - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts, and section M.11, on the building-blocks file
   - portable: [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
   - norn: [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8: which classes have an expected return, and how it is made
 - **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); `portfolio-implementation-sop.md` and `capital-market-assumptions-sop.md`, planned
@@ -535,3 +541,4 @@ Checked on 2026-12-25 with portable 0.34.0, `investment-policy` 0.6.0, `portfoli
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-25 | Claude, for the owner | The owner agreed the policies: no tilts at first (P11), stocks by world market share (P3), borrowed estimates (P4) and monthly drift checks (P17, P18). After research into other classes, intermediate Treasuries take half of the bonds, and municipal bonds and commodities may be used for a purpose (P1, P3, P5, P7, A1 to A4, B2). The example is measured again. |
+| 0.3 | 2026-12-25 | Claude, for the owner | Steps A1 to A5, B2, B3 and E1 use what `investment-policy` 0.7.0 added: the building blocks as one file, borrowed estimates filled in and marked, and the mixes built and measured by the skill. No policy changes. |

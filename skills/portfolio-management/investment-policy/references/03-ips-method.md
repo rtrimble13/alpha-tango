@@ -13,7 +13,8 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
 - [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
-- [M.10 The derivations D1 to D7](#m10-the-derivations-d1-to-d7)
+- [M.10 The derivations D1 to D9](#m10-the-derivations-d1-to-d9)
+- [M.11 The firm's building blocks](#m11-the-firms-building-blocks)
 
 ### M.1 The IPS's parts
 
@@ -97,7 +98,7 @@ Approaches, as the curriculum names them, and when each fits:
 
 Expected returns given to `po` are **arithmetic** annual means (mean-variance needs them; `compounding = "arithmetic"` in `[implementation]`). The required return is geometric. T-12 compares them through D3; the IPS states that it is an approximation.
 
-**From fafnir's assumptions.** `expected` writes the file `po` reads: each class's 10-year `exp_return_arith` from `duk forecast cma`, less the plan's advisory fee, fund costs and tax drag, keyed by the class's proxy. The result is nominal, after tax and net of fees, the basis the required return needs. It refuses assumptions whose inflation, date or model is not the plan's, and a class fafnir has no code for.
+**From fafnir's assumptions.** `expected` writes the file `po` reads: each class's 10-year `exp_return_arith` from `duk forecast cma`, less the plan's advisory fee, fund costs and tax drag, keyed by the class's proxy. The result is nominal, after tax and net of fees, the basis the required return needs. It refuses assumptions whose inflation, date or model is not the plan's, and a class with no return, whether fafnir has no code for it or leaves its return blank. `assumptions` fills those from the firm's building blocks (M.11).
 
 When T-12 shows the SAA **falls short** of the required return or **breaches** a limit, put the trade-off to the owner: more risk (within ability), a lower requirement (goals, savings, horizon), or accept the shortfall knowingly. Record the decision in the rationale.
 
@@ -140,7 +141,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V24 | A final `ips/1.2` file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
 | V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
 
-### M.10 The derivations D1 to D7
+### M.10 The derivations D1 to D9
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -153,3 +154,28 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |
 | D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the three losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
 | D7 | Each class's expected return for `po`: fafnir's 10-year arithmetic return less the plan's advisory fee, fund costs and tax drag | `expected`, V25 |
+| D8 | The return of a class fafnir gives none: every return figure of the class the building blocks name, at each horizon, with that class in the column `borrowed_from` | `assumptions`, T-21 |
+| D9 | A candidate mix's weights: each total times its group's shares, in whole steps, the largest remainders rounded up and a tie to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
+
+### M.11 The firm's building blocks
+
+A firm that keeps more than one IPS keeps one list of the asset classes they may use, so that two clients with the same needs start from the same mix. The list is a TOML file, `building-blocks/1.0`, dated and approved like any policy; start from `assets/building-blocks-template.toml`. It holds no client data. `blocks` checks it and prints it.
+
+Each class has a name (fafnir's class code where it has one), the fund it is measured by, its group (`stocks`, `bonds`, `cash` or `other`) and why it is on the list, and is one of two kinds:
+
+- **a core class** has a `share` of its group, and is in every mix;
+- **a class held for a purpose** states the `purpose` and the core class it `replaces`, and may state a `max`. It is in a mix only when the owner has that purpose.
+
+| Rule | What it requires |
+|---|---|
+| B1 | No class or fund appears twice |
+| B2 | `step`, the smallest move in a weight, divides 1 evenly |
+| B3 | The core shares of stocks, of bonds and of cash each sum to exactly 1 |
+| B4 | A class has a share or a purpose, never both. A class held for a purpose replaces a core class. The group `other` is only for a purpose |
+| B5 | A class that `borrows` a return names another class, and says why in `borrows_why` |
+| B6 | Each split's source is dated within three months before the file |
+| B7 | A `final` file says who prepared, reviewed and approved it, and when |
+
+**Borrowed returns.** fafnir may give a class no expected return. `assumptions` takes its CSV and writes another in which each listed class without one has the return of the class it `borrows` (D8). A class fafnir covers always keeps its own, so an estimate stops being borrowed on the first set of assumptions that has one. Keep both files, and cite the filled one as `[allocation.cma]`: `expected`, V25 and `financial-plan`'s `project --cma` all read it. The IPS names each borrowed return beside T-21 and in Appendix A. `assumptions` refuses a class with no return and nothing to borrow.
+
+**Mixes.** `mixes` takes the total in stocks for each mix, the cash, and any class held for a purpose (`--hold commodities=0.05`), and writes each mix's weights (D9) into one script, `measure.sh`. It refuses a list more than a year old, a total that is not a multiple of the step, and a purpose class over its maximum or larger than what it replaces. `measure.sh` gets the funds' prices from fafnir, builds a `.bmk` for each mix, runs `po frontier` and `plan_tool.py fall`, and writes `candidates.toml` to paste into the IPS. Pass `EXPECTED`, the file `expected` wrote; without it `po` uses past averages only to find the volatility, and the returns are not to be tested. To write `expected.csv` before the mixes exist, give every class in them an `[[saa]]` row, at the middle mix's weights.
