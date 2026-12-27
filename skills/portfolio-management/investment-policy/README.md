@@ -19,6 +19,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 - [Using the skill](#using-the-skill)
 - [What you get](#what-you-get)
 - [How an IPS is made](#how-an-ips-is-made)
+- [One list of asset classes for every IPS](#one-list-of-asset-classes-for-every-ips)
 - [Checking the book against the IPS](#checking-the-book-against-the-ips)
 - [When the skill stops](#when-the-skill-stops)
 - [Limitations](#limitations)
@@ -99,6 +100,19 @@ An excerpt of T-12, from the synthetic household in the tests:
 | 6. Validate, render, derive | Twenty rules checked; the document; `apply.sh` and the constraints files |
 | 7. QA and deliver | A checklist; what is still proposed; what fails in T-12; what to run |
 
+## One list of asset classes for every IPS
+
+A firm with more than one client can keep its asset classes in one dated file, `building-blocks.toml`: the fund that measures each class, the firm's own reference mix and limits, how the optimizer is set, the classes held only for a purpose, and which class's expected return stands in when fafnir gives one none. From it:
+
+| Command | What it does |
+|---|---|
+| `blocks` | Checks the file and prints it |
+| `assumptions` | Fills fafnir's assumptions with the borrowed returns, each marked in the IPS |
+| `optimize` | Writes fafnir's return forecasts, the limits and a script that has `po` divide each mix: Black-Litterman returns that start from the reference mix, and a robust objective |
+| `mixes` | Reads the answers and writes candidate mixes, for example 40%, 45% and 50% in stocks, and a script that measures each one's volatility and worst past fall |
+
+Start from [assets/building-blocks-template.toml](assets/building-blocks-template.toml). The rules are in [Section M.11](references/03-ips-method.md#m11-the-firms-building-blocks), and the method in [Section M.12](references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer).
+
 ## Checking the book against the IPS
 
 `collect` runs only read-only commands on your `.port` as of one date (`pt info`, `account list`, `allocation target show`, `allocation drift`, `holdings`, `benchmark show`, `risk-free show`, `pert risk`, and with a `.bmk` of the book's securities, `po frontier` and `risky var` or `vol`) and records the `.port`'s SHA-256 before and after. `check` sets the answers beside the IPS. An excerpt, from the synthetic household in the tests:
@@ -142,13 +156,14 @@ investment-policy/
 ├── SKILL.md                         Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md              Section I: the discovery interview and the ability rubric
-│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V25
+│   ├── 03-ips-method.md             Section M: each element, D1, limit conventions, SAA, corridors, V1 to V25, building blocks
 │   ├── 04-portable-mapping.md       Section P: where each element lands in portable, evidence, apply.sh, collect
 │   └── 05-reporting-standard.md     Section R: the document, tables, language, QA; the check report
 ├── scripts/
-│   └── ips_tool.py                  required-return, expected, compare, validate, render, derive, diff, collect, check, schema
+│   └── ips_tool.py                  The script; `--help` lists its subcommands
 ├── assets/
 │   ├── ips-template.toml            The blank IPS
+│   ├── building-blocks-template.toml  The blank list of a firm's asset classes
 │   ├── ips-1.2.schema.json          Its JSON Schema
 │   ├── risk-questionnaire-1.0.json  The firm's risk questions, points, bands and flags
 │   └── ips.css                      The print stylesheet

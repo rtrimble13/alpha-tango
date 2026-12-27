@@ -57,7 +57,7 @@ Complete before delivering:
 - [ ] Every limit names its measurement and action; none was written without the owner choosing it.
 - [ ] Every SAA class maps to a `pt` class the owner uses, cash included, with a total-return proxy.
 - [ ] Each evidence run is on the policy `.bmk`, as of the IPS's valuation date, with the riskless return, scenarios and confidence recorded.
-- [ ] T-21 read: the owner saw at least three mixes, and any extra risk has their reason.
+- [ ] T-21 read: the owner saw at least three mixes, and any extra risk has their reason. Any borrowed return was named to them.
 - [ ] T-12 read: every shortfall or breach was put to the owner and their decision recorded in the rationale.
 - [ ] Every element still `proposed` is listed for the owner; the status is `final` only with their approval date.
 - [ ] `apply.sh` was generated from this version, and the owner was told to rehearse it on a copy.
