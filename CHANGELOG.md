@@ -2,6 +2,12 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-27
+
+### Changed
+
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.4.
+
 ## 2026-12-25
 
 ### Added

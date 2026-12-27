@@ -1,9 +1,9 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-25): **SOP-1 and SOP-2 are in force. SOP-3 is a draft.**
+- Status (2026-12-27): **SOP-1, SOP-2 and SOP-3 are in force.**
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
-  - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
+  - **Investment policy statement:** version 1.0. Its return test waits for fafnir's capital market assumptions.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -19,7 +19,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-0 | Structure, guidelines, terminology and template; [ADR 0008](../adr/0008-standard-operating-procedures.md) | alpha-tango | Done. The ADR was accepted on 2026-12-23. |
 | SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In force, 2026-12-25 |
 | SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | In force, 2026-12-25 |
-| SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | Drafted |
+| SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | In force, 2026-12-27 |
 | SOP-4 | Asset allocation, strategic and tactical | alpha-tango, portable | Not started |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
