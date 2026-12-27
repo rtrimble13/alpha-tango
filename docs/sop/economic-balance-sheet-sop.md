@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.2 |
+| **Version** | 1.3 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Versions 1.1 and 1.2, which change steps, tools and an example only: COO, on the pull requests that made them. |
+| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Versions 1.1 to 1.3, which change steps, tools and an example only: COO, on the pull requests that made them. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -122,7 +122,7 @@ flowchart LR
 
 - The client has signed an advisory agreement that covers this work.
 - A private client folder exists.
-- beans 1.5.0 or later is installed, with the `beans-economic` skill from the same release, and the operator has recorded their versions. Upgrade the two together: the skill's preflight does not run on an older beans.
+- beans 1.6.0 or later is installed, with the `beans-economic` skill from the same release. The skill comes from the beans repository. Upgrade the two together: the skill does not run on an older beans. The report records both versions.
 
 ### Inputs
 
@@ -195,8 +195,9 @@ Use the `.port` value for every investment account the firm manages, and the cus
 Compare each balance with its statement, and each managed account with the `.port` file.
 
 - **Who:** Operator
-- **Check:** Statement dates and differences are within P2, and the comparison is filed.
-- **If not:** X2
+- **With:** For managed accounts, `pt holdings --format json`, then `check_holdings.py` from the skill. It needs a list that matches each `.port` account to its account in the books. Compare the rest by hand.
+- **Check:** Statement dates and differences are within P2, every managed account is listed as agreeing, and the comparison is filed.
+- **If not:** X2. The tool shows an entry that would close a difference. Find the cause before using it.
 - **Meets:** P2
 
 #### A5. Run the preflight
@@ -217,7 +218,7 @@ Cover all six lines, and record the answers in the client's words. "I don't know
 
 | Line | Ask | Record |
 |---|---|---|
-| Income from work | What each person takes home after tax, plus what they save for retirement from pay. How it might change. When each expects to stop. | Each person's amount, dates and growth, then the combined schedule |
+| Income from work | What each person takes home after tax, plus what they save for retirement from pay. How it might change. When each expects to stop. | Each person's amount, dates and growth. What the household would spend, and receive in benefits, if either income ended, and if work stopped five years early |
 | Spending | What the household spends now, and how that changes when a loan ends, children leave or work stops | Amounts by period, leaving out loan payments, tax on pay and saving |
 | Pensions and benefits | Who receives what, from when, whether it rises with prices, and what a survivor would receive | Amounts in today's dollars, and the statement used |
 | Inheritance | Whether one is expected | For a scenario only |
@@ -232,7 +233,9 @@ Cover all six lines, and record the answers in the client's words. "I don't know
 
 #### B2. Set the discount rate and the planning age
 
-Take the TIPS yield for the as-of date, or the last business day before it. Agree a planning age with the client for the younger adult: an age they have a real chance of reaching, not an average. The horizon is the number of years from the as-of date to that age.
+Take the TIPS yield for the as-of date, or the last business day before it. Agree a planning age with the client for the younger adult: an age they have a real chance of reaching, not an average. The horizon ends on the date that adult reaches the age. Record it as a date, not a number of years, so that it stays the same at the next update.
+
+One rate applies to every line. The tool can add a premium to one line, such as pay that is mostly commission. Leave it out unless the adviser has a written reason under P5. The lower-income scenario tests the same risk, and is easier to explain.
 
 - **Who:** Adviser
 - **With:** `dismal fred data DFII20`
@@ -260,17 +263,17 @@ Enter amounts from the interview, and use the tool's automatic estimate only to 
 
 #### B4. Prepare the base case
 
-Write the answers into the skill's form and build the document. Use dated schedules, so that a retirement date is visible. Give every line a note, including the lines left out. State the basis as `real`, and enter the discount rate's source and date.
+Write the answers into the skill's form, and save it beside the documents. Use dated schedules, so that a retirement date is visible, and one for each person who earns. Give every line a note, including the lines left out. State the basis as `real`, and enter the discount rate's source and date. Add the facts that step B5 needs. The same command then builds the base case and the scenarios.
 
 - **Who:** Operator
-- **With:** `beans-economic` skill, Phase 2
+- **With:** `beans-economic` skill, Phase 2, `scenarios.py`
 - **Check:** `ebs-<date>-base.md` is built without error, no warning about mixed rates is left unanswered, and a reader can match each entry to the notes.
 - **If not:** Correct the entry the tool names, or record the client's reason for a growth rate above inflation. Never edit the built document by hand.
 - **Meets:** P1, P3
 
 #### B5. Prepare the scenarios
 
-Build one document for each scenario that applies, changing only what the table says.
+The skill builds one document for each scenario that applies, changing only what the table says. It has a default for each size, such as 20%. It has none for a fact, such as what a survivor would spend. Get those from the client (step B1).
 
 | Scenario | Change from the base case | Applies |
 |---|---|---|
@@ -279,29 +282,29 @@ Build one document for each scenario that applies, changing only what the table 
 | Higher spending | Spending is 10% higher throughout | Always |
 | Loss of an earner | One earner's income ends now. Spending and benefits become the survivor's, both before and after retirement. Run it once for each earner. | Anyone depends on that income |
 | Lower benefits | Social Security pays the share of scheduled benefits that the latest Trustees Report projects once the retirement trust fund is depleted: 78%, from 2032, in the 2026 report | Anyone is counting on Social Security |
-| Longer life | The horizon is five years longer | Always; no separate document |
-| Discount rate | One point lower, and one point higher | Always; no separate document |
+| Longer life | The horizon is five years longer | Always |
+| Discount rate | One point lower, and one point higher | Always |
 | The client's own question | As asked, such as an inheritance or moving house | On request |
 
 - **Who:** Operator
-- **With:** `beans-economic` skill, Phase 2; for the last two standard scenarios, `beans economic npv` with `--live-years` or `--rate`
-- **Check:** Comparing each document with the base case shows only the intended change.
-- **If not:** Rebuild the scenario.
+- **With:** `beans-economic` skill, `scenarios.py`, which stops if a document differs from the base case where it should not
+- **Check:** Every scenario in the table was run, or is listed as not run with a reason that is true for this client. The 78% and the 2032 date match the latest Trustees Report. If the client has benefits other than Social Security, only Social Security was cut.
+- **If not:** Get the missing fact. If the client cannot give it, X3.
 - **Meets:** P7, P8
 
 #### B6. Calculate
 
-Produce the base-case statement, the result of each scenario, and the skill's sensitivity report. Rank the assumptions by both. The sensitivity report varies one assumption at a time, and says how far each can move before economic net worth reaches zero. Copy its `not_tested` list into the notes: those items are untested, not safe. The scenarios cover the changes that happen together, such as the loss of an earner.
+Step B4's command also gives the result of every scenario in one table. Add the base-case statement and the skill's sensitivity report. Rank the assumptions by both. The sensitivity report varies one assumption at a time, and says how far each can move before economic net worth reaches zero. The report lists what it did not test: those items are untested, not safe. The scenarios cover the changes that happen together, such as the loss of an earner.
 
 - **Who:** Operator
-- **With:** `beans economic bs --file`; `beans-economic` skill, Phase 3, with `--compare` for each scenario
+- **With:** `beans economic bs --file`; `beans-economic` skill, Phase 3, `sensitivity.py`
 - **Check:** Economic net worth equals accounting net worth plus and minus the other lines, and accounting net worth equals step A3's.
 - **If not:** X4
 - **Meets:** P7
 
 #### B7. Write the report
 
-At most three pages, in this order:
+The skill writes the report from the filed outputs, in the order below. The adviser supplies what no tool can know, in a notes file: what is left out, which assets are not for sale, which balances are estimates, and the questions in item 6. Keep it to about three pages.
 
 1. The base-case statement, with records and estimates marked, and assets the client does not intend to sell shown separately.
 2. The assumptions: rate, planning age, and each line's amount, dates and source.
@@ -312,18 +315,20 @@ At most three pages, in this order:
 7. The as-of date, the SOP, skill and tool versions, how the EBS is independently reviewed (P10), and the statement that this is an estimate and not a prediction.
 
 - **Who:** Adviser, from the operator's draft
-- **With:** `beans-economic` skill, Phase 4
-- **Check:** Every figure matches a filed output.
-- **If not:** Correct the report, never the output.
+- **With:** `beans-economic` skill, Phase 4, `ebs_report.py`. It values the base case again, and refuses a typed figure that no output has.
+- **Check:** The report is written without a refusal, and is marked as a draft until step C1. Its list of questions not answered is empty.
+- **If not:** Correct the notes or the answers and build it again. Never edit the report or an output by hand.
 - **Meets:** P1, P7
 
 ### C. Review and approve
 
 #### C1. Review independently [Critical]
 
-The reviewer agrees three balances to their statements, repeats the checks in step B3, reruns the base case from the filed documents, and asks whether each assumption is reasonable for this client.
+The reviewer agrees three balances to their statements, repeats the checks in step B3, runs the report command again on the filed documents, which says whether the report still matches them, and asks whether each assumption is reasonable for this client.
 
 If the preparer is also the reviewer, do this on a later day, working from the filed documents and not from memory. An agent may repeat the calculations, but the reviewer makes the judgments.
+
+Then add the reviewer's name and date to the notes file, and write the final report as a new file. It says how the EBS was reviewed.
 
 - **Who:** Reviewer
 - **Check:** The review names the preparer and the reviewer, with the date of each one's work. Each finding is resolved or answered in writing.
@@ -406,12 +411,12 @@ Repeat stage A with a new as-of date.
 
 #### F2. Roll the old assumptions forward
 
-Copy the last base case. Change its `as_of` to the new date, and shorten `live_years` by the years elapsed, so that the planning age stays the same. Change nothing else. This shows where the household would stand if nothing but time and its balances had changed.
+Carry the last base case to the new date, and change nothing else. The end of the plan stays on the same date, and so does each change in pay or spending. This shows where the household would stand if nothing but time and its balances had changed.
 
 - **Who:** Operator
-- **With:** A copy named `ebs-<new date>-rollforward.md`, the one document edited by hand
-- **Check:** The new date plus the horizon gives the same planning age as before.
-- **If not:** Correct the horizon.
+- **With:** `beans-economic` skill, `roll_forward.py roll`, which writes `ebs-<new date>-rollforward.md`. It refuses a copy that does not give last year's result at last year's date.
+- **Check:** The planning age is the same as before. Each one-off amount listed as past, such as a year of college, is now in the books or is explained.
+- **If not:** Correct the books, or explain the amount in the notes.
 - **Meets:** P11
 
 #### F3. Set the new assumptions
@@ -434,8 +439,8 @@ Split the change in economic net worth into three parts:
 The second part moves every year with bond yields and says nothing about the client's own position, so the report shows it apart.
 
 - **Who:** Operator, reviewed by the adviser
-- **With:** `beans-economic` skill, Phase 3, `--compare`; `beans economic npv --rate` for the second part
-- **Check:** Each comparison says that its lines add up, and the three parts add up to the whole.
+- **With:** `beans-economic` skill, `roll_forward.py explain`; its output goes into the report
+- **Check:** The three parts add up to the whole, and the report shows them.
 - **If not:** X4
 - **Meets:** P11
 
@@ -483,20 +488,22 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked with beans 1.4.0 and the skill as changed by [beans#55](https://github.com/rtrimble13/beans/pull/55) on 2026-12-23, on the invented household in section 2. Steps A5, B3 and F4 were checked again on 2026-12-25 with beans 1.5.0 and its skill, on a small invented ledger.
+The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked on 2026-12-25 with beans 1.6.0 and its skill:
+
+- **Steps A5, B4 to B7, F2 and F4:** run in order on the invented household in section 2. The scenario table gave every figure in that section. The update was run to a date one year later, with invented pay and a new discount rate, and its parts added up.
+- **Step A4:** run on the invented test portfolio in this repository, against a small ledger with one balance made wrong. It found that one, and agreed the other two.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A3, A4 | beans, `pt` | Partial | beans and portable do not exchange balances. Enter and compare them by hand. | [beans#53](https://github.com/rtrimble13/beans/issues/53) |
+| A3 | beans | Aligned | The operator enters each balance. This is by design: no tool writes to the client's books. | None needed |
+| A4 | Skill, `check_holdings.py`; `pt` | Aligned | It covers accounts in a `.port` file. Compare the others with their statements by hand. | None needed |
 | A5 | Skill, Phase 0 | Aligned | | None needed |
 | B1, B3 | Skill, Phases 0 and 1 | Aligned | It asks about tax and loan payments, and lists the accounts its estimate counts and leaves out. It knows an account by its name, so read the lists. | None needed |
-| B2 | Skill, Phase 1 | Partial | It keeps every rate on one basis. One discount rate applies to every line, so test lower income instead. | [beans#54](https://github.com/rtrimble13/beans/issues/54) |
-| B4 | Skill, Phase 2 | Partial | Two earners share one income line. Combine them, and keep each person's schedule in the note. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
-| B5, B6 | Skill, Phase 3 | Partial | It tests each assumption alone, and does not run the standard scenarios. Build the scenarios as documents. | [beans#50](https://github.com/rtrimble13/beans/issues/50) |
-| B7 | Skill, Phase 4 | Partial | It briefs in the conversation and writes no report. Write the report from B7's outline. | [beans#52](https://github.com/rtrimble13/beans/issues/52) |
+| B2, B4 | Skill, Phases 1 and 2 | Aligned | | None needed |
+| B5, B6 | Skill, `scenarios.py` and Phase 3 | Aligned | It lists a scenario as not run until the client's facts are given. | None needed |
+| B7 | Skill, `ebs_report.py` | Aligned | The adviser writes the questions and what was left out. | None needed |
 | D1 | `beans backup` | Aligned | | None needed |
-| F2 | None | Manual | The skill has no roll-forward. Copy and edit the document, as F2 says. | [beans#51](https://github.com/rtrimble13/beans/issues/51) |
-| F4 | Skill, Phase 3 | Aligned | Its comparison includes debts, and says whether its lines add up. | None needed |
+| F2, F4 | Skill, `roll_forward.py` | Aligned | | None needed |
 | A1, A2, C1, C2, D2, D3, E1 | None | Manual | People do these. | None needed |
 
 An agent running the skill follows the skill's own rules as well: it never writes to the ledger, never overwrites a client's document, and never invents a fact. The operator makes the entries in A3.
@@ -512,7 +519,7 @@ An agent running the skill follows the skill's own rules as well: it never write
   - CFA Program, Level III, risk management for individuals: human capital and the economic (holistic) balance sheet
   - Ibbotson, Milevsky, Chen and Zhu (2007), [*Lifetime Financial Advice: Human Capital, Asset Allocation, and Insurance*](https://rpc.cfainstitute.org/research/foundation/2007/lifetime-financial-advice-human-capital-asset-allocation-and-insurance), CFA Institute Research Foundation
 - **Methods in the codebases:**
-  - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"; [worked example](https://github.com/rtrimble13/beans/blob/main/docs/vignettes/06-economic-balance-sheet.md); the skill's [interview](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/interview.md) and [sensitivity](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/sensitivity.md) guides; the [evaluation](https://github.com/rtrimble13/beans/blob/main/docs/economic_skill_evaluation_20260904.md) that records the single-rate limit
+  - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"; [worked example](https://github.com/rtrimble13/beans/blob/main/docs/vignettes/06-economic-balance-sheet.md); the skill's [interview](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/interview.md) and [sensitivity](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/sensitivity.md) guides, and its guides to the [scenarios and the update](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/scenarios.md) and to the [report and the check against portable](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/references/report.md)
   - fafnir: [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), LP-3 (a yearly schedule from the EBS, in today's dollars) and LP-R5 (nothing counted twice)
 - **Related SOPs:** [Financial plan](financial-plan-sop.md); [investment policy statement](investment-policy-statement-sop.md), a draft; `book-of-record-sop.md` and `books-and-records-sop.md`, planned
 
@@ -528,3 +535,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
 | 1.1 | 2026-12-25 | Claude, for the owner | Steps A5, B3 and F4 drop the workarounds that beans 1.5.0 makes unnecessary, and beans 1.5.0 is now the oldest version to use. No policy, role or record changes. |
 | 1.2 | 2026-12-25 | Claude, for the owner | Corrects the example in section 2. The loss of the higher earner gives −37, not −157: the earlier figure lowered the survivor's spending until retirement, and not after it. The example now states what it assumes, and step B5 says that the change lasts for the whole plan. No policy, role or record changes. |
+| 1.3 | 2026-12-25 | Claude, for the owner | Uses what beans 1.6.0 added. The skill now compares managed accounts with the book of record (A4), builds and values every scenario (B4 to B6), writes the report (B7), rolls the plan forward (F2) and explains the change (F4). beans 1.6.0 is now the oldest version to use. No policy, role or record changes. |
