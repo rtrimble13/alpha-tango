@@ -1,15 +1,13 @@
 # Investment policy statement SOP
 
-> **Draft: not in force.** The owner has decided its policies. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.4 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-25, as version 0.3. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-25, as version 0.3. CCO, on 2026-12-27, as version 0.4. |
+| **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
 ## 1. Summary
@@ -574,3 +572,4 @@ Checked on 2026-12-25 with `investment-policy` 0.6.0, `financial-plan` 0.3.0 and
 | 0.2 | 2026-12-23 | Claude, for the owner | The owner agreed the policies that were open: the goals that set the required return (P4), the loss in dollars (P6), the choice of mix (P7), untested returns (P8), drift (P10), single securities (P11), breaches (P17) and the quarterly notice (P22). The firm's own questionnaire replaces a published one on a university's site (P23, B3, F2). |
 | 0.3 | 2026-12-25 | Claude, for the owner | Steps B4, C1 and D1 use what `investment-policy` 0.5.0 added: the mixes side by side, and who prepared and reviewed the IPS. No policy changes. |
 | 0.4 | 2026-12-25 | Claude, for the owner | Steps B1, B4 and B7 use what `investment-policy` 0.6.0 and `financial-plan` 0.3.0 added: figures shared with the plan are carried over and checked. No policy changes. |
+| 1.0 | 2026-12-27 | Claude, for the owner | Approved. No policy, step or record changes from 0.4. |
