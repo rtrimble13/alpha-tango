@@ -492,14 +492,17 @@ def test_the_1_2_fields_need_schema_1_2(mixes):
 PLAN = REPO / "tests" / "fixtures" / "wealth_planning" / "plan" / "plan-sample.toml"
 CMA_HEAD = (
     "class_code,origin_date,horizon_years,exp_return_geo,exp_return_arith,inflation_assumption,"
-    "model_name,model_version,run_id"
+    "model_name,model_version,run_id,series_code"
 )
+SERIES = {"us_equity": "building_block", "intl_developed": "payout_growth", "emerging": "payout_growth"}
 
 
-def cma_text(classes: dict[str, str], origin="2026-11-30", inflation="0.02", version="1") -> str:
+def cma_text(classes: dict[str, str], origin="2026-11-30", inflation="0.02", version="1", **series) -> str:
     """Rows shaped like `duk forecast cma --csv`, with invented figures."""
+    named = SERIES | series
     rows = [
-        f"{c},{origin},{years},{Decimal(a) - Decimal('0.01')},{a},{inflation},placeholder,{version},r1"
+        f"{c},{origin},{years},{Decimal(a) - Decimal('0.01')},{a},{inflation},placeholder,{version},r1,"
+        f"ac_cma_{named.get(c, 'yield_rolldown')}"
         for c, a in classes.items()
         for years in ("3", "10")
     ]
@@ -666,6 +669,7 @@ def _row(blocks: dict, name: str) -> dict:
         (lambda b: b["document"].update(status="final"), "B7 "),
         (lambda b: b["optimizer"].update(view_confidence="1"), "B8 "),
         (lambda b: b["optimizer"].update(risk_aversion="0"), "B8 "),
+        (lambda b: _row(b, "emerging").pop("forecast_series"), "B9 "),
         (lambda b: b.pop("optimizer"), "optimizer: required"),
         (lambda b: b["document"].update(owner="x"), "document.owner: not a key of building-blocks/1.0"),
     ],
@@ -777,6 +781,22 @@ def test_v25_accepts_a_borrowed_return_and_names_it(planned, capsys):
     assert ips.plan_problems(doc, base) == []
 
 
+def test_t21_says_a_municipal_return_is_understated(mixes):
+    doc, base = mixes
+    doc["allocation"]["candidates"][0]["weights"]["municipal"] = "0.05"
+    (base / "own.csv").write_text(cma_text(FAFNIR | {"municipal": "0.04"}), encoding="utf-8")
+    doc["allocation"]["cma"]["file"] = "own.csv"
+    shutil.copy(PLAN, base / "plan.toml")
+    doc["document"]["plan"] = {"file": "plan.toml", "sha256": ips.sha256_of(base / "plan.toml")}
+    assert "municipal bonds included" in ips.borrowed_note(doc, base)
+    plan = base / "plan.toml"
+    text = plan.read_text(encoding="utf-8")
+    line = next(x for x in text.splitlines() if x.startswith("tax_drag"))
+    plan.write_text(text.replace(line, 'tax_drag = "0"'), encoding="utf-8")
+    doc["document"]["plan"]["sha256"] = ips.sha256_of(plan)
+    assert ips.borrowed_note(doc, base) == ""
+
+
 def test_t21_marks_a_borrowed_return(mixes, blocks):
     doc, base = mixes
     _core_bonds(doc)
@@ -818,8 +838,14 @@ def test_the_mixes_command_writes_a_script_that_measures_them(tmp_path, capsys):
     assert rows[0]["fall"]["sha256"] == ips.sha256_of(out / "stocks-40.fall.json")
 
 
-def _optimize(out: Path, cma: Path, *stocks: str) -> int:
-    args = ["optimize", "--blocks", str(BLOCKS), "--cma", str(cma), "--cash", "0.05", "--out", str(out)]
+def _optimize(out: Path, cma: Path, *stocks: str, us: str | None = "0.085") -> int:
+    """`us` is the US return without the valuation term, which `duk` serves in a file of its own."""
+    files = [str(cma)]
+    if us:
+        exval = cma.with_name("exval.csv")
+        exval.write_text(cma_text({"us_equity": us}, us_equity="building_block_exval"), encoding="utf-8")
+        files.append(str(exval))
+    args = ["optimize", "--blocks", str(BLOCKS), "--cma", *files, "--cash", "0.05", "--out", str(out)]
     return ips.main([*args, "--start", "2007-06-29", "--as-of", "2026-11-30", "--stocks", *stocks])
 
 
@@ -858,13 +884,15 @@ def test_d10_the_forecasts_become_views_inside_the_firm_limits(tmp_path, capsys)
     args = ["assumptions", "--blocks", str(BLOCKS), "--cma", str(tmp_path / "own.csv")]
     assert ips.main([*args, "--out", str(tmp_path / "cma.csv")]) == 0
     out = tmp_path / "mixes"
-    assert _optimize(out, tmp_path / "cma.csv", "0.50", "0.05") == 0
+    assert _optimize(out, tmp_path / "cma.csv", "0.50", "0.05", us="0.095") == 0
     shown = capsys.readouterr().out
+    # The US view is the series the building blocks name, 9.5%, and not the 8.5% duk serves by default.
+    assert "| us equity | 6.00% | Not given | ac_cma_building_block_exval |" in shown
     # A borrowed return is not a forecast, so the optimizer gets no view of that class.
     assert "| intl developed | None: inferred from the reference mix |" in shown
     views = tomllib.loads((out / "views.toml").read_text(), parse_float=Decimal)["view"]
     assert {v["asset"]: v["return"] for v in views} == {
-        "VTI": Decimal("0.05"),
+        "VTI": Decimal("0.06"),
         "EEM": Decimal("0.06"),
         "IEI": Decimal("0.01"),
     }
@@ -891,13 +919,32 @@ def test_d10_refuses_forecasts_it_cannot_use(tmp_path, capsys):
     for returns, says in (
         ({"us_equity": "0.085"}, "no 10-year return for cash"),
         ({"cash": "0.035"}, "any class"),
+        (FAFNIR, "no ac_cma_building_block_exval for us_equity"),
     ):
         cma.write_text(cma_text(returns), encoding="utf-8")
-        assert _optimize(tmp_path / "out", cma, "0.50") == ips.EXIT_VALIDATION
+        us = "0.085" if "cash" not in returns else None
+        assert _optimize(tmp_path / "out", cma, "0.50", us=us) == ips.EXIT_VALIDATION
         assert says in capsys.readouterr().err
     cma.write_text(cma_text(FAFNIR).replace("2026-11-30", "2026-06-30"), encoding="utf-8")
     assert _optimize(tmp_path / "out", cma, "0.50") == ips.EXIT_VALIDATION
+    assert "more than one date, model or run" in capsys.readouterr().err
+    args = ["optimize", "--blocks", str(BLOCKS), "--cma", str(cma), "--cash", "0.05", "--out", str(tmp_path)]
+    old = cma_text(FAFNIR, "2026-06-30", us_equity="building_block_exval")
+    cma.write_text(old, encoding="utf-8")
+    args += ["--start", "2007-06-29", "--as-of", "2026-11-30", "--stocks", "0.50"]
+    assert ips.main(args) == ips.EXIT_VALIDATION
     assert "not within three months" in capsys.readouterr().err
+
+
+def test_a_past_average_is_not_a_forecast(blocks, tmp_path):
+    cma = tmp_path / "cma.csv"
+    cma.write_text(cma_text(FAFNIR, cash="trailing"), encoding="utf-8")
+    for use in (
+        lambda: ips.fill_assumptions(blocks, cma),
+        lambda: ips.forecasts(blocks, [cma], ips.dt.date(2026, 11, 30)),
+    ):
+        with pytest.raises(ips.IpsError, match="cash has a past average"):
+            use()
 
 
 def test_d9_the_optimizer_answer_is_rounded_into_a_mix(blocks, tmp_path, capsys):

@@ -6,6 +6,9 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Changed
 
+- `investment-policy` 0.8.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): the optimizer compares all stock classes on forecasts made the same way, and a past average is refused as a forecast.
+- [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 0.5, still a draft, uses it. The COO approved 0.4 on 2026-12-27. No policy changes.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.1: step B4 points to the asset allocation SOP. No policy changes.
 - [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.4.
 
 ## 2026-12-25

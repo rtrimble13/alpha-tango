@@ -4,7 +4,7 @@ description: Develops an investment policy statement (IPS) for a portfolio kept 
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH) and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---
@@ -37,7 +37,7 @@ python scripts/ips_tool.py required-return ips.toml
 python scripts/ips_tool.py blocks building-blocks.toml
 python scripts/ips_tool.py assumptions --blocks building-blocks.toml --cma fafnir.csv --out cma.csv
 python scripts/ips_tool.py expected ips.toml --cma cma.csv --out expected.csv
-python scripts/ips_tool.py optimize --blocks building-blocks.toml --cma cma.csv --cash 0.05 \
+python scripts/ips_tool.py optimize --blocks building-blocks.toml --cma cma.csv us-exval.csv --cash 0.05 \
     --stocks 0.40 0.45 0.50 --start 2007-06-29 --as-of 2026-11-30 --out mixes/
 mixes/optimize.sh
 python scripts/ips_tool.py mixes --blocks building-blocks.toml --optimized mixes/ --cash 0.05 \
@@ -119,7 +119,7 @@ Time horizon and its stages, liquidity (reserve, dated flows), taxes (accounts, 
 ### Phase 4: Strategic allocation
 
 1. **Write the expected returns** when fafnir has approved assumptions: save `duk forecast cma --date MONTH-END --horizon 10y --csv` and name the `[[saa]]` classes by its class codes. When the firm has a building-blocks file, run `assumptions` first: a class fafnir gives no return borrows the one the file names, and is marked wherever it is used (M.11). Then run `expected`. It takes the plan's costs off each return and prints what to paste (D7). V25 then refuses an IPS that differs from its plan.
-2. **Compare at least three mixes** (M.7) before the owner chooses. With a building-blocks file, `optimize` has `po` divide each total in stocks by the firm's forecasts (M.12), `mixes` rounds the answers, and its `measure.sh` runs `po frontier` and `financial-plan`'s `plan_tool.py fall` for each and prints the entries to paste (M.11); otherwise build each `.bmk` and run both. Cite both answers in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
+2. **Compare at least three mixes** (M.7) before the owner chooses. With a building-blocks file, `optimize` has `po` divide each total in stocks by the firm's forecasts, all stocks on one basis (M.12), `mixes` rounds the answers, and its `measure.sh` runs `po frontier` and `financial-plan`'s `plan_tool.py fall` for each and prints the entries to paste (M.11); otherwise build each `.bmk` and run both. Cite both answers in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
 3. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`, with `optimization-ips.json` as the plan's `ips_file` and `"ips_scope": "saa"` (P.5).
 4. Write the `[[saa]]` rows: class (a `pt` class name), target, tactical range, corridor (M.8), and a total-return proxy for each class, cash included.
 5. Have the owner run `apply.sh benchmark-build` and `benchmark-assign` on a rehearsal copy, or build the policy `.bmk` alone, so it can be measured (P.3).
