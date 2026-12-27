@@ -108,7 +108,7 @@ A firm with more than one client can keep its asset classes in one dated file, `
 |---|---|
 | `blocks` | Checks the file and prints it |
 | `assumptions` | Fills fafnir's assumptions with the borrowed returns, each marked in the IPS |
-| `optimize` | Checks that all the stock forecasts are made the same way, and writes fafnir's return forecasts, the limits and a script that has `po` divide each mix: Black-Litterman returns that start from the reference mix, and a robust objective |
+| `optimize` | Checks that all the stock forecasts are made the same way, and writes fafnir's return forecasts, its volatility forecasts (portable 0.37.0 or later), the limits and a script that has `po` divide each mix: Black-Litterman returns that start from the reference mix, and a robust objective |
 | `mixes` | Reads the answers and writes candidate mixes, for example 40%, 45% and 50% in stocks, and a script that measures each one's volatility and worst past fall |
 
 Start from [assets/building-blocks-template.toml](assets/building-blocks-template.toml). The rules are in [Section M.11](references/03-ips-method.md#m11-the-firms-building-blocks), and the method in [Section M.12](references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer).

@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.5 |
+| **Version** | 0.6 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-27, as version 0.4; the step changes in 0.5 are pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-27, as version 0.4; the step changes in 0.5 and 0.6 are pending. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
 
@@ -38,7 +38,7 @@ How the stocks are divided comes second. It matters, but less.
 
 ### Dividing the stocks and the bonds
 
-The firm divides them with a computer program called an **optimizer**. It searches for the mix that gives the most expected return for the risk taken. It works from two kinds of forecast, both the firm's own: what each kind of investment may earn, and how much its price may swing. For now the second is worked out from past prices, until the optimizer can read the firm's forecast ([section 8](#8-skills-and-tools)).
+The firm divides them with a computer program called an **optimizer**. It searches for the mix that gives the most expected return for the risk taken. It works from two kinds of forecast, both the firm's own: what each kind of investment may earn, and how much its price may swing.
 
 Nobody knows closely what an investment will earn, and a simple optimizer behaves as if they did. In a test, one that split half of a portfolio among three stock markets put 42% of the portfolio in US stocks. When the forecast for US stocks alone was lowered by half a point a year, it put 19%. That is not a sound basis for a long-term target.
 
@@ -286,7 +286,7 @@ A change to the reference mix or a setting changes the mix of every future clien
 
 #### A4. Set the forecasts
 
-Save the approved CMAs, with their model version and date. They hold a return and a volatility forecast for each class.
+Save the approved CMAs, with their model version and date. They hold a return and a volatility forecast for each class. Save the model's correlations from the same run too: they say how far the classes move together.
 
 The optimizer sets one class's forecast against another's, so all the stock forecasts must be made the same way. The model can allow for how expensive the market is, but only for US stocks. The optimizer is therefore given forecasts without that allowance, for all three stock classes. The file names them, and the skill refuses any other:
 
@@ -310,8 +310,8 @@ The expected return of a whole mix needs a figure for every class. For a class t
 The model now covers all nine classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)), and its first version waits for approval. From then on a class uses its own figure, and the skill stops borrowing for it.
 
 - **Who:** Portfolio manager
-- **With:** `duk forecast cma`, once for every class and once for the second US forecast, as the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer) shows; then `ips_tool.py assumptions`
-- **Check:** Every class has a return, its source, and a mark if it is borrowed. No figure is a past average, which the skill refuses. Both files have the same date, model and run.
+- **With:** `duk forecast cma`, once for every class and once for the second US forecast, as the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer) shows; `duk forecast covariance --correlation`; then `ips_tool.py assumptions`
+- **Check:** Every class has a return, its source, and a mark if it is borrowed. No figure is a past average, which the skill refuses. Every file has the same date, model and run.
 - **If not:** If no CMAs are approved, or the second US forecast is missing, record "no forecasts". Mixes are then built without them (X2).
 - **Meets:** P3, P4
 
@@ -342,10 +342,10 @@ Take the acceptable loss and the capacity for loss from the draft IPS. Choose at
 
 The skill writes the forecasts, the limits of each mix and a script. The script runs the optimizer once for each share in stocks. The skill then reads the answers and rounds them to 5 points, so that the parts add up to the total and no limit is broken.
 
-Compare the volatility the optimizer used, which the skill prints, with the forecast volatility in the CMAs. The optimizer works its own out from fund prices, because it cannot yet read the forecast ([portable#132](https://github.com/rtrimble13/portable/issues/132)).
+The optimizer reads the forecast volatilities and the correlations from step A4. This needs portable 0.37.0. If the correlations are missing, the skill has the optimizer work out volatility from past prices, as P3 allows. Then compare what it used, which the skill prints, with the forecast volatility in the CMAs.
 
 - **Who:** Operator
-- **With:** `ips_tool.py optimize`, then `optimize.sh`, which runs `po optimize`, then `ips_tool.py mixes --optimized`
+- **With:** `ips_tool.py optimize`, with `--correlation`, then `optimize.sh`, which runs `po optimize`, then `ips_tool.py mixes --optimized`
 - **Check:** The forecasts shown equal the approved CMAs, less the return on cash, and each stock class shows the forecast that step A4 names. Each mix adds up to 100%. No class's volatility differs from its forecast by more than a quarter, or the notes say what the difference would change.
 - **If not:** Correct the input and run every mix again. If the optimizer finds no answer, the limits conflict: return to A3.
 - **Meets:** P3, P4, P5
@@ -540,9 +540,10 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 ## 8. Skills and tools
 
-Checked on 2026-12-27 with portable 0.34.0, `investment-policy` 0.8.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
+Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `investment-policy` 0.9.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
 
 - **Steps A3, A4 and B2 to B4:** run in order on fafnir's prices for VTI, EFA, EEM, IEI, AGG and BIL, 233 months to November 2026. They gave the mixes and falls in section 2. The forecasts were invented: a return above cash of 5% for US and other developed stocks, 5.5% for emerging markets, 1% for Treasuries and 1.5% for core bonds.
+- **Steps B2 and B4 with a volatility forecast:** run with portable 0.37.0, on trial forecasts that are not approved.
 - **The test in B3:** each of the five forecasts was cut by half a point, in all four mixes. One mix changed, by 5 points between the two kinds of bonds. With a cut of a whole point, the largest change was 10 points, again between the bonds.
 - **The same method without the firm's limits**, half in stocks: 24% US, 19% other developed, 7% emerging, 1% Treasuries and 44% core bonds. Cutting one stock forecast by half a point moved no stock weight by more than 2 points.
 - **The simple optimizer in section 2:** `po optimize --objective mean_variance` with the same forecasts, half in stocks and none of the firm's limits. It also put every bond in the broad fund.
@@ -554,7 +555,7 @@ Checked on 2026-12-27 with portable 0.34.0, `investment-policy` 0.8.0, `portfoli
 |---|---|---|---|---|
 | A1 to A3, B1 | `investment-policy` `blocks` and `mixes` | Aligned | Look up municipal yields on the fund company's site. A mix changed for a restriction is written by hand. | None needed |
 | A4, B4, E1 | `duk forecast cma`; `investment-policy` `assumptions` and `expected` | Partial | No CMAs are approved, so X2. The plan's tax is taken off municipal bonds too, so their return is understated, and the IPS says so. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#95](https://github.com/rtrimble13/norn/issues/95) |
-| B2 | `investment-policy`: `optimize`; `po optimize` | Partial | `po` cannot read a volatility forecast. It estimates volatility from every month in which all the funds have prices. Compare the two by hand. | [portable#132](https://github.com/rtrimble13/portable/issues/132) |
+| B2 | `investment-policy`: `optimize`; `po optimize` | Aligned | `optimize` writes the file `po` reads. It needs portable 0.37.0. | None needed |
 | B4 | `investment-policy`: `measure.sh` and `compare`; `plan_tool.py fall`; `bmk`; `po frontier` | Aligned | | None needed |
 | B3 | `investment-policy`: `optimize` | Partial | It does not repeat a run with lower forecasts. Copy the file, lower one figure, and run it again. | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) |
 | B6 | `pt`; `investment-policy`, Task 3 | Aligned | | None needed |
@@ -587,3 +588,4 @@ Checked on 2026-12-27 with portable 0.34.0, `investment-policy` 0.8.0, `portfoli
 | 0.3 | 2026-12-25 | Claude, for the owner | Steps A1 to A5, B2, B3 and E1 use what `investment-policy` 0.7.0 added: the building blocks as one file, borrowed estimates filled in and marked, and the mixes built and measured by the skill. No policy changes. |
 | 0.4 | 2026-12-25 | Claude, for the owner | The owner decided that the firm's return and volatility forecasts and a robust optimization method set each mix, and that no third party's index weights are kept. The Black-Litterman method starts from the firm's own reference mix, inside stated limits (P2 to P5, P7, P8, P10; A3, A4, B2 to B4, X2). The example is measured again. |
 | 0.5 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer compares all stocks on forecasts made the same way, without an allowance for how expensive the US market is, using what `investment-policy` 0.8.0 added. No policy changes. |
+| 0.6 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer reads the firm's volatility forecast in place of past volatility, as P3 asks once it can, using `investment-policy` 0.9.0 and portable 0.37.0. No policy changes. |
