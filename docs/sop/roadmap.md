@@ -4,7 +4,7 @@
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
-  - **Asset allocation:** version 0.6. The owner decided its policies on 2026-12-25, among them that the firm's forecasts and a robust optimizer divide each mix, and the skill now does so. The COO approved 0.4 on 2026-12-27. It waits for the CCO's approval, on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
+  - **Asset allocation:** version 0.6. The owner decided its policies on 2026-12-25, among them that the firm's forecasts and a robust optimizer divide each mix, and the skill now does so. The COO approved 0.6 on 2026-12-27. It waits for the CCO's approval, on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
