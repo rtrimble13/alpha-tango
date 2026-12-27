@@ -157,7 +157,7 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D7 | Each class's expected return for `po`: fafnir's 10-year arithmetic return less the plan's advisory fee, fund costs and tax drag | `expected`, V25 |
 | D8 | The return of a class fafnir gives none: every return figure of the class the building blocks name, at each horizon, with that class in the column `borrowed_from` | `assumptions`, T-21 |
 | D9 | A candidate mix's weights: the totals in stocks, bonds and cash, each divided in proportion to the optimizer's answer, or to the reference mix without one, in whole steps. The largest remainders round up, none past its limit, and a tie goes to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
-| D10 | The forecast given to the optimizer: a class's 10-year arithmetic return in fafnir's file less cash's | `optimize` |
+| D10 | The forecast given to the optimizer: a class's 10-year arithmetic return in fafnir's file, in the series the building blocks name for it if they name one, less cash's | `optimize` |
 
 ### M.11 The firm's building blocks
 
@@ -178,6 +178,7 @@ Each class has a name (fafnir's class code where it has one), the fund it is mea
 | B6 | The reference mix is inside its own limits |
 | B7 | A `final` file says who prepared, reviewed and approved it, and when |
 | B8 | `[optimizer]` states the risk aversion, above 0, the confidence in the forecasts and the robust confidence, each between 0 and 1, and why |
+| B9 | Either every class of stocks names its `forecast_series`, or none does |
 
 The reference mix, the limits and the settings are the firm's own judgement. The skill asks for them, and takes none from an index.
 
@@ -189,7 +190,7 @@ The reference mix, the limits and the settings are the firm's own judgement. The
 
 The owner chooses the total in stocks. `po` divides the stocks and the bonds, by Black-Litterman returns and a robust objective. `portfolio-optimization` S.3 compares the methods; this one is used because plain mean-variance moves a long way on a small change in one forecast.
 
-1. **`optimize`** reads fafnir's assumptions, or the filled copy, and writes `views.toml`, a limits file for each mix and `optimize.sh`. Each class's own forecast becomes an absolute view, in excess of cash (D10), at the building blocks' `view_confidence`. A class with no return, or a borrowed one, gets no view, and Black-Litterman infers its return from the others and the reference mix. It refuses a file with no return for cash, more than one date or model, or a date more than three months before `--as-of`.
+1. **`optimize`** reads fafnir's assumptions, or the filled copy, and writes `views.toml`, a limits file for each mix and `optimize.sh`. Each class's own forecast becomes an absolute view, in excess of cash (D10), at the building blocks' `view_confidence`. A class with no return, or a borrowed one, gets no view, and Black-Litterman infers its return from the others and the reference mix. It refuses files with no return for cash, more than one date, model or run, two different returns for a class, a class without the series it names, or a date more than three months before `--as-of`.
 2. **`optimize.sh`** builds `reference.bmk`, the reference mix, and runs `po optimize --objective robust_mean_variance --expected black_litterman --prior book` once for each mix. The covariance is the sample estimate over every month from `--start`, so give the first month-end from which every fund has a price: with few classes and many months, shrinkage would mostly raise the volatility of bonds and cash.
 3. **`mixes --optimized`** checks that each answer is the run `optimize` wrote (its date, method, settings, reference mix, and the SHA-256 of its forecasts and limits), rounds it (D9) and prints the volatility `po` used. Without `--optimized`, the mix is divided as the reference mix is, and the output says that no forecast was used.
 
@@ -197,6 +198,18 @@ The owner chooses the total in stocks. `po` divides the stocks and the bonds, by
 
 **Read the answer** as `portfolio-optimization` S.10 says. Name each weight that sits on a limit: there the firm's judgement decided, not the forecast. Repeat each mix with each forecast cut by half a point, and look again at any weight that moves by more than one step.
 
-**What it does not do.** `po` cannot read a volatility forecast ([portable#132](https://github.com/rtrimble13/portable/issues/132)), so compare the volatilities `mixes` prints with fafnir's. All stock forecasts must be on the same basis, for example all without a valuation term ([alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57)). When forecasts all rise together, Black-Litterman moves the most volatile classes furthest, since it reads the rise as one common cause.
+**One basis for all stocks.** The optimizer sets one class's forecast against another's, so a term that only one of them has would move money between them for no reason. fafnir's main US figure includes a term for how expensive the market is, and its foreign figures have none. The template therefore names a `forecast_series` for each class of stocks: `ac_cma_building_block_exval` for the US, which is the same forecast without that term, and `ac_cma_payout_growth` for the others. fafnir serves the first only when asked by name, so save it as a second file and give both to `--cma`:
+
+```bash
+duk forecast cma --model us_cma_v1 --date MONTH-END --horizon 10y --csv > fafnir.csv
+duk forecast cma --model us_cma_v1:building_block_exval --class us_equity \
+    --date MONTH-END --horizon 10y --csv > us-exval.csv
+```
+
+`expected` still reads the first file alone, so the return the owner sees for a mix keeps the valuation term.
+
+**Municipal bonds.** `expected` takes the plan's tax off every class alike. A municipal bond's interest is free of federal income tax, so its return is understated, and the IPS says so beside T-21.
+
+**What it does not do.** `po` cannot read a volatility forecast ([portable#132](https://github.com/rtrimble13/portable/issues/132)), so compare the volatilities `mixes` prints with fafnir's. When forecasts all rise together, Black-Litterman moves the most volatile classes furthest, since it reads the rise as one common cause.
 
 In the IPS, set `[allocation] method = "black_litterman"` and cite the chosen mix's `po` run as evidence (V16).

@@ -4,6 +4,17 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+The IPS file's schema is unchanged, `ips/1.2`, and so is `building-blocks/1.0`, which gains an optional key. portable requirements unchanged (0.34.0 or later).
+
+### Added
+
+- `forecast_series` on a class of the building blocks: the fafnir series the optimizer's forecast must be. Rule B9 asks for it on every class of stocks or on none. The template names the series without a valuation term for all three.
+- `ips_tool.py optimize` takes more than one file in `--cma`, uses the named series, prints it beside each forecast, and refuses a class that has only another one.
+- `assumptions`, `expected` and `optimize` refuse a past average (`ac_cma_trailing`), which `duk` serves for a class with no approved forecast.
+- The IPS says, beside T-21, that a municipal bond's return is understated when the plan's tax was taken off it.
+
 ## [0.7.0] - 2026-12-25
 
 The IPS file's schema is unchanged, `ips/1.2`. portable requirements unchanged (0.34.0 or later).

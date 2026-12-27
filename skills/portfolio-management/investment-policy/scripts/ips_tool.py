@@ -948,6 +948,20 @@ def is_forecast(path: Path) -> bool:
     return bool(rows) and set(rows[0]) >= CMA_COLUMNS
 
 
+def cma_rows(path: Path) -> list[dict[str, str]]:
+    """The rows of `duk forecast cma`, refused when one is a past average, which `duk` serves for a class
+    whose model has no approved forecast."""
+    if not is_forecast(path):
+        raise IpsError(f"{path.name}: not the CSV of `duk forecast cma`")
+    rows = _csv_rows(path)
+    if past := sorted({r["class_code"] for r in rows if r.get("series_code") == "ac_cma_trailing"}):
+        raise IpsError(
+            f"{path.name}: {', '.join(past)} has a past average (ac_cma_trailing), not a forecast; "
+            "save the file again with --class for each class fafnir forecasts"
+        )
+    return rows
+
+
 def read_supplied(path: Path) -> dict[str, Decimal]:
     try:
         return {r["symbol"]: dec(r["expected_return"]) for r in _csv_rows(path)}
@@ -970,18 +984,23 @@ def borrowed_text(loans: dict[str, str], classes: set[str]) -> str:
 
 
 def borrowed_note(doc: dict[str, Any], base: Path) -> str:
-    """The sentence that marks a borrowed estimate beside the mixes, or nothing."""
+    """The sentences that mark a borrowed estimate, and tax taken off a tax-exempt one, beside the mixes."""
     cma = doc["allocation"].get("cma")
     used = {k for c in doc["allocation"].get("candidates", []) for k, w in c["weights"].items() if dec(w)}
     text = borrowed_text(borrowed(base / cma["file"]), used) if cma else ""
-    return f" Returns borrowed from another class, because the assumptions give none: {text}." if text else ""
+    note = f" Returns borrowed from another class, because the assumptions give none: {text}." if text else ""
+    own_municipal = cma and "municipal" in used and "municipal" not in borrowed(base / cma["file"])
+    if own_municipal and doc["document"].get("plan") and read_plan(doc, base)["tax_drag"]:
+        note += (
+            " The plan's tax is taken off every class alike, municipal bonds included, although their "
+            "interest is free of federal income tax. Their return is understated."
+        )
+    return note
 
 
 def expected_returns(doc: dict[str, Any], plan: dict[str, Any], cma: Path) -> dict[str, Any]:
     """D7: each class's 10-year arithmetic return less the plan's costs, keyed by the class's proxy."""
-    if not is_forecast(cma):
-        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
-    rows = [r for r in _csv_rows(cma) if r["horizon_years"] == "10"]
+    rows = [r for r in cma_rows(cma) if r["horizon_years"] == "10"]
     for key in ("origin_date", "model_name", "model_version", "run_id", "inflation_assumption"):
         if len({r[key] for r in rows}) != 1:
             raise IpsError(f"{cma.name}: needs one {key} for its 10-year rows, and has several or none")
@@ -1077,13 +1096,15 @@ BLOCKS_SPEC: dict[str, Any] = {
             # The fafnir class whose return stands in while fafnir gives this one none, and why.
             "borrows": opt("classname"),
             "borrows_why": opt("str"),
+            # The fafnir series the optimizer's forecast must be, so that classes compared are made alike.
+            "forecast_series": opt("str"),
         },
     ),
 }
 
 
 def blocks_problems(doc: dict[str, Any]) -> list[str]:
-    """B1 to B8 (Section M.11), after the structure."""
+    """B1 to B9 (Section M.11), after the structure."""
     p: list[str] = []
     check_table(BLOCKS_SPEC, doc, "", p)
     if p:
@@ -1114,6 +1135,9 @@ def blocks_problems(doc: dict[str, Any]) -> list[str]:
         low, high = dec(r.get("min_share", 0)), dec(r.get("max_share", 1))
         if not low <= reference_shares(doc, r["group"])[r["class"]] <= high:
             p.append(f"B6 class {r['class']}: the reference mix is outside the limits {low} to {high}")
+    stocks = [r for r in core.values() if r["group"] == "stocks"]
+    if len({"forecast_series" in r for r in stocks}) > 1:
+        p.append("B9 class: either every class of stocks names its forecast_series, or none does")
     o = doc["optimizer"]
     if dec(o["risk_aversion"]) <= 0 or not all(
         0 < dec(o[k]) < 1 for k in ("view_confidence", "robust_confidence")
@@ -1143,9 +1167,7 @@ def load_blocks(path: Path) -> tuple[dict[str, Any], str]:
 def fill_assumptions(blocks: dict[str, Any], cma: Path) -> tuple[str, dict[str, str]]:
     """D8: fafnir's CSV, with the returns of each listed class it gives none taken from the class the
     building blocks name. A class fafnir covers keeps its own."""
-    if not is_forecast(cma):
-        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
-    rows = _csv_rows(cma)
+    rows = cma_rows(cma)
     if "borrowed_from" in rows[0]:
         raise IpsError(f"{cma.name}: is already filled; start from fafnir's own file")
     figures = [c for c in rows[0] if c.startswith("exp_return")]
@@ -1255,39 +1277,51 @@ def build_mix(
     return {k: mix[k] for k in listed if mix.get(k)}
 
 
-def forecasts(blocks: dict[str, Any], cma: Path, as_of: dt.date) -> dict[str, Any]:
+def forecasts(blocks: dict[str, Any], cmas: list[Path], as_of: dt.date) -> dict[str, Any]:
     """D10: fafnir's 10-year arithmetic return of each class of the reference mix, less cash's. A class
-    fafnir gives none, or that borrows one, has no forecast: Black-Litterman then infers its return."""
-    if not is_forecast(cma):
-        raise IpsError(f"{cma.name}: not the CSV of `duk forecast cma`")
-    rows = {r["class_code"]: r for r in _csv_rows(cma) if dec(r["horizon_years"]) == 10}
-    own = {k: r for k, r in rows.items() if r["exp_return_arith"].strip() and not r.get("borrowed_from")}
+    fafnir gives none, or that borrows one, has no forecast: Black-Litterman then infers its return. A class
+    whose building block names a series takes that one, so that all stocks are forecast the same way."""
     core = [r for r in blocks["class"] if "reference" in r]
+    rows: dict[str, list[dict[str, str]]] = {r["class"]: [] for r in core}
+    for cma in cmas:
+        for r in cma_rows(cma):
+            mine = r["class_code"] in rows and dec(r["horizon_years"]) == 10
+            if mine and r["exp_return_arith"].strip() and not r.get("borrowed_from"):
+                rows[r["class_code"]].append(r)
+    names, own = ", ".join(c.name for c in cmas), {}
+    for r in core:
+        k, series = r["class"], r.get("forecast_series")
+        has = [x for x in rows[k] if not series or x.get("series_code") == series]
+        if rows[k] and not has:
+            raise IpsError(
+                f"{names}: no {series} for {k}, the series its building block names; save it with "
+                "`duk forecast cma --model NAME@VERSION:METHOD --class CODE` and pass both files"
+            )
+        if len({x["exp_return_arith"] for x in has}) > 1:
+            raise IpsError(f"{names}: more than one 10-year return for {k}")
+        if has:
+            own[k] = has[0]
     cash = [r["class"] for r in core if r["group"] == "cash"]
     if missing := [c for c in cash if c not in own]:
         raise IpsError(
-            f"{cma.name}: no 10-year return for {', '.join(missing)}, which the others are set against"
+            f"{names}: no 10-year return for {', '.join(missing)}, which the others are set against"
         )
     found = [r["class"] for r in core if r["group"] != "cash" and r["class"] in own]
     if not found:
-        raise IpsError(f"{cma.name}: no 10-year return for any class of stocks or bonds")
-    if (
-        len(
-            which := {
-                (r["origin_date"], r["model_name"], r["model_version"], r["run_id"]) for r in own.values()
-            }
-        )
-        > 1
-    ):
-        raise IpsError(f"{cma.name}: holds more than one date, model or run")
+        raise IpsError(f"{names}: no 10-year return for any class of stocks or bonds")
+    keys = ("origin_date", "model_name", "model_version", "run_id")
+    which = {tuple(r[k] for k in keys) for r in own.values()}
+    if len(which) > 1:
+        raise IpsError(f"{names}: more than one date, model or run")
     origin, model, version, run = which.pop()
     if not 0 <= (as_of - dt.date.fromisoformat(origin)).days <= 93:
-        raise IpsError(f"{cma.name}: the assumptions are of {origin}, not within three months before {as_of}")
+        raise IpsError(f"{names}: the assumptions are of {origin}, not within three months before {as_of}")
     riskless = dec(own[cash[0]]["exp_return_arith"])
     return {
         "excess": {k: dec(own[k]["exp_return_arith"]) - riskless for k in found},
         "none": [r["class"] for r in core if r["group"] != "cash" and r["class"] not in own],
         "volatility": {k: dec(v) for k in found if (v := (own[k].get("volatility") or "").strip())},
+        "series": {k: own[k].get("series_code") or "Not given" for k in found},
         "origin": origin,
         "source": f"{model} {version}, run {run}",
     }
@@ -3252,12 +3286,22 @@ def cmd_optimize(args: argparse.Namespace) -> int:
         (args.out / name).write_text(text, encoding="utf-8")
     (args.out / "optimize.sh").chmod(0o755)
     rows = [
-        [lab(k), pct(x), pct(f["volatility"][k]) if k in f["volatility"] else "Not given"]
+        [
+            lab(k),
+            pct(x),
+            pct(f["volatility"][k]) if k in f["volatility"] else "Not given",
+            f["series"][k],
+        ]
         for k, x in f["excess"].items()
     ]
-    rows += [[lab(k), "None: inferred from the reference mix", "Not given"] for k in f["none"]]
+    rows += [[lab(k), "None: inferred from the reference mix", "Not given", "None"] for k in f["none"]]
     title = f"The forecasts given to the optimizer, {f['source']}, as of {f['origin']}"
-    print(to_markdown([("table", "B-3", title, ["Class", "Return above cash", "Volatility"], rows)]), end="")
+    print(
+        to_markdown(
+            [("table", "B-3", title, ["Class", "Return above cash", "Volatility", "fafnir series"], rows)]
+        ),
+        end="",
+    )
     print(f"\nRun {args.out / 'optimize.sh'}, then mixes with --optimized {args.out}.")
     return 0
 
@@ -4072,7 +4116,9 @@ def parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_assumptions)
     s = sub.add_parser("optimize", help="write the optimizer's inputs for each mix, and the script (D10)")
     s.add_argument("--blocks", type=Path, required=True)
-    s.add_argument("--cma", type=Path, required=True, help="the CSV of `duk forecast cma`")
+    s.add_argument(
+        "--cma", type=Path, nargs="+", required=True, help="the CSV of `duk forecast cma`, one or more"
+    )
     s.add_argument("--stocks", type=_fraction, nargs="+", required=True, help="total stocks in each mix")
     s.add_argument("--cash", type=_fraction, required=True)
     s.add_argument("--as-of", type=_date, required=True, help="the month-end the mixes are for")

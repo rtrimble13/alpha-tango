@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-25, as version 0.3. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | COO, on 2026-12-25, as version 0.3; the step changes in 0.4 and 1.1 are pending. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -172,7 +172,7 @@ flowchart LR
 | Risk interview, constraints and preferences | Interview notes | Client |
 | Expected returns by asset class | Capital market assumptions, with their model version and date | fafnir |
 | Prices of one fund for each class | Month-end adjusted prices, and daily prices for the benchmark | fafnir |
-| The SAA, when it is chosen by optimization | The run and its file | Asset allocation SOP (planned); the `portfolio-optimization` skill until then |
+| The SAA, when it is chosen by optimization | The run and its file | [Asset allocation SOP](asset-allocation-sop.md), stage B |
 | The previous IPS, for an update | `ips/<version>/` in the client folder | This SOP |
 
 ### Outputs
@@ -268,10 +268,10 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 
 #### B4. Prepare the candidate mixes
 
-Choose at least three mixes across the range the tolerance allows. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
+Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. While that SOP is a draft, divide each as the firm's reference mix is. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
 
 - **Who:** Portfolio manager
-- **With:** `ips_tool.py expected` for the returns, after the plan's costs; `po frontier` on a benchmark file for each mix; `plan_tool.py fall` for the worst fall; `ips_tool.py compare` to set them side by side; the `portfolio-optimization` skill when the mix is to be optimized
+- **With:** `ips_tool.py expected` for the returns, after the plan's costs; `ips_tool.py mixes`, whose script `measure.sh` runs `po frontier` and `plan_tool.py fall` for each mix; `ips_tool.py compare` to set them side by side
 - **Check:** Every mix has all three figures from the same date and funds. The least risky mix that reaches the required return is among them.
 - **If not:** If fafnir has no approved assumptions, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
 - **Meets:** P6, P7, P8
@@ -526,15 +526,15 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-Checked on 2026-12-25 with `investment-policy` 0.6.0, `financial-plan` 0.3.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1 to B5, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
+Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and portable 0.34.0, on the invented household in section 2 and prices from fafnir. The commands in steps B1 to B5, B7 to B9 and D2 were run, with D2 on an empty rehearsal file. The estimated returns were placeholders.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
 | B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Aligned | `handover` writes the goals, value, inflation and plan entry to paste. `validate` refuses a date, value, inflation or cost that is not the plan's. | None needed |
 | B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
-| B4, B5 | `po frontier`; `plan_tool.py fall`; `investment-policy` `compare` | Aligned | Build a benchmark file for each mix first. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
-| B4, B9 | `duk forecast cma`; `investment-policy` `expected` | Partial | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Once it does, save its answer, and `expected` takes off the plan's costs. A class fafnir has no code for has no return. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
+| B4, B5 | `investment-policy` `mixes` and `compare`; `po frontier`; `plan_tool.py fall` | Aligned | `mixes` writes a script that builds and measures each mix. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
+| B4, B9 | `duk forecast cma`; `investment-policy` `expected` | Partial | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Once it does, save its answer, and `expected` takes off the plan's costs. A class with no forecast borrows the closest class's, and the IPS marks it. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
 | B7 | `financial-plan` `project` with the IPS | Partial | It reads the mix and its fall from the IPS, and compares each goal level with the plan. Until fafnir has approved assumptions there is nothing to test, because the plan's poor start is not run. P6 and P24 still limit the fall. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371) |
 | C1, C2, D1 | `investment-policy` | Aligned | `validate` refuses a final IPS without the preparer, the reviewer, their dates, this SOP's version and the plan, or with the preparer's own review on the same day. Findings go in the review record. | None needed |
@@ -562,7 +562,7 @@ Checked on 2026-12-25 with `investment-policy` 0.6.0, `financial-plan` 0.3.0 and
   - alpha-tango: [ADR 0007](../adr/0007-investment-policy-skill.md), the IPS file and what computes each figure; [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), the required return, limits and corridors; [interview](../../skills/portfolio-management/investment-policy/references/02-interview.md), the ability rubric
   - portable: [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the allocation policy and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), how a benchmark is built, assigned from a date and disclosed when it changes
   - fafnir: [`duk forecast cma`](https://github.com/rtrimble13/fafnir/blob/main/doc/duk.md)
-- **Related SOPs:** [Financial plan SOP](financial-plan-sop.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); `asset-allocation-sop.md`, planned
+- **Related SOPs:** [Financial plan SOP](financial-plan-sop.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); [asset allocation SOP](asset-allocation-sop.md)
 
 ## 10. Revision history
 
@@ -573,3 +573,4 @@ Checked on 2026-12-25 with `investment-policy` 0.6.0, `financial-plan` 0.3.0 and
 | 0.3 | 2026-12-25 | Claude, for the owner | Steps B4, C1 and D1 use what `investment-policy` 0.5.0 added: the mixes side by side, and who prepared and reviewed the IPS. No policy changes. |
 | 0.4 | 2026-12-25 | Claude, for the owner | Steps B1, B4 and B7 use what `investment-policy` 0.6.0 and `financial-plan` 0.3.0 added: figures shared with the plan are carried over and checked. No policy changes. |
 | 1.0 | 2026-12-27 | Claude, for the owner | Approved. No policy, step or record changes from 0.4. |
+| 1.1 | 2026-12-27 | Claude, for the owner | Step B4 points to the asset allocation SOP for how a mix is divided, and uses the skill's script to measure each one. No policy changes. |
