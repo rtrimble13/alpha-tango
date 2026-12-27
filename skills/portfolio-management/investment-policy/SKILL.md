@@ -2,9 +2,9 @@
 name: investment-policy
 description: Develops an investment policy statement (IPS) for a portfolio kept in portable, to a CFA-charterholder standard - interviews the owner, then writes the return objective with the required return computed from the goals, the risk objective (ability against willingness, each limit in the convention of the portable tool that measures it), the constraints, guidelines, the strategic asset allocation with tactical ranges and rebalancing corridors, the policy benchmark, rebalancing and monitoring. The IPS is one TOML file (ips/1.2) rendered as Markdown and PDF, checked against the SAA's ex-ante figures from po and risky, and translated into po constraints and the pt and bmk commands that apply it; then the .port and the book are checked against it. Use for requests to write, review or update an IPS or investment policy, an asset allocation policy, a benchmark or rebalancing bands, or to check whether the book is within its IPS. Not for optimizing or trading, performance reports, or forecasts.
 license: MIT
-compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH) and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
+compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH), and 0.37.0 for a volatility forecast and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---
@@ -26,7 +26,7 @@ Asked to optimize, set a target from an IPS or propose trades, hand over to `por
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | I | The discovery interview: what to ask, in what order, the ability rubric and the willingness questions | [references/02-interview.md](references/02-interview.md) | Before Phase 1 |
-| M | IPS method: each element, the required return (D1), risk limits and their conventions, SAA approaches, corridors, the benchmark, the rules V1 to V25, derivations D1 to D10, the firm's building blocks, and dividing a mix with the optimizer | [references/03-ips-method.md](references/03-ips-method.md) | Before Phase 2 |
+| M | IPS method: each element, the required return (D1), risk limits and their conventions, SAA approaches, corridors, the benchmark, the rules V1 to V25, derivations D1 to D11, the firm's building blocks, and dividing a mix with the optimizer | [references/03-ips-method.md](references/03-ips-method.md) | Before Phase 2 |
 | P | portable: where each element lands in `pt`, `bmk`, `po`, `risky` and `pert`, the evidence runs, `derive`'s outputs and `apply.sh`, and what `collect` runs for `check` | [references/04-portable-mapping.md](references/04-portable-mapping.md) | Before Phase 5, and before Task 3 |
 | R | Reporting standard: the document's sections and tables T-0 to T-21, language, the disclaimer and the QA checklist; the check report's tables K-1 to K-9 | [references/05-reporting-standard.md](references/05-reporting-standard.md) | From Phase 6, and for Task 3 |
 
@@ -38,6 +38,7 @@ python scripts/ips_tool.py blocks building-blocks.toml
 python scripts/ips_tool.py assumptions --blocks building-blocks.toml --cma fafnir.csv --out cma.csv
 python scripts/ips_tool.py expected ips.toml --cma cma.csv --out expected.csv
 python scripts/ips_tool.py optimize --blocks building-blocks.toml --cma cma.csv us-exval.csv --cash 0.05 \
+    --correlation correlation.json \
     --stocks 0.40 0.45 0.50 --start 2007-06-29 --as-of 2026-11-30 --out mixes/
 mixes/optimize.sh
 python scripts/ips_tool.py mixes --blocks building-blocks.toml --optimized mixes/ --cash 0.05 \
@@ -76,7 +77,7 @@ python scripts/ips_tool.py check ips.toml --in run/ --out check/
 
 | Need | Command | Notes |
 |---|---|---|
-| Versions | `pt --version`, `po --version`, `risky --version`, `bmk --version` | 0.34.0 or later for the evidence runs |
+| Versions | `pt --version`, `po --version`, `risky --version`, `bmk --version` | 0.34.0 or later for the evidence runs; 0.37.0 for `optimize --correlation` |
 | What the `.port` already holds | `pt --port P --as-of D --format json info`, `account list`, `allocation class list`, `allocation target show`, `allocation drift`, `benchmark show`, `risk-free show` | Read-only; facts the interview need not ask (I.1) |
 | The policy benchmark | `bmk` through `apply.sh benchmark-build` (the owner runs it) | A custom `.bmk` at the SAA's weights (P.3) |
 | The SAA's figures | `po --bmk policy.bmk --as-of D --format json frontier ...`; `risky --bmk policy.bmk --as-of D --format json vol`, `var` | Save each answer beside the IPS and cite it (P.4) |
@@ -119,7 +120,7 @@ Time horizon and its stages, liquidity (reserve, dated flows), taxes (accounts, 
 ### Phase 4: Strategic allocation
 
 1. **Write the expected returns** when fafnir has approved assumptions: save `duk forecast cma --date MONTH-END --horizon 10y --csv` and name the `[[saa]]` classes by its class codes. When the firm has a building-blocks file, run `assumptions` first: a class fafnir gives no return borrows the one the file names, and is marked wherever it is used (M.11). Then run `expected`. It takes the plan's costs off each return and prints what to paste (D7). V25 then refuses an IPS that differs from its plan.
-2. **Compare at least three mixes** (M.7) before the owner chooses. With a building-blocks file, `optimize` has `po` divide each total in stocks by the firm's forecasts, all stocks on one basis (M.12), `mixes` rounds the answers, and its `measure.sh` runs `po frontier` and `financial-plan`'s `plan_tool.py fall` for each and prints the entries to paste (M.11); otherwise build each `.bmk` and run both. Cite both answers in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
+2. **Compare at least three mixes** (M.7) before the owner chooses. With a building-blocks file, `optimize` has `po` divide each total in stocks by the firm's forecasts, all stocks on one basis and with fafnir's volatilities (M.12), `mixes` rounds the answers, and its `measure.sh` runs `po frontier` and `financial-plan`'s `plan_tool.py fall` for each and prints the entries to paste (M.11); otherwise build each `.bmk` and run both. Cite both answers in `[[allocation.candidates]]`, and run `compare`. Show the worst fall in dollars first. Record a reason in `choice_reason` when a less risky mix would also reach the required return (V23).
 3. Choose the approach with the owner (M.7): owner-stated, or optimized through `portfolio-optimization` Task 1 at class level on proxies, under `constraints-saa.toml` from a first `derive`, with `optimization-ips.json` as the plan's `ips_file` and `"ips_scope": "saa"` (P.5).
 4. Write the `[[saa]]` rows: class (a `pt` class name), target, tactical range, corridor (M.8), and a total-return proxy for each class, cash included.
 5. Have the owner run `apply.sh benchmark-build` and `benchmark-assign` on a rehearsal copy, or build the policy `.bmk` alone, so it can be measured (P.3).

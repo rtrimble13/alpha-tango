@@ -936,6 +936,74 @@ def test_d10_refuses_forecasts_it_cannot_use(tmp_path, capsys):
     assert "not within three months" in capsys.readouterr().err
 
 
+def _forecast_risk(folder: Path, *without: str, **about) -> list[str]:
+    """Returns with volatilities, and the correlations of the same run, as `duk` writes each."""
+    vol = {"us_equity": "0.2", "intl_developed": "0.21", "emerging": "0.26", "ust_intermediate": "0.04"}
+    vol |= {"us_core_bonds": "0.05", "municipal": "0.05", "cash": "0.01"}
+    head, *rows = cma_text(dict.fromkeys(vol, "0.05"), us_equity="building_block_exval").splitlines()
+    lines = [f"{head},volatility", *(f"{r},{vol[r.split(',')[0]]}" for r in rows)]
+    (folder / "cma.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    codes = [k for k in (*vol, "reits") if k != "cash" and k not in without]
+    lineage = {"origin_date": "2026-11-30", "run_ids": ["r1"], "n_months": 200, "units": "correlation"}
+    data = {
+        "provenance": lineage | {"series_code": "ac_cov_lw"} | about,
+        "rows": [{"class_code": a} | {b: 1.0 if a == b else 0.25 for b in codes} for a in codes],
+    }
+    (folder / "correlation.json").write_text(json.dumps(data), encoding="utf-8")
+    files = ["--cma", str(folder / "cma.csv"), "--correlation", str(folder / "correlation.json")]
+    return ["optimize", *COMMON, *files, "--start", "2007-06-29", "--out", str(folder / "mixes")]
+
+
+COMMON = ["--blocks", str(BLOCKS), "--cash", "0.05", "--as-of", "2026-11-30", "--stocks", "0.50"]
+
+
+def test_d11_the_volatility_forecast_reaches_the_optimizer_and_the_measurements(blocks, tmp_path, capsys):
+    out, measured = tmp_path / "mixes", tmp_path / "measured"
+    assert ips.main(_forecast_risk(tmp_path)) == 0
+    given = tomllib.loads((out / "covariance.toml").read_text(), parse_float=Decimal)
+    assert given["assets"] == ["VTI", "EFA", "EEM", "IEI", "AGG", "MUB"] and given["riskless"] == ["BIL"]
+    assert given["matrix"][0] == [1, *[Decimal("0.25")] * 5]
+    assert given["volatilities"]["VTI"] == Decimal("0.2")
+    script = (out / "optimize.sh").read_text()
+    # 200 months of correlations: tau is 1/200. No price history is asked for.
+    assert "--covariance-file covariance.toml --tau 0.005000" in script and "--months" not in script
+
+    targets = dict(VTI="0.2631", EFA="0.1869", EEM="0.0500", IEI="0.2701", AGG="0.1799", BIL="0.0500")
+    command = ["mixes", *COMMON, "--optimized", str(out), "--start", "2016-12-30", "--out", str(measured)]
+    _answer(out, blocks, "stocks-50", targets)
+    # An answer from past prices is not the run that was asked for.
+    assert ips.main(command) == ips.EXIT_VALIDATION
+    assert "another volatility forecast" in capsys.readouterr().err
+    path = out / "stocks-50.optimize.json"
+    answer = json.loads(path.read_text(encoding="utf-8"))
+    answer["data"]["hashes"]["covariance"] = ips.sha256_of(out / "covariance.toml")
+    path.write_text(json.dumps(answer), encoding="utf-8")
+    assert ips.main(command) == 0
+    assert (measured / "covariance.toml").read_text() == (out / "covariance.toml").read_text()
+    assert "history+=(--covariance supplied" in (measured / "measure.sh").read_text()
+    # Commodities have no volatility in these forecasts, so a mix that holds them cannot be measured.
+    assert ips.main([*command, "--hold", "commodities=0.05"]) == ips.EXIT_VALIDATION
+    assert "no volatility forecast for commodities" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("without", "about", "says"),
+    [
+        (
+            (),
+            {"units": "annual covariance of log returns (monthly x 12)"},
+            "save it again with --correlation",
+        ),
+        ((), {"run_ids": ["r2"]}, "but the returns are from run r1"),
+        ((), {"origin_date": "2026-10-30"}, "but the returns are from run r1 of 2026-11-30"),
+        (("emerging",), {}, "no volatility or no correlation for emerging"),
+    ],
+)
+def test_d11_refuses_correlations_that_do_not_match_the_returns(tmp_path, capsys, without, about, says):
+    assert ips.main(_forecast_risk(tmp_path, *without, **about)) == ips.EXIT_VALIDATION
+    assert says in capsys.readouterr().err
+
+
 def test_a_past_average_is_not_a_forecast(blocks, tmp_path):
     cma = tmp_path / "cma.csv"
     cma.write_text(cma_text(FAFNIR, cash="trailing"), encoding="utf-8")

@@ -4,7 +4,7 @@
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
-  - **Asset allocation:** version 0.5. The owner decided its policies on 2026-12-25, among them that the firm's forecasts and a robust optimizer divide each mix, and the skill now does so. The COO approved 0.4 on 2026-12-27. It waits for the CCO's approval, on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
+  - **Asset allocation:** version 0.6. The owner decided its policies on 2026-12-25, among them that the firm's forecasts and a robust optimizer divide each mix, and the skill now does so. The COO approved 0.4 on 2026-12-27. It waits for the CCO's approval, on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -80,7 +80,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P1, built | [alpha-tango#49](https://github.com/rtrimble13/alpha-tango/issues/49) The firm's asset classes as one file, and an expected return for the classes fafnir gives none | Done, in `investment-policy` 0.7.0 |
 | P2 | [alpha-tango#50](https://github.com/rtrimble13/alpha-tango/issues/50) The monthly drift sheet for every client | `pt allocation drift` for each client, and a sheet by hand |
 | P3 | [alpha-tango#51](https://github.com/rtrimble13/alpha-tango/issues/51) Check a tilt before it goes in the book, and flag its end. P1 before the first tilt | The firm makes no tilts |
-| P1 | [portable#132](https://github.com/rtrimble13/portable/issues/132) Read a volatility and covariance forecast in `po` | `po` estimates them from every month of the funds' prices, and the operator compares |
+| P1, built | [portable#132](https://github.com/rtrimble13/portable/issues/132) Read a volatility and covariance forecast in `po`. Reading `duk` directly is still to come | Done, in portable 0.37.0 and `investment-policy` 0.9.0, through a file |
 | P2 | [alpha-tango#52](https://github.com/rtrimble13/alpha-tango/issues/52) Repeat an optimizer run with lower forecasts | A second run by hand |
 | P3 | [norn#95](https://github.com/rtrimble13/norn/issues/95) Expected returns for foreign stocks and core US bonds. Built, and waiting to be published | Borrow the closest class's estimate |
 | P1, built | [alpha-tango#57](https://github.com/rtrimble13/alpha-tango/issues/57) Compare foreign stocks and municipal bonds on the same basis as the other classes | Done, in `investment-policy` 0.8.0 |

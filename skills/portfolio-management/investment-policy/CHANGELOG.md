@@ -4,6 +4,14 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+The IPS and building-blocks schemas are unchanged. portable 0.34.0 or later is still enough without the new option, which needs 0.37.0.
+
+### Added
+
+- `ips_tool.py optimize --correlation`: gives `po` the volatilities of fafnir's assumptions and the correlations of the same run, in place of an estimate from past prices (derivation D11). `mixes` checks that the answer used them, and its `measure.sh` finds each mix's volatility from them.
+
 ## [0.8.0] - 2026-12-27
 
 The IPS file's schema is unchanged, `ips/1.2`, and so is `building-blocks/1.0`, which gains an optional key. portable requirements unchanged (0.34.0 or later).
