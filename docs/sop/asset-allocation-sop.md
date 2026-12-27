@@ -540,10 +540,10 @@ Client records are kept in the client folder. The rest are in the firm's private
 
 ## 8. Skills and tools
 
-Checked on 2026-12-27 with portable 0.34.0, `investment-policy` 0.9.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
+Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `investment-policy` 0.9.0, `portfolio-optimization` 0.2.0 and `financial-plan` 0.3.0.
 
 - **Steps A3, A4 and B2 to B4:** run in order on fafnir's prices for VTI, EFA, EEM, IEI, AGG and BIL, 233 months to November 2026. They gave the mixes and falls in section 2. The forecasts were invented: a return above cash of 5% for US and other developed stocks, 5.5% for emerging markets, 1% for Treasuries and 1.5% for core bonds.
-- **Steps B2 and B4 with a volatility forecast:** run with the code that is to be portable 0.37.0, on trial forecasts that are not approved.
+- **Steps B2 and B4 with a volatility forecast:** run with portable 0.37.0, on trial forecasts that are not approved.
 - **The test in B3:** each of the five forecasts was cut by half a point, in all four mixes. One mix changed, by 5 points between the two kinds of bonds. With a cut of a whole point, the largest change was 10 points, again between the bonds.
 - **The same method without the firm's limits**, half in stocks: 24% US, 19% other developed, 7% emerging, 1% Treasuries and 44% core bonds. Cutting one stock forecast by half a point moved no stock weight by more than 2 points.
 - **The simple optimizer in section 2:** `po optimize --objective mean_variance` with the same forecasts, half in stocks and none of the firm's limits. It also put every bond in the broad fund.
