@@ -1,7 +1,7 @@
 # Standard operating procedures: roadmap
 
 - Status (2026-12-25): **SOP-1 and SOP-2 are in force. SOP-3 is a draft.**
-  - **Economic balance sheet:** version 1.2. The ten gaps found in beans are filed. Five are closed, the two marked P1 among them, and five remain open.
+  - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 0.4. The owner decided its policies on 2026-12-23, and approved it as COO on 2026-12-25, as version 0.3. It waits for the CCO's approval, on a later day.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
@@ -42,13 +42,13 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P2 | [beans#47](https://github.com/rtrimble13/beans/issues/47) The automatic estimate counts investment income and loan interest. Closed by beans 1.5.0 | Done |
 | P2 | [beans#48](https://github.com/rtrimble13/beans/issues/48) The preflight ignores the as-of date. Closed by beans 1.5.0 | Done |
 | P2 | [beans#49](https://github.com/rtrimble13/beans/issues/49) The comparison leaves out debts. Closed by beans 1.5.0 | Done |
-| P2 | [beans#50](https://github.com/rtrimble13/beans/issues/50) A standard set of scenarios | One document for each, by hand |
-| P2 | [beans#51](https://github.com/rtrimble13/beans/issues/51) Roll-forward, and a horizon set by date | Copy and edit the document |
-| P2 | [beans#52](https://github.com/rtrimble13/beans/issues/52) A report file | Write the report by hand |
-| P3 | [beans#53](https://github.com/rtrimble13/beans/issues/53) Check balances against the `.port` file | Compare by hand |
-| P3 | [beans#54](https://github.com/rtrimble13/beans/issues/54) A separate rate for income | Test lower income |
+| P2 | [beans#50](https://github.com/rtrimble13/beans/issues/50) A standard set of scenarios. Closed by beans 1.6.0 | Done |
+| P2 | [beans#51](https://github.com/rtrimble13/beans/issues/51) Roll-forward, and a horizon set by date. Closed by beans 1.6.0 | Done |
+| P2 | [beans#52](https://github.com/rtrimble13/beans/issues/52) A report file. Closed by beans 1.6.0 | Done |
+| P3 | [beans#53](https://github.com/rtrimble13/beans/issues/53) Check balances against the `.port` file. Closed by beans 1.6.0 | Done |
+| P3 | [beans#54](https://github.com/rtrimble13/beans/issues/54) A separate rate for income. Closed by beans 1.6.0 | Done |
 
-**Dependencies.** Operation Longevity Planning's LP-3 also changes `beans economic`: a yearly schedule in today's dollars. beans#46 and beans#51 touch the same settings, so whichever is built second follows the first.
+**Dependencies.** Operation Longevity Planning's LP-3 also changes `beans economic`: a yearly schedule in today's dollars. It must follow the settings that beans 1.6.0 added.
 
 ## SOP-2: Financial plan
 
