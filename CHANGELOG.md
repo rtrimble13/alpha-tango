@@ -4,6 +4,10 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ## 2026-12-28
 
+### Added
+
+- [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 0.1, a draft that is not in force: the trade plan and its tax choices, review, placing orders, recording and checking the fills, and trade errors.
+
 ### Changed
 
 - [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.6.
