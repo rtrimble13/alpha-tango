@@ -4,7 +4,7 @@ description: Optimizes a portfolio kept in portable (a .port file, or a model .b
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.28.0 or later (po, and pt for a .port, on PATH), a .port valued on the date or a custom .bmk, and a .bmk holding the price history. Without them the skill can only plan the runs and explain what is missing.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   domain: portfolio-management
   summary: "Chooses and runs portable's optimizer to fit a portfolio's IPS: the target allocation, the frontier, and tax-aware trades to a target or the allocation policy."
 ---
@@ -25,23 +25,29 @@ Asked for a performance report, hand over to `portfolio-analytics`. Asked to opt
 
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
-| P | portable's `po`: the commands and their flags, the two books, the JSON contract, pinned schemas and refusal codes, determinism, what `po` does not do, and the known solver defect | [references/02-portable-po-rules.md](references/02-portable-po-rules.md) | Before Phase 1 |
-| S | Method selection: from each IPS element to `po`'s parameters, which objective fits which situation, estimation choices, the constraints file, tax-aware implementation, reading an answer, and the permitted derivations D1 to D4 | [references/03-method-selection.md](references/03-method-selection.md) | Before Phase 2 |
+| P | portable's `po`: the commands and their flags, the two books, the JSON contract, pinned schemas and refusal codes, determinism, what `po` does not do, and the solver defect fixed in 0.33.0 | [references/02-portable-po-rules.md](references/02-portable-po-rules.md) | Before Phase 1 |
+| S | Method selection: from each IPS element to `po`'s parameters, which objective fits which situation, estimation choices, the constraints file, tax-aware implementation, reading an answer, and the permitted derivations D1 to D6 | [references/03-method-selection.md](references/03-method-selection.md) | Before Phase 2 |
 | R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-optimization-report/1.1`, the QA checklist, statements and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 4, and in Phases 5 to 7 |
 
 `scripts/optimization_run.py` reads a **plan**, a JSON file in which each `po` run is written down with its purpose, its rationale and the IPS elements that chose it (`assets/plan-template.json` is the template, and `assets/plan-template-ips.json` the one for an IPS written by `investment-policy`). `check` refuses a plan that breaks the rules below; `collect` runs every step as of one date and saves each answer; `build` checks the answers and writes the report's tables and JSON summary. Run it; never redo its work in prose or in a new script.
+
+`scripts/trade_orders.py` carries a proposal the owner has chosen to their custodian and back, without retyping a figure (Phase 8). It places no order and never writes the owner's `.port`.
 
 ```bash
 python scripts/optimization_run.py check --plan plan.json
 python scripts/optimization_run.py collect --plan plan.json --out run/
 python scripts/optimization_run.py build --in run/ --json report.json --markdown report.md
+python scripts/trade_orders.py choices --in run/ --sum stocks=us_equity,intl_developed
+python scripts/trade_orders.py orders --in run/ --run ID --trade-date D --recommended-by ROLE --discretion yes --out trades/
+python scripts/trade_orders.py rehearse --orders trades/orders.json --port book.port --out trades/rehearsal.port
+python scripts/trade_orders.py compare --orders trades/orders.json --port book.port --from D --to D --sheet trades/orders.csv
 ```
 
 ---
 
 ## 1. Rules (non-negotiable)
 
-1. **portable computes every figure.** Every weight, expected return, risk figure, trade, lot and tax comes from `po` or `pt` through the script. The only arithmetic outside portable is D1 to D4 (S.9). Never a figure from memory, and never a substitute calculation.
+1. **portable computes every figure.** Every weight, expected return, risk figure, trade, lot and tax comes from `po` or `pt` through the script. The only arithmetic outside portable is D1 to D6 (S.9). Never a figure from memory, and never a substitute calculation.
 2. **The IPS chooses the method.** Every run cites the IPS elements or limits that chose it, and says why in its rationale. A method is never picked because it gives a pleasing answer, and never changed after the answer is seen without saying so.
 3. **No silent defaults.** What `po` refuses to default is the owner's to state: the objective, the expected-return source, the risk aversion, the tax per dollar moved, the scenarios, the resamples and their seed, the robust confidence, the views and prior, and the riskless return on cash. Take each from the IPS or ask (S.1). What `po` does default (Ledoit-Wolf, 60 months, a confidence of 0.95, a 30-day long-term window) is stated in the report.
 4. **Ex ante and theoretical.** A target, a frontier and every expected return or risk figure beside them are estimates from stated history and methods, labelled theoretical by `po` (PORT-GIPS-J04). Never present one as a forecast that will be met, and never set one beside a return the portfolio earned as if it were one.
@@ -120,6 +126,18 @@ Complete the checklist in R.5.
 ### Phase 7: Deliver
 
 Deliver `report.md`, with the commentary, beside `report.json`, the plan and the collect folder. Together they reproduce the report. Where a proposal passed, give the owner the trades as `po` listed them; where a target is to become their model, give the `po optimize --write-to` command for their own `.bmk`.
+
+### Phase 8: Orders (Task 2, only when the owner asks to act on a proposal)
+
+A person chooses the proposal, approves it, places every order and records every fill. You prepare and check.
+
+1. **Compare.** `choices` sets every proposal beside not trading: its estimated tax, groups of classes added up (`--sum`), what stays outside its corridor, and whether each account keeps the cash its tax will need. To set cash aside, collect the run again with `raise`. Ask for about a tenth more than the tax, because raising cash can add some.
+2. **Write the orders.** `orders` writes `orders.json`, the approved side, and `orders.csv`, the same lines with empty columns for the date, type, broker, who placed each order and what became of it. It refuses a proposal that failed a check, prices more than five weekdays old, and an account left without the cash for its tax, unless `--tax-paid-from` says where that comes from. It never overwrites a list.
+3. **Rehearse.** `rehearse` enters the orders in a copy of the `.port` at the plan's prices. It reports a refused trade, borrowed cash, a wash sale, and a tax or a class that differs from the plan. The copy can then be checked against the IPS (`investment-policy`, Task 3).
+4. **Rehearse again on the day of trading**, with `--as-of` the last close. The orders stay as they were approved, and only the prices change. Do not solve again: a small move in prices can change which small trades a new solve proposes, and nobody has reviewed those. If the tax rises by more than the larger of 10% and $500, or a class ends outside a corridor it was inside, the plan needs a new review.
+5. **Compare the fills.** Once the owner has recorded them, `compare` reports each missing, extra or different fill, a trade that looks like it went to the wrong account, other tax lots in a taxable account, and a price outside the day's range. With `--sheet`, it also reports an order whose record is incomplete or whose approved side was changed.
+
+Report every `RESOLVE` line in the owner's words, and settle none of them yourself. These commands were checked with portable 0.37.0.
 
 ---
 

@@ -35,7 +35,7 @@ The skill acts as a portfolio manager who holds the CFA charter. It reads your I
 
 **How the method is chosen** (Section S). The skill starts from how much the expected returns can be trusted. Without credible ones it uses minimum variance, risk parity, HRP or maximum diversification, which read risk alone. With your capital-market assumptions it uses mean-variance at your risk aversion, and with your views on some assets it uses Black-Litterman. Where the means are uncertain it uses robust or resampled mean-variance, and where the IPS cares about bad months it uses minimum CVaR or a CVaR cap. Each choice is written down with the IPS elements that made it.
 
-**portable computes every number.** The skill writes a plan, runs it, checks each answer against your IPS's limits and checks each tax-aware proposal against not trading. It computes nothing itself beyond four small derivations, such as the sum of a proposal's estimated tax (S.9).
+**portable computes every number.** The skill writes a plan, runs it, checks each answer against your IPS's limits and checks each tax-aware proposal against not trading. It computes nothing itself beyond six small derivations, such as the sum of a proposal's estimated tax (S.9).
 
 ## Requirements
 
@@ -45,7 +45,7 @@ The skill acts as a portfolio manager who holds the CFA charter. It reads your I
 | **A `.port` valued on the date**, or a custom `.bmk` model | The book. A `.bmk` answers Task 1 only |
 | **A `.bmk` holding your securities' price history** | `po` estimates returns and risk from its monthly total returns, 60 months by default |
 | **Your IPS** | The `optimization-ips.json` the `investment-policy` skill derives from your `ips.toml`, a document, or your answers to the skill's questions |
-| **Python 3.10 or later** | Runs `scripts/optimization_run.py`, which uses only the standard library |
+| **Python 3.10 or later** | Runs `scripts/optimization_run.py`, and `scripts/trade_orders.py`, which use only the standard library |
 
 Optional: a capital-market-assumptions CSV, a Black-Litterman views file, an allocation policy in the `.port` (`pt allocation target set`) for rebalancing to policy, and a benchmark `.bmk` for a tracking-error limit.
 
@@ -99,6 +99,7 @@ An excerpt of T-10, from the test household:
 | 5. Commentary | What the target changes, what binds, what the trades cost, and what is left to you |
 | 6. QA | A checklist (R.5) |
 | 7. Deliver | The report, the summary, the plan and the collect folder |
+| 8. Orders | Only when you ask to act on a proposal: the choices side by side, an order list, a rehearsal on a copy of your `.port`, and your fills set against the orders |
 
 ## When the skill stops
 
@@ -113,7 +114,7 @@ An excerpt of T-10, from the test household:
 
 ## Limitations
 
-- **A known solver defect in portable 0.30.1.** `po rebalance` and `po propose --tax-aware` can return a worse-than-not-trading answer labelled optimal (HiGHS's presolve). The skill catches the worst of it (D3) and withholds such a proposal, but cannot prove an answer that passes is the best one (P.9).
+- **A solver defect in portable before 0.33.0.** `po rebalance` and `po propose --tax-aware` can return a worse-than-not-trading answer labelled optimal (HiGHS's presolve). The skill catches the worst of it (D3) and withholds such a proposal, but cannot prove an answer that passes is the best one (P.9).
 - **No factor model and no forecasts** in `po` yet: expected returns are yours, historical, equilibrium or Black-Litterman (P.8).
 - **No volatility target in the constraints file**: a volatility or return limit chooses the risk aversion through the frontier, and is checked afterwards.
 - **No transfers between accounts, no bonds or options in a proposal, no commission model**, and a linear tax model (P.8).
@@ -127,10 +128,11 @@ portfolio-optimization/
 ├── SKILL.md                           Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-portable-po-rules.md        Section P: po's commands, books, JSON contract, refusals, limits, defect
-│   ├── 03-method-selection.md         Section S: from the IPS to po, objectives, estimation, constraints, D1 to D4
+│   ├── 03-method-selection.md         Section S: from the IPS to po, objectives, estimation, constraints, D1 to D6
 │   └── 04-reporting-standard.md       Section R: template, tables, commentary, JSON summary, QA, statements
 ├── scripts/
-│   └── optimization_run.py            check, collect and build
+│   ├── optimization_run.py            check, collect and build
+│   └── trade_orders.py                choices, orders, rehearse and compare
 ├── assets/
 │   ├── plan-template.json             A plan to start from
 │   └── plan-template-ips.json         A plan that reads an IPS written by investment-policy
@@ -138,7 +140,9 @@ portfolio-optimization/
 └── CHANGELOG.md                       Version history (not shipped in release packages)
 ```
 
-The script's tests run on real `po` output from a generated two-account household: `tests/test_portfolio_optimization.py` and `tests/fixtures/portfolio_management/demo-2025-12-31.tar.gz`, made by `make_optimization_fixture.py`.
+The script's tests run on real `po` output from a generated two-account household: `tests/test_portfolio_optimization.py` and `tests/fixtures/portfolio_management/demo-2025-12-31.tar.gz`, made by `make_optimization_fixture.py`. `tests/test_trade_orders.py` uses the same proposals, with a stand-in for `pt`.
+
+The firm's rules for trading a client's portfolio are in the [portfolio implementation SOP](../../../docs/sop/portfolio-implementation-sop.md).
 
 ## Versions
 

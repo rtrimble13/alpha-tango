@@ -6,7 +6,8 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
-- [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 0.1, a draft that is not in force: the trade plan and its tax choices, review, placing orders, recording and checking the fills, and trade errors.
+- [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 0.1, a draft that is not in force: the trade plan and its tax choices, review, placing orders, recording and checking the fills, and trade errors. 0.2 uses what `portfolio-optimization` 0.3.0 added.
+- `portfolio-optimization` 0.3.0 ([changelog](skills/portfolio-management/portfolio-optimization/CHANGELOG.md)): the proposals beside not trading, an order list, a rehearsal on a copy of the book, and the fills compared with the orders.
 
 ### Changed
 

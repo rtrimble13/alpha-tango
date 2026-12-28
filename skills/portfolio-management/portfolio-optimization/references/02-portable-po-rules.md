@@ -12,7 +12,7 @@ Part of the `portfolio-optimization` skill ([SKILL.md](../SKILL.md)). What `po` 
 - [P.6 Refusals and exit codes](#p6-refusals-and-exit-codes)
 - [P.7 Determinism, and the CPU](#p7-determinism-and-the-cpu)
 - [P.8 What po does not do](#p8-what-po-does-not-do)
-- [P.9 The known solver defect](#p9-the-known-solver-defect)
+- [P.9 The solver defect fixed in 0.33.0](#p9-the-solver-defect-fixed-in-0330)
 
 ### P.1 The division of labour
 
@@ -122,8 +122,10 @@ The list is not exhaustive; report any code as `po` gives it, with its message a
 - **A linear tax model.** Each lot's gain at its own rate for its holding period on the date, a loss as a negative tax; no bracket progressivity, loss limitation or carryforward, AMT or other income (`pt`'s disclaimer says so).
 - **A mixed-integer solve has no risk term.** `po propose --tax-aware` and `po rebalance` weigh dollars off a target against tax; risk and return enter only through the target, which `po optimize` sets.
 
-### P.9 The known solver defect
+### P.9 The solver defect fixed in 0.33.0
+
+**portable 0.33.0 and later check every integer solve against its own bound and against not trading, and refuse a failure with `PT-E-OPT-NOT-OPTIMAL` (portable ADR 0061).** Use one of them for any proposal the owner will act on. What follows applies to older versions.
 
 Found on 2026-12-13 against portable 0.30.1 (CVXPY 1.9.4, highspy 1.16.1): on some books, HiGHS's presolve, reached through CVXPY, returns a point that is not optimal with status `optimal`. `po rebalance` and `po propose --tax-aware` then report trades that cost more, in `po`'s own objective, than not trading: in the test fixture, dollars off target rise from 129,429.39 to 244,896.26 for a tax saving of 86.56. The replay check passes, because it compares the replay with the solve, not the solve with the optimum. Every wrong solve seen reported a negative iteration count (`tax_model.iterations`).
 
-Until portable fixes it, D3 (S.9) is the guard: where not trading is feasible, a correct answer can never cost more than it, so one that does is withheld (rule 6). D3 is necessary, not sufficient: an answer can pass it and still fall short of the optimum. A negative iteration count is warned of in T-19 whatever D3 finds.
+On those versions D3 (S.9) is the guard, and the script still runs it on every version: where not trading is feasible, a correct answer can never cost more than it, so one that does is withheld (rule 6). D3 is necessary, not sufficient: an answer can pass it and still fall short of the optimum. A negative iteration count is warned of in T-19 whatever D3 finds.
