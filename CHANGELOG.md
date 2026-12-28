@@ -13,6 +13,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Changed
 
+- [The client folder](docs/sop/client-folder.md), approved and in force. Nothing in the standard changes.
 - [Asset allocation SOP](docs/sop/asset-allocation-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.6.
 
 ## 2026-12-27

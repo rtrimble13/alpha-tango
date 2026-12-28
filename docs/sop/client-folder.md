@@ -1,6 +1,6 @@
 # The client folder
 
-- Status: **Proposed**, 2026-12-28. It is in force once the owner approves it.
+- Status: **Approved** by the owner, 2026-12-28, and in force.
 
 How one client's files are named and arranged, so that a person or a program can find any of them without being told where it is. The SOPs say what each record is and who keeps it. This page says where the records sit together, and gives a home to those the SOPs leave open.
 
