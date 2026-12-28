@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -87,13 +87,23 @@ The firm keeps two decisions apart:
 
 If the firm disagrees with a figure, it has to change the method, for every client, and say why. This keeps an opinion about the news from slipping into one number.
 
+### Which horizon
+
+The method gives figures for three, five and ten years.
+
+- **Ten years** is used for plans, investment policies and mixes. It is long enough for a high or low price to have mostly worked itself out.
+- **Three and five years** are kept for information. Many firms use such estimates to move a portfolio for a while away from its long-term mix. This firm makes no such moves today. Its three- and five-year figures would add little to a decision: they equal the ten-year compound return for everything except cash and commodities.
+- **Bringing a portfolio back to its mix uses no return estimate.** Otherwise a routine trade could hide an opinion about markets.
+
+A plan often runs for 30 years or more, so it carries the ten-year figure forward and says so. A 20-year figure for plans is proposed for the next version of the method.
+
 ### Where it fits
 
 These estimates sit beneath the [chain of advice](README.md#how-the-processes-fit-together). The financial plan uses them to see what a mix may earn. The investment policy statement (IPS) compares that with the return you need. Asset allocation uses them to divide your stocks and bonds.
 
 ### What it does not do
 
-- It does not predict next year. The horizon is ten years, with figures for three and five beside it.
+- It does not predict next year. Every client document uses the ten-year figures.
 - It does not say when to buy or sell. A new figure on its own is not a reason to change a mix.
 - It does not choose funds or stocks.
 
@@ -105,33 +115,34 @@ These estimates sit beneath the [chain of advice](README.md#how-the-processes-fi
 |---|---|---|
 | P1 | Every expected return, volatility and correlation the firm uses for a client's long-term advice must come from the firm's **set in use**: one month-end's figures, all from one approved method. Every client document dated while a set is in use must use that set. | [CFA Institute Standard III(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b) (fair dealing); firm policy |
 | P2 | An expected return must be built from what the investment pays now and from stated assumptions. A past average must not be used as an expected return. A past average may be shown beside one, and must be labelled. | [Standard V(A)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-a) (reasonable basis); CFA Program, Level III (limits of historical estimates) |
-| P3 | Nobody may edit a figure. If a figure looks wrong, the firm must find the error, or change the method under P5. If a class has no figure, the [asset allocation SOP](asset-allocation-sop.md#3-policy), P4, says what is used. | Firm policy |
+| P3 | Nobody may edit a figure. If a figure looks wrong, the firm must find the error, or change the method under P6. If a class has no figure, the [asset allocation SOP](asset-allocation-sop.md#3-policy), P4, says what is used. | Firm policy |
 
 **The method**
 
 | # | Policy | Basis |
 |---|---|---|
-| P4 | Each stated assumption must be on a list, with its value, source, reason, date, and how far the result moves if it changes. | Standard V(A); [Standard V(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-b) (telling facts from opinion) |
-| P5 | A method may be used for clients only after the COO has approved it in writing. The approval must follow a review, on a later day than the work or by another person, of the stated assumptions, the record of past forecasts, and the comparison in P7. An AI agent's check does not count as the review. | Standard V(A): make reasonable efforts to test a model's output, and understand its assumptions and limits; firm policy |
-| P6 | The method must be reviewed at least every 12 months. Any change that moves a figure makes a new version, approved under P5. An approved version is never altered. Clients must be told of a new version in the next quarterly notice, with what it changes. | [Standard V(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-b) (telling clients of changes in method); firm policy |
-| P7 | At each method review, the 10-year figures must be compared with those of at least three other firms, published in the last 12 months. The reason for any figure outside their range must be recorded. The comparison may raise a question. It must not set a figure. | Firm policy, as a check from outside a small firm |
-| P8 | At each method review, past forecasts must be compared with what happened, and with a simple past average. All of them must be shown, the poor ones included. The note must say how few separate ten-year periods the record holds. | Standard V(B); firm policy |
+| P4 | Plans, investment policies and mixes must use the 10-year figures. The 3- and 5-year figures must not be used to decide a client's portfolio, except in a tilt method approved under the [asset allocation SOP](asset-allocation-sop.md#3-policy), P11. | Firm policy |
+| P5 | Each stated assumption must be on a list, with its value, source, reason, date, and how far the result moves if it changes. | Standard V(A); [Standard V(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-b) (telling facts from opinion) |
+| P6 | A method may be used for clients only after the COO has approved it in writing. The approval must follow a review, on a later day than the work or by another person, of the stated assumptions, the record of past forecasts, and the comparison in P8. An AI agent's check does not count as the review. | Standard V(A): make reasonable efforts to test a model's output, and understand its assumptions and limits; firm policy |
+| P7 | The method must be reviewed at least every 12 months. Any change that moves a figure makes a new version, approved under P6. An approved version is never altered. Clients must be told of a new version in the next quarterly notice, with what it changes. | [Standard V(B)](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-b) (telling clients of changes in method); firm policy |
+| P8 | At each method review, the 10-year figures must be compared with those of at least three other firms, published in the last 12 months. The reason for any figure outside their range must be recorded. The comparison may raise a question. It must not set a figure. | Firm policy, as a check from outside a small firm |
+| P9 | At each method review, past forecasts must be compared with what happened, and with a simple past average. All of them must be shown, the poor ones included. The note must say how few separate ten-year periods the record holds. | Standard V(B); firm policy |
 
 **The figures**
 
 | # | Policy | Basis |
 |---|---|---|
-| P9 | A new set must be released each quarter, from the figures for the end of March, June, September and December, within 10 trading days of that date. A set may be used until the next one is released, and never when it is more than four months old. | Firm policy |
-| P10 | A set must pass every check in step B2 before it is released, or the reviewer must record why it is sound without passing. A set in which a class's 10-year return has moved by more than one point a year since the last one must also be approved by the COO. | [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B.1: a reasonable investigation, so that advice does not rest on materially inaccurate or incomplete information; firm policy |
-| P11 | Each month, the newest month-end's figures must be compared with the set in use. If any class's 10-year return has moved by more than one point a year, a new set must be released from that month-end. | Firm policy |
+| P10 | A new set must be released each quarter, from the figures for the end of March, June, September and December, within 10 trading days of that date. A set may be used until the next one is released, and never when it is more than four months old. | Firm policy |
+| P11 | A set must pass every check in step B2 before it is released, or the reviewer must record why it is sound without passing. A set in which a class's 10-year return has moved by more than one point a year since the last one must also be approved by the COO. | [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B.1: a reasonable investigation, so that advice does not rest on materially inaccurate or incomplete information; firm policy |
+| P12 | Each month, the newest month-end's figures must be compared with the set in use. If any class's 10-year return has moved by more than one point a year, a new set must be released from that month-end. | Firm policy |
 
 **Use and correction**
 
 | # | Policy | Basis |
 |---|---|---|
-| P12 | An expected return shown to a client must be called an estimate, and must state its date, its horizon, whether it is compound or arithmetic, whether costs, tax and inflation are taken off, and a range. | Standard V(B); firm policy |
-| P13 | Expected returns must not be used to offer the firm's services, or be published, without the CCO's written approval. | Advisers Act Rule 206(4)-1; firm policy |
-| P14 | When an error is found in a method or a set, the set must be withdrawn the same day. Within 30 days, every client document that used it must be tested again, and each client whose advice might have been different must be told. | IA-5248; the [SEC's 2018 case](https://www.sec.gov/news/press-release/2018-167) against four Transamerica firms, over errors in models that investors were not told about; firm policy |
+| P13 | An expected return shown to a client must be called an estimate, and must state its date, its horizon, whether it is compound or arithmetic, whether costs, tax and inflation are taken off, and a range. | Standard V(B); firm policy |
+| P14 | Expected returns must not be used to offer the firm's services, or be published, without the CCO's written approval. | Advisers Act Rule 206(4)-1; firm policy |
+| P15 | When an error is found in a method or a set, the set must be withdrawn the same day. Within 30 days, every client document that used it must be tested again, and each client whose advice might have been different must be told. | IA-5248; the [SEC's 2018 case](https://www.sec.gov/news/press-release/2018-167) against four Transamerica firms, over errors in models that investors were not told about; firm policy |
 
 ## 4. Process at a glance
 
@@ -159,7 +170,7 @@ flowchart LR
 ### Preconditions
 
 - For stage A: the asset classes the firm uses are on its approved list ([asset allocation SOP](asset-allocation-sop.md#a1-list-the-asset-classes), step A1).
-- For the first approval: the forecast platform's independent audit has passed, and its forecast history is loaded, so that P8 can be met.
+- For the first approval: the forecast platform's independent audit has passed, and its forecast history is loaded, so that P9 can be met.
 - For stage B: the COO approved the method in the last 12 months, and the figures for the month-end are in fafnir.
 
 ### Inputs
@@ -207,13 +218,15 @@ List each asset class the firm uses, and the figures each SOP takes: the 10-year
 | Cash | `cash_path` |
 | Broad commodities | `cash_excess` |
 
+The 3- and 5-year figures are saved too, for step B2 and for information.
+
 Foreign stocks have no allowance for price, because fafnir holds no foreign company accounts. The optimizer therefore compares all stocks without it.
 
 - **Who:** Portfolio manager
 - **With:** `duk forecast models --model us_cma_v1`; norn's [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8
 - **Check:** Every class on the firm's list has one calculation, or is named as having none.
 - **If not:** Ask for it as a new version (A5), or let the class borrow under the asset allocation SOP, P4.
-- **Meets:** P1, P2
+- **Meets:** P1, P2, P4
 
 #### A2. Review each stated assumption [Critical]
 
@@ -236,7 +249,7 @@ The assumptions must also agree with each other. Inflation is one number, wherev
 - **Who:** Portfolio manager
 - **Check:** Each assumption on the list has its value, source, reason, date and effect. Inflation in the client plans' template is the same, or the note says why not. Any source more than two years old has been looked for again.
 - **If not:** An assumption without a source is marked as the firm's own judgement. If its reason no longer holds, go to A5.
-- **Meets:** P4, P6
+- **Meets:** P5, P7
 
 #### A3. Measure how past forecasts did
 
@@ -244,7 +257,7 @@ The assumptions must also agree with each other. Inflation is one number, wherev
 - **With:** norn's track record of the capital market assumptions, and `duk forecast accuracy`
 - **Check:** For each class and horizon, the note shows the average error, the usual size of the error, and the same two for a simple past average. It counts the separate periods: a record from 2001 holds about two that are ten years long. Forecasts made on the day are shown apart from those worked out later.
 - **If not:** If there is no record, the method cannot be approved for clients. X1 applies.
-- **Meets:** P8
+- **Meets:** P9
 
 #### A4. Compare with other firms
 
@@ -253,7 +266,7 @@ Find at least three sets published in the last 12 months. Large managers and pen
 - **Who:** Operator
 - **Check:** Each outside figure has a link, a date, a horizon, and says whether it is compound or arithmetic. Each of the firm's figures outside the range has a written reason.
 - **If not:** If fewer than three can be found for a class, use what there is and say so.
-- **Meets:** P7
+- **Meets:** P8
 
 #### A5. Make a new version, if anything changes
 
@@ -263,7 +276,7 @@ The change is made in norn, as a new version of the model, and the history is wo
 - **With:** `norn model new`; then norn's research run, loaded into fafnir
 - **Check:** The note gives the reason for each change, and it does not rest on what a client's mix would look like.
 - **If not:** Keep the approved version.
-- **Meets:** P3, P6
+- **Meets:** P3, P7
 
 #### A6. Review and approve the method [Critical]
 
@@ -272,7 +285,7 @@ The reviewer reads the assumption list, the record and the comparison. They work
 - **Who:** Reviewer, then COO
 - **Check:** The approval names the version, its configuration hash, the calculation for each class, the reviewer, both dates, and what was found. The review is on a later day than the work, or by another person.
 - **If not:** The last approved version stays in use until its approval is 12 months old. After that, X7.
-- **Meets:** P5, P7, P8
+- **Meets:** P6, P8, P9
 
 #### A7. Put the version into service [Critical]
 
@@ -280,7 +293,7 @@ The reviewer reads the assumption list, the record and the comparison. They work
 - **With:** norn's model steps: `norn model publish`, the registry sync into fafnir and the version's history; then `fafnir forecast promote --model us_cma_v1 --version N --owner-review "<where the approval is filed>"`, with `--dry-run` first
 - **Check:** `duk forecast models` shows the version as production, with the hash in the approval.
 - **If not:** If the hash differs, it is not the version that was approved. Stop, and return to A6.
-- **Meets:** P5, P6
+- **Meets:** P6, P7
 
 ### B. Release a set
 
@@ -314,7 +327,7 @@ The limits are the firm's judgement, set so that a sound figure rarely fails and
 - **Who:** Operator
 - **Check:** Every line has a result for every class.
 - **If not:** Find the cause. If it is an error, X4. If the figure is sound, the note says why, and the reviewer decides in step B4.
-- **Meets:** P10
+- **Meets:** P11
 
 #### B3. Explain what changed
 
@@ -323,32 +336,32 @@ Compare each class with the set in use. Split each change into its parts: yields
 - **Who:** Operator, reviewed by the portfolio manager
 - **Check:** The parts add up to the change, within 0.1 points. The note says in two or three sentences what moved and why.
 - **If not:** A change nobody can explain is an error until shown otherwise. X4.
-- **Meets:** P10
+- **Meets:** P11
 
 #### B4. Review and release [Critical]
 
 The reviewer reads the checks and the note, and compares two figures with the source themselves. The portfolio manager then releases the set. If a class has moved by more than one point, the COO approves it first.
 
-- **Who:** Reviewer, then portfolio manager; COO if P10 asks
+- **Who:** Reviewer, then portfolio manager; COO if P11 asks
 - **Check:** The release note names the month-end, the method's version, the preparer, the reviewer, the release date and any COO approval. The review is on a later day, or by another person. The files' checksums are in the note.
 - **If not:** The set in use stays, up to four months from its month-end. After that, X2.
-- **Meets:** P9, P10
+- **Meets:** P10, P11
 
 ### C. Put the set to use
 
 #### C1. Start the work that depends on it
 
 - **Who:** Operator
-- **Check:** New plans, IPSs and mixes use the set from the release date. If the method is new, the next quarterly notice to clients says what changed. Every client's mix is on the list to be tested within 30 days ([asset allocation SOP](asset-allocation-sop.md#e1-test-every-saa-against-new-estimates), step E1). A document already with a client keeps the set it was built on, and says its date.
+- **Check:** New plans, IPSs and mixes use the set from the release date. If the method is new, the next quarterly notice to clients says what changed. They use the 10-year figures. Every client's mix is on the list to be tested within 30 days ([asset allocation SOP](asset-allocation-sop.md#e1-test-every-saa-against-new-estimates), step E1). A document already with a client keeps the set it was built on, and says its date.
 - **If not:** Record each late test in the exception log.
-- **Meets:** P1, P6
+- **Meets:** P1, P4, P7
 
 #### C2. Say what the figures are
 
 - **Who:** Adviser
-- **Check:** Every expected return in a client document has the facts in P12 beside it. The range is the one for the client's whole mix where there is one.
+- **Check:** Every expected return in a client document has the facts in P13 beside it. The range is the one for the client's whole mix where there is one.
 - **If not:** Correct the document before the client receives it.
-- **Meets:** P12, P13
+- **Meets:** P13, P14
 
 ### D. Watch
 
@@ -358,7 +371,7 @@ The reviewer reads the checks and the note, and compares two figures with the so
 - **With:** `duk forecast cma`, for the newest month-end and for the set in use
 - **Check:** Within five trading days of month-end, a line in `checks.csv` gives the largest move of any class's 10-year return. If it is more than one point, stage B starts for that month-end, and ends within 10 trading days of it.
 - **If not:** If there are no figures for the month, X2.
-- **Meets:** P9, P11
+- **Meets:** P10, P12
 
 #### D2. Watch for events
 
@@ -373,7 +386,7 @@ These start stage A or an exception before the year is up:
 - **Who:** Portfolio manager
 - **Check:** The event has a date, and a decision within 10 trading days.
 - **If not:** X7
-- **Meets:** P6, P14
+- **Meets:** P7, P15
 
 ## 6. Exceptions
 
@@ -423,7 +436,8 @@ Checked on 2026-12-28 with fafnir 3.88.0 and norn 0.39.1.
 | A5, A7 | `norn model new`, `norn model publish`; `fafnir forecast promote` | Partial | norn's own guide for these steps is not written yet. Follow fafnir's operations guide. | [norn's roadmap](https://github.com/rtrimble13/norn/blob/main/ROADMAP.md), VM-A12 |
 | B1 | `duk forecast cma`, `covariance`, `vol` | Partial | After version 1 is published, `duk` still serves the past average unless the calculation is named, and US stocks have two. Name it every time. | [norn#107](https://github.com/rtrimble13/norn/issues/107) |
 | B1 to B4, D1 | None | Manual | Save, check and compare the files by hand. | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) |
-| C1 | `financial-plan`; `investment-policy`: `optimize`, `expected` | Partial | The skills refuse figures more than two or three months old, and P9 allows four. A document due late in a quarter waits for the next set. X2 does not apply, because the set is still in use. | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) |
+| C1 | `financial-plan`; `investment-policy`: `optimize`, `expected` | Partial | The skills refuse figures more than two or three months old, and P10 allows four. A document due late in a quarter waits for the next set. X2 does not apply, because the set is still in use. | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) |
+| A1 | norn | Partial | There is no 20-year figure. A plan carries the 10-year one forward, and says so. | [norn#108](https://github.com/rtrimble13/norn/issues/108) |
 | C2 | `financial-plan`, `investment-policy` | Partial | The reports state the date and the kind of return, and not a range. Add it by hand. | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) |
 
 When this SOP is approved, three others need small changes, so that they name the set in use: step B3 of the [financial plan SOP](financial-plan-sop.md), which takes the latest month-end; step B4 of the [IPS SOP](investment-policy-statement-sop.md); and steps A4 and E1 of the [asset allocation SOP](asset-allocation-sop.md), where "approved CMAs" will mean a released set.
@@ -432,7 +446,7 @@ When this SOP is approved, three others need small changes, so that they name th
 
 - **Regulation:**
   - [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B.1: a reasonable investigation, so that advice does not rest on materially inaccurate or incomplete information
-  - Advisers Act Rule 206(4)-1, and its [adopting release](https://www.sec.gov/files/rules/final/2020/ia-5653.pdf), IA-5653. A projected return for a portfolio is hypothetical performance in an advertisement. The release says that a projection of general market performance is not. P13 asks for the CCO's approval of both, because the line between them depends on how the figure is used.
+  - Advisers Act Rule 206(4)-1, and its [adopting release](https://www.sec.gov/files/rules/final/2020/ia-5653.pdf), IA-5653. A projected return for a portfolio is hypothetical performance in an advertisement. The release says that a projection of general market performance is not. P14 asks for the CCO's approval of both, because the line between them depends on how the figure is used.
   - Advisers Act Rule 204-2: books and records
   - [SEC press release 2018-167](https://www.sec.gov/news/press-release/2018-167), on errors in quantitative models at four Transamerica firms: the models did not work as promised, and investors were not told when the errors were found
 - **Professional standards:** CFA Institute Standards of Professional Conduct [III(B) Fair Dealing](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-iii-b), [V(A) Diligence and Reasonable Basis](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-a), whose guidance covers models and other firms' research, and [V(B) Communication with Clients](https://www.cfainstitute.org/standards/professionals/code-ethics-standards/standards-of-practice-v-b)
@@ -448,3 +462,4 @@ When this SOP is approved, three others need small changes, so that they name th
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-28 | Claude, for the owner | The owner agreed that a set is released every quarter (P10). The use of each horizon is stated (P4, section 2, A1). |
