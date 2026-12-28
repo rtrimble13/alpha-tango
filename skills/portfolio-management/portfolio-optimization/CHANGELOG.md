@@ -4,6 +4,19 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+Plans of schema 1.0 and 1.1 are still read, and give the same runs unless the IPS names a vehicle for cash.
+
+### Added
+
+- A run may be a `comparison` (plan schema 1.2): a tax-aware proposal at another tax per dollar moved than the IPS's, shown beside the run at the IPS's value. Until now such a run was refused, so the choices could not be compared when the plan read the IPS. The report marks it (schema 1.2).
+- `trade_orders.py orders --agreed`: a comparison, or a tax above the plan's `max_tax`, becomes orders only with the place where the client's written agreement is filed. `choices` now shows a proposal above `max_tax`, and says so, instead of withholding it.
+
+### Fixed
+
+- `rebalance --to policy` with an IPS that names a vehicle for cash. The skill passed it on, and `po` refuses it, so every such run failed.
+
 ## [0.3.0] - 2026-12-28
 
 Existing commands, plans and reports are unchanged. The new commands were checked with portable 0.37.0.
