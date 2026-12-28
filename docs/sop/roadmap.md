@@ -1,10 +1,10 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-27): **SOP-1, SOP-2 and SOP-3 are in force. SOP-4 is a draft.**
+- Status (2026-12-28): **SOP-1 to SOP-4 are in force.**
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
-  - **Asset allocation:** version 0.6. The owner decided its policies on 2026-12-25, among them that the firm's forecasts and a robust optimizer divide each mix, and the skill now does so. The COO approved 0.6 on 2026-12-27. It waits for the CCO's approval, on a later day. The owner asked on 2026-12-25 for the draft to start before SOP-3's last approval.
+  - **Asset allocation:** version 1.0. The firm's forecasts and a robust optimizer divide each mix. Until fafnir has approved capital market assumptions, a mix is divided as the firm's reference mix is.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -21,7 +21,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-1 | [Economic balance sheet](economic-balance-sheet-sop.md) | alpha-tango, beans | In force, 2026-12-25 |
 | SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | In force, 2026-12-25 |
 | SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | In force, 2026-12-27 |
-| SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | Drafted |
+| SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | In force, 2026-12-28 |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
 A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
