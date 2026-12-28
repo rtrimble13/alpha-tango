@@ -222,7 +222,7 @@ A plan built on an old record sells shares the client no longer has.
 
 #### A3. Confirm what the firm may do
 
-Read the advisory agreement and the IPS. Ask the adviser about money in or out in the next 90 days, about accounts the firm does not manage, and about any new restriction.
+Read the advisory agreement and the IPS. Ask the adviser about money in or out in the next 90 days, about accounts the firm does not manage, and about any new restriction. If the client has asked for a trade the firm advises against, X7.
 
 - **Who:** Operator, with the adviser
 - **Check:** The plan names the accounts it covers and whether the firm has discretion. It lists the restrictions, the approved funds, the yearly tax limit and the tax used so far this year. The client's last answer about outside accounts is less than 12 months old, or 30 days if a loss will be taken.
@@ -309,7 +309,7 @@ Run the chosen plan once more on the last closing prices, before the market open
 - **Who:** Operator
 - **With:** The same `po rebalance` command; `orders.csv`
 - **Check:** The plan is no more than five trading days old, and the change is within P12. The order list has the same accounts, sides, symbols and lots as the plan, and the number of shares has moved only with prices. The operator has compared the two line by line.
-- **If not:** Return to C1.
+- **If not:** Return to C1. After a sharp market move, X5.
 - **Meets:** P12, P13
 
 #### D2. Divide a combined order before it is placed
@@ -335,7 +335,7 @@ Place the sales first, then the purchases they pay for. A person places every or
 
 - **Who:** Operator
 - **Check:** At the close, each order is filled, part-filled or cancelled, and the list says which. A purchase was not placed for more than its sales raised. A combined order was divided as D2 says.
-- **If not:** Decide the same day whether to place the rest the next day. A part-done move is written on the plan.
+- **If not:** X6. A part-done move is written on the plan.
 - **Meets:** P3, P13, P16
 
 ### E. Settle and record
@@ -381,7 +381,7 @@ Send a short note: what was traded and why, the estimated tax, what is left to d
 
 - **Who:** Adviser, with the operator
 - **Check:** The note is filed within five trading days of the trades. The calendar has the end of each 30-day period, any waiting date, and the next part of a move in stages.
-- **If not:** Send it now.
+- **If not:** Send it now. If a purchase has already spoiled a loss, X8.
 - **Meets:** P6, P8
 
 ### F. Correct an error
