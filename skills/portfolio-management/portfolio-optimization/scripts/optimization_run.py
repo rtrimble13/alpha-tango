@@ -3,14 +3,14 @@
 
 Part of the portfolio-optimization skill. Three subcommands:
 
-  check    read a plan (portfolio-optimization-plan/1.1, or 1.0) and refuse what the skill does not
+  check    read a plan (portfolio-optimization-plan/1.2, or older) and refuse what the skill does not
            allow: an unknown flag, a write the plan does not name, a run without its rationale
   collect  run every plan step through `po` as of one date (with `pt`'s reads of a .port
            first), and save every JSON answer with a manifest: the exact command lines, the
            SHA-256 of every input before and after, and the machine the solves ran on
   build    check those answers against the pinned schemas and the plan's IPS limits, test
            every tax-aware proposal against not trading, and write the report's JSON summary
-           (portfolio-optimization-report/1.1) and its Markdown tables
+           (portfolio-optimization-report/1.2) and its Markdown tables
 
 Every weight, return, risk figure, trade and tax is po's or pt's. This script computes only
 the derivations D1 to D4 listed in references/03-method-selection.md (Section S.9): sums and
@@ -39,10 +39,10 @@ from pathlib import Path
 from typing import Any
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-PLAN_SCHEMA = "portfolio-optimization-plan/1.1"
-# 1.1 adds `ips_file`; a 1.0 plan is still read, and may not name one.
-PLAN_SCHEMAS = ("portfolio-optimization-plan/1.0", PLAN_SCHEMA)
-REPORT_SCHEMA = "portfolio-optimization-report/1.1"
+PLAN_SCHEMA = "portfolio-optimization-plan/1.2"
+# 1.1 adds `ips_file`, and 1.2 a run's `comparison`. Older plans are still read, without them.
+PLAN_SCHEMAS = ("portfolio-optimization-plan/1.0", "portfolio-optimization-plan/1.1", PLAN_SCHEMA)
+REPORT_SCHEMA = "portfolio-optimization-report/1.2"
 # The file investment-policy's `ips_tool.py derive` writes for a plan's `ips_file` (from its
 # 0.2.0): the IPS's elements, its limits in this skill's keys, the owner's parameters and holds.
 IPS_FILE_FORMAT = ("optimization-ips", 1)
@@ -231,7 +231,7 @@ def read_plan(path: Path) -> dict:
     if "ips_record" in plan:
         problems.append('"ips_record" is written by the script from ips_file; a plan never states it')
     if "ips_file" in plan:
-        if plan.get("plan") != PLAN_SCHEMA:
+        if plan.get("plan") == PLAN_SCHEMAS[0]:
             problems.append(f'"ips_file" needs "plan": "{PLAN_SCHEMA}"')
         problems += _apply_ips_file(plan, path.resolve().parent)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(plan.get("as_of", ""))):
@@ -264,6 +264,7 @@ def read_plan(path: Path) -> dict:
         problems += _check_run(n, run, seen, ips, limits, book)
         if isinstance(run, dict) and run.get("id"):
             seen[run["id"]] = run
+    problems += _check_comparisons(plan, runs)
     if problems:
         raise PlanError("the plan is refused:\n  - " + "\n  - ".join(problems))
     return plan
@@ -359,12 +360,21 @@ def _apply_ips_file(plan: dict, plan_dir: Path) -> list[str]:
                     same = Decimal(str(args[flag])) == Decimal(value)
                 except ArithmeticError:
                     same = False
-                if not same:
-                    out.append(f"run {rid}: --{flag} {args[flag]} contradicts the IPS's {value}")
+                # A comparison shows what another trade-off would give. It changes nothing else, and
+                # trade_orders.py turns it into orders only with the client's agreement.
+                compared = run.get("comparison") is True and flag == "tax-per-dollar-moved"
+                if not same and not compared:
+                    remedy = (
+                        '. To show another trade-off beside it, give the run "comparison": true'
+                        if flag == "tax-per-dollar-moved"
+                        else ""
+                    )
+                    out.append(f"run {rid}: --{flag} {args[flag]} contradicts the IPS's {value}{remedy}")
         tax_aware = command == "rebalance" or (command == "propose" and args.get("tax-aware") is True)
         if tax_aware and "port" in (plan.get("book") or {}):
             for flag in ("tax-per-dollar-moved", "long-term-window"):
-                if flag in params and flag not in args:
+                own = flag == "tax-per-dollar-moved" and "comparison" in run
+                if flag in params and flag not in args and not own:
                     args[flag] = params[flag]
                     filled.append({"run": rid, "flag": flag, "value": params[flag]})
         if command in ("propose", "rebalance") and holds:
@@ -375,7 +385,8 @@ def _apply_ips_file(plan: dict, plan_dir: Path) -> list[str]:
                 args["hold"] = current + missing
                 filled += [{"run": rid, "flag": "hold", "value": h} for h in missing]
         if command == "rebalance" and args.get("to") == "policy" and vehicles and "vehicle" not in args:
-            args["vehicle"] = [f"{cls}={sym}" for cls, sym in sorted(vehicles.items())]
+            # po refuses a vehicle for cash: cash is what the other trades leave, not something bought.
+            args["vehicle"] = [f"{cls}={sym}" for cls, sym in sorted(vehicles.items()) if cls != "cash"]
             filled += [{"run": rid, "flag": "vehicle", "value": v} for v in args["vehicle"]]
     plan["ips_record"] = {
         "path": str(plan["ips_file"]),
@@ -387,6 +398,29 @@ def _apply_ips_file(plan: dict, plan_dir: Path) -> list[str]:
         "parameters": params,
         "filled": filled,
     }
+    return out
+
+
+def _check_comparisons(plan: dict, runs: list) -> list[str]:
+    """A comparison is a tax-aware proposal at another tax per dollar moved, set beside at least one
+    run that is not a comparison."""
+    out: list[str] = []
+    marked = [r for r in runs if isinstance(r, dict) and "comparison" in r]
+    if marked and plan.get("plan") != PLAN_SCHEMA:
+        out.append(f'"comparison" needs "plan": "{PLAN_SCHEMA}"')
+    for run in marked:
+        args = run.get("args") or {}
+        tax_aware = run.get("command") == "rebalance" or args.get("tax-aware") is True
+        if run["comparison"] is not True:
+            out.append(f'run {run.get("id")}: "comparison" is true, or left out')
+        elif run.get("command") not in ("propose", "rebalance") or not tax_aware:
+            out.append(f'run {run.get("id")}: only a tax-aware propose or rebalance can be a "comparison"')
+        elif "tax-per-dollar-moved" not in args:
+            out.append(f"run {run.get('id')}: a comparison states its own --tax-per-dollar-moved")
+    commands = {r.get("command") for r in marked}
+    base = [r for r in runs if isinstance(r, dict) and "comparison" not in r and r.get("command") in commands]
+    if marked and not base:
+        out.append("every proposal is a comparison: add the run they are compared with, at the IPS's setting")
     return out
 
 
@@ -1152,6 +1186,7 @@ def build_summary(manifest: dict, plan: dict, docs: dict[str, dict], checks: Che
             "id": rid,
             "command": command,
             "purpose": run.get("purpose"),
+            "comparison": run.get("comparison") is True,
             "rationale": run.get("rationale"),
             "ips_refs": run.get("ips_refs") or [],
             "args": run.get("args") or {},
@@ -1697,7 +1732,7 @@ def render_markdown(s: dict) -> str:
                 f"po {v['command']}",
                 _method(v),
                 ", ".join(v["ips_refs"]),
-                v["purpose"],
+                f"For comparison: {v['purpose']}" if v.get("comparison") else v["purpose"],
                 v["rationale"],
             ]
             for v in s["runs"]

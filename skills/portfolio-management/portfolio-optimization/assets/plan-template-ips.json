@@ -1,5 +1,5 @@
 {
-  "plan": "portfolio-optimization-plan/1.1",
+  "plan": "portfolio-optimization-plan/1.2",
   "_notes": "A template for an owner whose IPS was written by the investment-policy skill. ips_file names the optimization-ips.json its `ips_tool.py derive` wrote; the script fills the IPS's elements, its limits, the owner's tax trade-off and holding period, the holds and the policy vehicles from it, and refuses a plan that loosens or contradicts it. Use the constraints-book.toml derive wrote beside it. Replace every value in capitals and run `optimization_run.py check`.",
   "as_of": "2025-12-31",
   "book": {"port": "household.port"},
@@ -30,6 +30,15 @@
       "rationale": "WHY A PORTFOLIO-WIDE TAX-AWARE SOLVE NOW",
       "ips_refs": ["taxes", "liquidity", "max_turnover", "max_tax"],
       "args": {"to": "policy"}
+    },
+    {
+      "id": "trades-further",
+      "comparison": true,
+      "command": "rebalance",
+      "purpose": "What reaching the target would cost",
+      "rationale": "WHY THE OWNER SHOULD SEE THIS CHOICE BESIDE THE IPS'S OWN",
+      "ips_refs": ["taxes"],
+      "args": {"to": "policy", "tax-per-dollar-moved": "0.20"}
     }
   ]
 }

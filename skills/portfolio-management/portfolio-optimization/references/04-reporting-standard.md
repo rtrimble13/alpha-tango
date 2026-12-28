@@ -83,14 +83,14 @@ Every figure is cited by table and run, such as "volatility 2.71% (T-6 `target`)
 
 ### R.4 The JSON summary
 
-`portfolio-optimization-report/1.1`, written by `build` (1.1 adds `ips_file`):
+`portfolio-optimization-report/1.2`, written by `build` (1.1 adds `ips_file`, 1.2 a run's `comparison`):
 
 | Field | Holds |
 |---|---|
 | `schema`, `generator` | The summary's schema; the skill and its version, and the version that collected the run |
 | `as_of`, `book`, `versions`, `environment` | The date; the book's kind, path, name, currency, last valuation and value; `po` and `pt` versions; the machine (P.7) |
 | `ips`, `limits`, `ips_file`, `drift`, `accounts` | The plan's IPS and limits; with an `ips_file`, the IPS's version, status and SHA-256, the source of each limit, the required return and what was filled (else `null`); `pt`'s drift and accounts |
-| `runs[]` | Each run's id, command, purpose, rationale, IPS references, arguments, command line, exit code, schema, warnings, refusal, and `result`: the figures its tables show, as `po`'s exact decimal strings, with D2's limits and, for a proposal, D3's `no_trade` and `withheld` |
+| `runs[]` | Each run's id, command, purpose, whether it is a comparison, rationale, IPS references, arguments, command line, exit code, schema, warnings, refusal, and `result`: the figures its tables show, as `po`'s exact decimal strings, with D2's limits and, for a proposal, D3's `no_trade` and `withheld` |
 | `refusals`, `checks`, `commands`, `inputs` | T-18, T-19, T-20, and each input file's SHA-256 before and after |
 
 ### R.5 QA checklist

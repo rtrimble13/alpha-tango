@@ -171,9 +171,11 @@ When the owner's IPS is an `ips.toml` kept by the `investment-policy` skill, the
 |---|---|---|
 | Each element, from the IPS's own fields | `ips`, its source naming the IPS's version, status, effective date and SHA-256 | A plan that also states `ips` |
 | Its limits (`max_volatility` and `max_cvar` from its `po` limits, `max_weight`, `max_turnover`, `min_cash` and `max_cash`), each with the IPS field it came from | `limits`; the plan adds what the IPS does not state, such as `max_tax` | A plan limit looser than the IPS's. A tighter one is kept and shown as the plan's |
-| The owner's tax per dollar moved and long-term window | Every tax-aware run that does not state them | A run that states a different value, or a different risk aversion or minimum trade |
+| The owner's tax per dollar moved and long-term window | Every tax-aware run that does not state them | A run that states a different value, or a different risk aversion or minimum trade. The exception is a **comparison**, below |
 | Positions held as they are | `--hold` on every `propose` and `rebalance` run | |
-| The first approved vehicle for each class | `--vehicle` on `rebalance --to policy`, when the run names none | |
+| The first approved vehicle for each class except cash | `--vehicle` on `rebalance --to policy`, when the run names none. `po` refuses one for cash: cash is what the trades leave, and a cash fund is bought by hand | |
+
+**Comparison.** The IPS's tax per dollar moved is the owner's trade-off, and a plan never replaces it. To show what other values would give, add a run with `"comparison": true` and its own `tax-per-dollar-moved`. Everything else in it still comes from the IPS. The plan must also hold a run at the IPS's value, the report marks the comparison in T-4, and `trade_orders.py orders` accepts it only with the owner's written agreement.
 
 **Scope.** By default (`"ips_scope": "book"`) the limits apply to a book of securities, a `.port` or a model `.bmk` of them. To choose the SAA itself on a `.bmk` of the class proxies, as `investment-policy` hands it over, set `"ips_scope": "saa"` and name the derived `constraints-saa.toml`: then only the IPS's portfolio-wide risk limits (`max_volatility`, `max_cvar`) apply, because on proxies each class is one holding and cash is a fund, so a single-security cap, turnover and the cash range would be misread.
 

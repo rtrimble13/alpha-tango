@@ -4,7 +4,7 @@ description: Optimizes a portfolio kept in portable (a .port file, or a model .b
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.28.0 or later (po, and pt for a .port, on PATH), a .port valued on the date or a custom .bmk, and a .bmk holding the price history. Without them the skill can only plan the runs and explain what is missing.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   domain: portfolio-management
   summary: "Chooses and runs portable's optimizer to fit a portfolio's IPS: the target allocation, the frontier, and tax-aware trades to a target or the allocation policy."
 ---
@@ -27,7 +27,7 @@ Asked for a performance report, hand over to `portfolio-analytics`. Asked to opt
 |---|---|---|---|
 | P | portable's `po`: the commands and their flags, the two books, the JSON contract, pinned schemas and refusal codes, determinism, what `po` does not do, and the solver defect fixed in 0.33.0 | [references/02-portable-po-rules.md](references/02-portable-po-rules.md) | Before Phase 1 |
 | S | Method selection: from each IPS element to `po`'s parameters, which objective fits which situation, estimation choices, the constraints file, tax-aware implementation, reading an answer, and the permitted derivations D1 to D6 | [references/03-method-selection.md](references/03-method-selection.md) | Before Phase 2 |
-| R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-optimization-report/1.1`, the QA checklist, statements and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 4, and in Phases 5 to 7 |
+| R | Reporting standard: the report template, tables T-1 to T-20, commentary rules, the JSON summary `portfolio-optimization-report/1.2`, the QA checklist, statements and language | [references/04-reporting-standard.md](references/04-reporting-standard.md) | From Phase 4, and in Phases 5 to 7 |
 
 `scripts/optimization_run.py` reads a **plan**, a JSON file in which each `po` run is written down with its purpose, its rationale and the IPS elements that chose it (`assets/plan-template.json` is the template, and `assets/plan-template-ips.json` the one for an IPS written by `investment-policy`). `check` refuses a plan that breaks the rules below; `collect` runs every step as of one date and saves each answer; `build` checks the answers and writes the report's tables and JSON summary. Run it; never redo its work in prose or in a new script.
 
@@ -102,7 +102,7 @@ Do not move on until each parameter `po` will not default (rule 3) is either sta
 
 1. Read Section S in full.
 2. Choose the runs from the IPS (S.2, S.3), each with its purpose, rationale and `ips_refs`. Write the constraints file from the IPS's limits (S.6), and the plan's `limits` from the ones `po` cannot impose (S.7). Use `assets/plan-template.json`. With an `ips_file`, use `assets/plan-template-ips.json` and the `constraints-book.toml` derived beside it, and state only the limits the IPS does not (S.11).
-3. Where a choice changes the answer and the IPS does not settle it (the risk aversion, the tax per dollar moved), put it to the owner, or plan a small ladder of runs and say so (S.4, S.8).
+3. Where a choice changes the answer and the IPS does not settle it (the risk aversion, the tax per dollar moved), put it to the owner, or plan a small ladder of runs and say so (S.4, S.8). Where the IPS does settle the tax per dollar moved, run its value, and mark each other value `"comparison": true` (S.11).
 4. Run `check`. Fix every refusal.
 
 ### Phase 3: Collect
@@ -132,7 +132,7 @@ Deliver `report.md`, with the commentary, beside `report.json`, the plan and the
 A person chooses the proposal, approves it, places every order and records every fill. You prepare and check.
 
 1. **Compare.** `choices` sets every proposal beside not trading: its estimated tax, groups of classes added up (`--sum`), what stays outside its corridor, and whether each account keeps the cash its tax will need. To set cash aside, collect the run again with `raise`. Ask for about a tenth more than the tax, because raising cash can add some.
-2. **Write the orders.** `orders` writes `orders.json`, the approved side, and `orders.csv`, the same lines with empty columns for the date, type, broker, who placed each order and what became of it. It refuses a proposal that failed a check, prices more than five weekdays old, and an account left without the cash for its tax, unless `--tax-paid-from` says where that comes from. It never overwrites a list.
+2. **Write the orders.** `orders` writes `orders.json`, the approved side, and `orders.csv`, the same lines with empty columns for the date, type, broker, who placed each order and what became of it. It refuses a proposal that failed a check, prices more than five weekdays old, and an account left without the cash for its tax, unless `--tax-paid-from` says where that comes from. A comparison, or a tax above the plan's `max_tax`, is refused until `--agreed` says where the client's written agreement is filed. It never overwrites a list.
 3. **Rehearse.** `rehearse` enters the orders in a copy of the `.port` at the plan's prices. It reports a refused trade, borrowed cash, a wash sale, and a tax or a class that differs from the plan. The copy can then be checked against the IPS (`investment-policy`, Task 3).
 4. **Rehearse again on the day of trading**, with `--as-of` the last close. The orders stay as they were approved, and only the prices change. Do not solve again: a small move in prices can change which small trades a new solve proposes, and nobody has reviewed those. If the tax rises by more than the larger of 10% and $500, or a class ends outside a corridor it was inside, the plan needs a new review.
 5. **Compare the fills.** Once the owner has recorded them, `compare` reports each missing, extra or different fill, a trade that looks like it went to the wrong account, other tax lots in a taxable account, and a price outside the day's range. With `--sheet`, it also reports an order whose record is incomplete or whose approved side was changed.

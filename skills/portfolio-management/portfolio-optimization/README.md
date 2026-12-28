@@ -6,7 +6,7 @@ Turns a portfolio's investment policy statement into the right runs of [portable
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md), [ADR 0006](../../../docs/adr/0006-portfolio-optimization-skill.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-optimization-report/1.1` (R.4); plans are `portfolio-optimization-plan/1.1` (1.0 still read) |
+| **Report schema** | `portfolio-optimization-report/1.2` (R.4); plans are `portfolio-optimization-plan/1.2` (older ones still read) |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.28.0 or later |
 | **License** | MIT |
 
@@ -61,7 +61,7 @@ I'm adding $20,000 to the Roth: invest it without selling anything.
 Make each account match model.bmk, harvesting losses where it's worth it.
 ```
 
-If your IPS was written with the `investment-policy` skill, the plan reads it directly (its `ips_file`): the IPS's elements, its limits, your tax trade-off, the positions you hold as they are and your approved vehicles come from it, and a plan that loosens a limit or contradicts a parameter is refused (S.11).
+If your IPS was written with the `investment-policy` skill, the plan reads it directly (its `ips_file`): the IPS's elements, its limits, your tax trade-off, the positions you hold as they are and your approved vehicles come from it, and a plan that loosens a limit or contradicts a parameter is refused (S.11). A run marked as a comparison may use another tax trade-off, so you can see what it would cost.
 
 It asks for anything `po` will not default: the expected-return source, your risk aversion (or a limit that chooses it from the frontier), the tax you will pay per dollar moved, the riskless rate on cash, and scenarios for a tail measure. It never guesses one.
 
@@ -70,7 +70,7 @@ It asks for anything `po` will not default: the expected-return source, your ris
 | File | What it is |
 |---|---|
 | `report.md` | The report: the IPS, the method and why, one section per run (weights, ex ante figures, estimates, constraints, IPS fit; the frontier; trades, tax and the check against not trading), then diagnostics, refusals, checks, the command register and the statements, with the analyst's commentary |
-| `report.json` | The JSON summary, `portfolio-optimization-report/1.1`: every figure as `po`'s exact decimal string, every check and every command |
+| `report.json` | The JSON summary, `portfolio-optimization-report/1.2`: every figure as `po`'s exact decimal string, every check and every command |
 | `plan.json` and the collect folder | The plan, `manifest.json` and every `po` and `pt` answer, so the report can be rebuilt and checked |
 
 An excerpt of T-10, from the test household:

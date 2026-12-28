@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-28, as version 0.2; the step changes in 0.3 are pending. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A new allocation takes effect; a holding has drifted too far; money comes in or goes out; a loss is worth taking; an error or a breach has to be put right |
 
@@ -243,12 +243,12 @@ Work out the trades that need no taxable sale: invest a deposit in the classes f
 
 #### B2. Compare the choices
 
-Run several plans on the same prices, from one that pays almost no tax to one that reaches the target. The setting that matters is the tax the client would pay to move one dollar closer to the target. Start with 0.02, 0.05, 0.10 and 0.20. Allow only the funds the IPS names. Leave out trades smaller than about 0.2% of the portfolio.
+Run several plans on the same prices, from one that pays almost no tax to one that reaches the target. The setting that matters is the tax the client would pay to move one dollar closer to the target. The client's IPS states one, and the plan at that setting comes first. Add others as comparisons, starting with 0.02, 0.05, 0.10 and 0.20, so that the client can see what paying less or more tax would do. Allow only the funds the IPS names. Leave out trades smaller than about 0.2% of the portfolio.
 
 If a plan has a tax cost, run it again with that amount and a tenth more raised in cash, unless the client will pay it from elsewhere.
 
 - **Who:** Operator, with the portfolio manager
-- **With:** The same skill: `po rebalance --to policy`, one run for each `--tax-per-dollar-moved`, with `--vehicle`, `--min-trade` and `--raise`
+- **With:** The same skill: `po rebalance --to policy`, one run at the IPS's `--tax-per-dollar-moved`, and one marked `comparison` for each other value, with `--min-trade` and `--raise`. The funds come from the IPS. A cash fund is bought by hand.
 - **Check:** `trade_orders.py choices` gives the table in P5, with stocks in total, and withholds no run the plan relies on. Where two settings give the same tax, one is dropped.
 - **If not:** X3
 - **Meets:** P3, P4, P5, P7
@@ -296,9 +296,9 @@ Choose one plan, or a series of them with dates if the move is spread over tax y
 Show the client the table of choices in plain words. Say that the tax is an estimate, and that prices will move. If the firm has no discretion, ask for approval of each order as well.
 
 - **Who:** Adviser
-- **Check:** If P6 or P1 asks for it, the client's written agreement is filed, with its date and the plan it covers. If not, the plan says why none was needed.
+- **Check:** If P6 or P1 asks for it, or the plan chosen is a comparison and not the one at the IPS's setting, the client's written agreement is filed, with its date and the plan it covers. If not, the plan says why none was needed.
 - **If not:** Do not trade. If a class stays outside its corridor, record the wait and its end date on the drift sheet.
-- **Meets:** P1, P6
+- **Meets:** P1, P3, P6
 
 ### D. Trade
 
@@ -483,7 +483,7 @@ Client records are kept in the client folder, and the rest in the firm's private
 
 ## 8. Skills and tools
 
-Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.3.0 and `investment-policy` 0.9.0, on fafnir's prices.
+Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.4.0 and `investment-policy` 0.9.0, on fafnir's prices.
 
 - **The example in section 2:** the plans came from `po rebalance` at 0.02, 0.05 and 0.15 of tax per dollar moved, with trades under 2,000 dollars left out. At 0.10 the tax was the same as at 0.05, and at 0.20 the same as at 0.15. All five runs passed the skill's checks. The invented tax rates are 15% long-term, 24% short-term and 5% state.
 - **The loss, and the purchase that would spoil it:** entered on copies with `pt`, which estimated the 6,000 saved and reported 7,500 of the loss as lost for good.
@@ -529,3 +529,4 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.3.0 and `
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-28 | Claude, for the owner | Steps B2, B4, D1 and E2 use what `portfolio-optimization` 0.3.0 added: the choices side by side, the order list, the rehearsal and the comparison of fills. On the day of trading the approved orders are tested again on new prices, and no new plan is made (P12, D1), because a new plan can hold trades nobody reviewed. |
+| 0.3 | 2026-12-28 | Claude, for the owner | Steps B2 and C2: the plan at the IPS's own tax setting comes first, and the others are marked as comparisons, which `portfolio-optimization` 0.4.0 allows. Choosing one of them needs the client's agreement. A trial run found that the skill refused any other setting, and failed when an IPS named a fund for cash. No policy changes. |

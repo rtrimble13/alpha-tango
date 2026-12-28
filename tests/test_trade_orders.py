@@ -224,6 +224,40 @@ def test_orders_asks_where_the_tax_comes_from_when_the_cash_falls_short(run, tmp
     assert doc["tax_paid_from"] == "the client's bank"
 
 
+def _as_comparison(folder: Path) -> None:
+    path = folder / "plan.json"
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    next(r for r in plan["runs"] if r["id"] == "rebalance")["comparison"] = True
+    path.write_text(json.dumps(plan), encoding="utf-8")
+
+
+def _above_the_tax_limit(folder: Path) -> None:
+    path = folder / "plan.json"
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    plan["limits"]["max_tax"] = "-100"
+    path.write_text(json.dumps(plan), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "change, shown, asked",
+    [
+        (_as_comparison, "rebalance (comparison)", "it is a comparison"),
+        (_above_the_tax_limit, "above the plan's tax limit", "its tax is above the plan's limit"),
+    ],
+)
+def test_a_choice_beyond_the_ips_is_shown_and_ordered_only_when_agreed(
+    run, tmp_path, capsys, change, shown, asked
+):
+    change(run)
+    assert to.main(["choices", "--in", str(run)]) == 0
+    assert shown in capsys.readouterr().out
+    assert _orders(run, tmp_path / "t") == 2
+    assert asked in capsys.readouterr().err
+    assert _orders(run, tmp_path / "t", agreed="letter of 2026-01-02") == 0
+    doc = json.loads((tmp_path / "t" / "orders.json").read_text(encoding="utf-8"))
+    assert doc["agreed"] == "letter of 2026-01-02" and len(doc["needs_agreement"]) == 1
+
+
 def test_orders_never_overwrites_a_list(run, tmp_path):
     assert _orders(run, tmp_path / "t") == 0
     assert _orders(run, tmp_path / "t") == 2

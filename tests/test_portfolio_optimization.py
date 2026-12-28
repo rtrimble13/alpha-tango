@@ -704,6 +704,46 @@ def test_a_run_that_contradicts_the_owners_parameters_is_refused(tmp_path):
     _refused(tmp_path, plan, "--tax-per-dollar-moved 0.05 contradicts the IPS's 0.03")
 
 
+def _ladder(tmp_path: Path) -> dict:
+    """A rebalance at the IPS's own trade-off, and one at another, for comparison."""
+    plan = _ips_plan(_derived_sample(tmp_path))
+    base = {
+        "id": "trades",
+        "command": "rebalance",
+        "purpose": "back to policy",
+        "rationale": "a class is outside its corridor",
+        "ips_refs": ["taxes"],
+        "args": {"to": "policy"},
+    }
+    more = {**base, "id": "more", "args": {"to": "policy", "tax-per-dollar-moved": "0.20"}}
+    plan["runs"][1:] = [base, {**more, "comparison": True}]
+    return plan
+
+
+def test_a_comparison_may_use_another_tax_per_dollar_moved_and_nothing_else(tmp_path):
+    runs = _read(tmp_path, _ladder(tmp_path))["runs"]
+    assert [r["args"]["tax-per-dollar-moved"] for r in runs[1:]] == ["0.03", "0.20"]
+    assert runs[2]["args"]["vehicle"] == runs[1]["args"]["vehicle"]
+    window = _ladder(tmp_path / "a")
+    window["runs"][2]["args"]["long-term-window"] = "5"
+    _refused(tmp_path, window, "--long-term-window 5 contradicts the IPS's 30")
+
+
+def test_a_comparison_needs_its_own_setting_a_run_to_compare_with_and_a_trade(tmp_path):
+    alone = _ladder(tmp_path / "a")
+    del alone["runs"][1]
+    _refused(tmp_path, alone, "every proposal is a comparison")
+    unstated = _ladder(tmp_path / "b")
+    del unstated["runs"][2]["args"]["tax-per-dollar-moved"]
+    _refused(tmp_path, unstated, "a comparison states its own --tax-per-dollar-moved")
+    target = _ladder(tmp_path / "c")
+    target["runs"][0]["comparison"] = True
+    _refused(tmp_path, target, "only a tax-aware propose or rebalance")
+    old = _ladder(tmp_path / "d")
+    old["plan"] = "portfolio-optimization-plan/1.1"
+    _refused(tmp_path, old, '"comparison" needs "plan": "portfolio-optimization-plan/1.2"')
+
+
 def test_rebalancing_to_policy_buys_through_the_ips_vehicles(tmp_path):
     plan = _ips_plan(_derived_sample(tmp_path))
     plan["runs"][1] = {
@@ -715,7 +755,7 @@ def test_rebalancing_to_policy_buys_through_the_ips_vehicles(tmp_path):
         "args": {"to": "policy"},
     }
     args = _read(tmp_path, plan)["runs"][1]["args"]
-    assert args["vehicle"] == ["cash=BILF", "us_bonds=BNDF", "us_equity=EQTF"]
+    assert args["vehicle"] == ["us_bonds=BNDF", "us_equity=EQTF"]  # po refuses one for cash
     assert args["tax-per-dollar-moved"] == "0.03"
 
 
@@ -726,7 +766,7 @@ def test_an_ips_file_is_the_ips_and_only_a_file_this_skill_reads(tmp_path):
     _refused(tmp_path, both, "not both: the file is the IPS")
     old = _ips_plan(ips_file)
     old["plan"] = "portfolio-optimization-plan/1.0"
-    _refused(tmp_path, old, '"ips_file" needs "plan": "portfolio-optimization-plan/1.1"')
+    _refused(tmp_path, old, '"ips_file" needs "plan": "portfolio-optimization-plan/1.2"')
     doc = json.loads(ips_file.read_text(encoding="utf-8"))
     for fmt, words in (("optimization-ips/2.0", "regenerate it"), (None, "regenerate it")):
         changed = dict(doc)
@@ -790,7 +830,7 @@ def _resolve_fixture_plan(run: Path, tmp_path: Path, status: str = "draft") -> N
 def test_the_report_says_where_each_limit_came_from(run, tmp_path):
     _resolve_fixture_plan(run, tmp_path)
     _, summary, md = _build(run, tmp_path)
-    assert summary["schema"] == "portfolio-optimization-report/1.1"
+    assert summary["schema"] == "portfolio-optimization-report/1.2"
     assert summary["ips_file"]["ips"]["version"] == "1.2.0"
     assert summary["limits"]["max_volatility"] == "0.05"
     t2 = md[md.index("**T-2") : md.index("**T-3")]

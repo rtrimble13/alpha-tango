@@ -43,6 +43,8 @@ MAX_AGE_WEEKDAYS = 5
 TAX_RISE_RATE = Decimal("0.10")
 TAX_RISE_DOLLARS = Decimal("500")
 CENT = Decimal("0.01")
+# The one IPS limit `optimization_run.py` checks on a proposal: max_tax.
+TAX_LIMIT_CHECK = "IPS limit"
 ZERO = Decimal(0)
 LOTS = re.compile(r"^@\d+:\d+(\.\d+)?(;@\d+:\d+(\.\d+)?)*$")
 
@@ -97,8 +99,17 @@ def read_summary(folder: str) -> dict:
     return run_tool.build_summary(manifest, plan, docs, checks)
 
 
+def over_tax_limit(summary: dict, rid: str) -> str | None:
+    """What the check on the plan's tax limit found, if the run's estimated tax is above it."""
+    for c in summary["checks"]:
+        if c["check"] == TAX_LIMIT_CHECK and c["status"] == "fail" and c["run"] == rid:
+            return c["detail"]
+    return None
+
+
 def proposal(summary: dict, rid: str) -> dict:
-    """One run's proposal. Refused if po refused it, or any check on it or on the collection failed."""
+    """One run's proposal. Refused if po refused it, or any check on it or on the collection failed.
+    A tax above the limit does not refuse it: the client may agree to that, and `orders` asks."""
     view = next((r for r in summary["runs"] if r["id"] == rid), None)
     if view is None:
         raise Refused(f"no run {rid!r}: the plan has {', '.join(r['id'] for r in summary['runs'])}")
@@ -107,6 +118,7 @@ def proposal(summary: dict, rid: str) -> dict:
     if view["refusal"]:
         raise Refused(f"po refused {rid}: {view['refusal']['code']}, {view['refusal']['message']}")
     failed = [c for c in summary["checks"] if c["status"] == "fail" and c["run"] in (None, rid)]
+    failed = [c for c in failed if c["check"] != TAX_LIMIT_CHECK]
     if failed or view["result"] is None:
         why = "; ".join(f"{c['check']}: {c['detail']}" for c in failed) or "no answer"
         raise Refused(f"{rid} failed its checks, so its trades are withheld: {why}")
@@ -202,7 +214,7 @@ def parse_sums(items: list[str]) -> dict[str, list[str]]:
 
 def choices(args: argparse.Namespace) -> int:
     summary, sums = read_summary(args.inp), parse_sums(args.sum)
-    rows, withheld = [], []
+    rows, withheld, over = [], [], []
 
     def row(name: str, classes: list[dict] | None, when: str, tax: str, short: list[dict]) -> dict:
         weights = {c["asset_class"]: dec(c[f"weight_{when}"]) or ZERO for c in classes or []}
@@ -229,7 +241,12 @@ def choices(args: argparse.Namespace) -> int:
             continue
         if not rows:
             rows.append(row("Not trading", result["classes"], "before", "0", []))
-        rows.append(row(view["id"], result["classes"], "after", result["tax"], short_of_tax(result)))
+        name = f"{view['id']} (comparison)" if view.get("comparison") else view["id"]
+        rows.append(row(name, result["classes"], "after", result["tax"], short_of_tax(result)))
+        if over_tax_limit(summary, view["id"]):
+            over.append(
+                f"- `{view['id']}` is above the plan's tax limit: {over_tax_limit(summary, view['id'])}."
+            )
     if not rows:
         raise Refused("no proposal passed its checks: " + "; ".join(w["reason"] for w in withheld))
 
@@ -247,13 +264,14 @@ def choices(args: argparse.Namespace) -> int:
         )
     lines = [f"Choices as of {summary['as_of']}, from `{args.inp}`.", ""]
     lines += run_tool.table(headers, body, ["l", *["r"] * (len(headers) - 2), "l"])
-    lines += [""] if withheld or any(r["short_of_tax"] for r in rows) else []
+    lines += [""] if withheld or over or any(r["short_of_tax"] for r in rows) else []
     for r in rows:
         for s in r["short_of_tax"]:
             lines += [
                 f"- `{r['choice']}` leaves {money(s['cash_after'])} in {s['account']}, less than its "
                 f"estimated tax of {money(s['tax'])}. Raise the cash (`raise`), or pay it from elsewhere.",
             ]
+    lines += over
     lines += [f"- Withheld: {w['reason']}" for w in withheld]
     lines += ["", "Taxes are portable's estimates, and not tax advice."]
     text = "\n".join(lines) + "\n"
@@ -283,6 +301,16 @@ def orders(args: argparse.Namespace) -> int:
     result = proposal(summary, args.run)
     if not result["trades"]:
         raise Refused(f"{args.run} proposes no trades")
+    view = next(r for r in summary["runs"] if r["id"] == args.run)
+    asks = [f"its tax is above the plan's limit, {over_tax_limit(summary, args.run)}"]
+    asks = asks if over_tax_limit(summary, args.run) else []
+    if view.get("comparison"):
+        asks.append("it is a comparison, at another tax per dollar moved than the IPS states")
+    if asks and not args.agreed:
+        raise Refused(
+            f"{args.run} needs the client's written agreement: {'; and '.join(asks)}. Say where the "
+            "agreement is filed with --agreed"
+        )
     trade_date = date.fromisoformat(args.trade_date)
     rows = []
     for n, t in enumerate(result["trades"], 1):
@@ -339,6 +367,8 @@ def orders(args: argparse.Namespace) -> int:
         "tax": result["tax"],
         "taxable_accounts": sorted(taxes(result)),
         "tax_paid_from": args.tax_paid_from,
+        "needs_agreement": asks,
+        "agreed": args.agreed,
         "classes": [
             {k: c[k] for k in ("asset_class", "weight_after", "status_after")}
             for c in result["classes"] or []
@@ -654,6 +684,7 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--recommended-by", required=True, help="who recommended the trades")
     o.add_argument("--discretion", required=True, choices=["yes", "no"])
     o.add_argument("--tax-paid-from", help="where the tax comes from, if the account keeps too little cash")
+    o.add_argument("--agreed", help="where the client's written agreement to this proposal is filed")
     o.add_argument("--out", required=True, help="a new folder")
     o.set_defaults(func=orders)
     r = sub.add_parser("rehearse", help="enter the orders in a copy of the .port")
