@@ -1,0 +1,145 @@
+# The firm's method for capital market assumptions: which model version, which calculation gives each
+# class its return, and every assumption the firm states. Copy it to assumptions/method/<version>/method.toml
+# in the firm's private files. The COO approves it; an approved file is never altered. Check it with
+# `cma_set.py method`. The values below are those of us_cma_v1 version 1. Confirm each one.
+schema = "cma-method/1.0"
+status = "draft" # "approved" once [approval] is filled in
+
+[model]
+name = "us_cma_v1"
+version = 1
+config_hash = "REPLACE with config_hash from `duk forecast models --model us_cma_v1 --json`"
+covariance = "lw" # the calculation of the correlations: lw is Ledoit and Wolf's
+
+# [approval]
+# prepared_by = "REPLACE"
+# prepared_on = 2030-01-01
+# reviewed_by = "REPLACE"      # another person, or the same one on a later day; never an AI agent
+# reviewed_on = 2030-01-02
+# approved_by = "REPLACE, COO"
+# approved_on = 2030-01-02
+# record = "REPLACE with where the review and approval are filed"
+
+# One table for each class. `kind` is stocks, bonds, cash or other. `optimizer_method` is for a class whose
+# return for the optimizer comes from another calculation: US stocks, without the allowance for price, so
+# that all stocks are compared the same way.
+[[class]]
+class = "us_equity"
+kind = "stocks"
+method = "building_block"
+optimizer_method = "building_block_exval"
+
+[[class]]
+class = "intl_developed"
+kind = "stocks"
+method = "payout_growth"
+
+[[class]]
+class = "emerging"
+kind = "stocks"
+method = "payout_growth"
+
+[[class]]
+class = "ust_intermediate"
+kind = "bonds"
+method = "yield_rolldown"
+
+[[class]]
+class = "us_core_bonds"
+kind = "bonds"
+method = "credit_spread"
+
+[[class]]
+class = "tips"
+kind = "bonds"
+method = "real_yield"
+
+[[class]]
+class = "municipal"
+kind = "bonds"
+method = "yield_ratio"
+
+[[class]]
+class = "cash"
+kind = "cash"
+method = "cash_path"
+
+[[class]]
+class = "commodities"
+kind = "other"
+method = "cash_excess"
+
+# One table for each stated assumption, named as fafnir names it beside the figures. A class's figures may
+# state no assumption that is missing here, or that has another value. Leave `classes` out for all of them.
+[[assumption]]
+name = "inflation"
+value = "0.025"
+classes = ["us_equity", "intl_developed", "emerging", "tips"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "real_growth"
+value = "0.02"
+classes = ["us_equity", "emerging"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "real_growth"
+value = "0.015"
+classes = ["intl_developed"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "cash_long_run"
+value = "0.03"
+classes = ["cash", "commodities"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "cash_tau_years"
+value = "2"
+classes = ["cash", "commodities"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "spread_share"
+value = "0.5"
+classes = ["us_core_bonds"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "yield_ratio"
+value = "0.75"
+classes = ["municipal"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+[[assumption]]
+name = "excess_return"
+value = "0"
+classes = ["commodities"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01
+
+# fafnir does not state this one beside the figures. It is listed so that it is reviewed.
+[[assumption]]
+name = "ey_reversion_years"
+value = "10"
+classes = ["us_equity"]
+source = "REPLACE"
+why = "REPLACE"
+reviewed_on = 2030-01-01

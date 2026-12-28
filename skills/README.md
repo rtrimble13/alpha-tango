@@ -18,6 +18,7 @@ Every skill in the repository, grouped by financial domain. Each domain director
 | [`investment-policy`](portfolio-management/investment-policy/README.md) | portfolio-management | 0.9.0 | Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills. |
 | [`portfolio-analytics`](portfolio-management/portfolio-analytics/README.md) | portfolio-management | 0.4.0 | A standardized performance report for a portfolio kept in portable: the total portfolio against its benchmark, and each account in absolute terms. |
 | [`portfolio-optimization`](portfolio-management/portfolio-optimization/README.md) | portfolio-management | 0.4.0 | Chooses and runs portable's optimizer to fit a portfolio's IPS: the target allocation, the frontier, and tax-aware trades to a target or the allocation policy. |
+| [`capital-market-assumptions`](risk-and-forecasting/capital-market-assumptions/README.md) | risk-and-forecasting | 0.1.0 | Saves, checks, explains, releases and watches the firm's quarterly set of expected returns, volatilities and correlations, as fafnir stores them, and computes none of them. |
 | [`financial-plan`](wealth-planning/financial-plan/README.md) | wealth-planning | 0.3.0 | Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS. |
 <!-- skills-catalog:end -->
 

@@ -1,0 +1,34 @@
+# The release note of one set. Copy it to release-note.toml beside the set. People fill it in: an AI agent
+# may draft `summary` and the reasons, and is never the preparer, the reviewer or the person releasing.
+schema = "cma-release-note/1.0"
+summary = "REPLACE: in two or three sentences, what moved since the last set, and why."
+
+prepared_by = "REPLACE"
+prepared_on = 2030-01-04
+reviewed_by = "REPLACE" # another person, or the same one on a later day
+reviewed_on = 2030-01-07
+released_by = "REPLACE"
+released_on = 2030-01-07
+
+# Two figures the reviewer compared with the source themselves.
+source_checks = [
+    "REPLACE: the class, the figure, the source, and what it showed",
+    "REPLACE",
+]
+
+# Only when a class's 10-year return has moved by more than one point.
+# [coo]
+# approved_by = "REPLACE"
+# approved_on = 2030-01-07
+
+# One for each class that moved by more than half a point.
+# [[reason]]
+# class = "us_equity"
+# why = "REPLACE"
+
+# One for each result that did not pass and that the reviewer finds sound. `check` is one of complete,
+# risk_is_paid, pay_not_too_good, bonds_match_yields, volatilities_agree. `class` is as check.md shows it.
+# [[accepted]]
+# check = "volatilities_agree"
+# class = "us_equity"
+# why = "REPLACE"
