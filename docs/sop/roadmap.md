@@ -1,10 +1,11 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-28): **SOP-1 to SOP-4 are in force.**
+- Status (2026-12-28): **SOP-1 to SOP-4 are in force. SOP-5 is a draft.**
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
   - **Asset allocation:** version 1.0. The firm's forecasts and a robust optimizer divide each mix. Until fafnir has approved capital market assumptions, a mix is divided as the firm's reference mix is.
+  - **Portfolio implementation:** draft 0.1, waiting for the owner's decisions. Its main gap is that a trade plan is copied by hand into orders and compared with the fills by hand.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -22,6 +23,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-2 | [Financial plan](financial-plan-sop.md) | alpha-tango, beans, ouch | In force, 2026-12-25 |
 | SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | In force, 2026-12-27 |
 | SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | In force, 2026-12-28 |
+| SOP-5 | [Portfolio implementation](portfolio-implementation-sop.md) | alpha-tango, portable | Draft 0.1 |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
 A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
@@ -87,6 +89,19 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [portable#8](https://github.com/rtrimble13/portable/issues/8) How much of a result came from the tilts | Not needed while there are none |
 
 **Dependencies.** Expected returns wait for fafnir's capital market assumptions, as in SOP-2. Mixes can be built without them, from the reference mix, and the IPS says that its return was not tested. The owner asked on 2026-12-25 for the assumptions to cover every class on the list.
+
+## SOP-5: Portfolio implementation
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [alpha-tango#65](https://github.com/rtrimble13/alpha-tango/issues/65) Turn a trade plan into an order list, rehearse it, and compare the fills with it | The operator copies the plan by hand, and compares line by line |
+| P2 | [alpha-tango#66](https://github.com/rtrimble13/alpha-tango/issues/66) Add tax-loss sales and their replacements to a trade plan | Look for losses with `pt lot candidates`, and add both trades by hand |
+| P2 | [alpha-tango#68](https://github.com/rtrimble13/alpha-tango/issues/68) The book check survives a holding with no price, and tests the 5% limit on a purchase | Give the holding a price, and check the 5% by eye |
+| P3 | [alpha-tango#67](https://github.com/rtrimble13/alpha-tango/issues/67) Divide combined orders fairly between clients. P1 before the first one | A separate order for each client, on the same day |
+| P3 | [portable#35](https://github.com/rtrimble13/portable/issues/35) What a trade cost against the market's price | Compare each fill with the day's range and closing price |
+| P3 | [portable#30](https://github.com/rtrimble13/portable/issues/30) A second custodian's files | Enter the fills by hand |
+
+**Dependencies.** None. The process works today for one client at a time.
 
 ## Operator actions
 

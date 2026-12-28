@@ -11,6 +11,7 @@ The tools were written for one person managing their own money, so some of their
 - [The financial plan](#the-financial-plan)
 - [Objectives and risk](#objectives-and-risk)
 - [Allocation](#allocation)
+- [Trading](#trading)
 - [Measurement](#measurement)
 - [Data and records](#data-and-records)
 - [Roles](#roles)
@@ -91,6 +92,20 @@ The tools were written for one person managing their own money, so some of their
 | **Robust** | Said of a method whose answer still holds up when a forecast is somewhat wrong. |
 | **Black-Litterman method** | A way to blend the returns that would make the reference mix the right one with the firm's forecasts, each given a stated weight. |
 | **Capital market assumptions (CMAs)** | Dated, sourced estimates of expected return, volatility and correlation for each asset class. |
+
+## Trading
+
+| Term | Meaning |
+|---|---|
+| **Custodian** | The independent firm that holds the client's money and investments, and usually carries out the trades. |
+| **Trade plan** | The written, dated list of trades for one client, with its reason, the choices compared, and its review. |
+| **Order, fill** | An order is the instruction sent to the custodian. A fill is what was actually bought or sold, and at what price. |
+| **Settlement** | The exchange of the security and the money that makes a trade final. For most trades it is one business day later. |
+| **Tax lot** | Shares bought together, with their own date and cost. The lot that is sold decides the gain and the tax. |
+| **Taking a loss** | Selling an investment for less than it cost in order to reduce tax, and buying a different one in the same asset class. Also called tax-loss harvesting. |
+| **Wash sale** | A sale at a loss that does not count for tax, because the same or a nearly identical investment was bought within 30 days before or after it. |
+| **Best execution** | The best result for the client overall, taking price, cost, reliability and service together. |
+| **Trade error** | A trade the firm placed wrongly, or failed to place: a wrong security, number, account, side or lot, or an approved trade that was missed. |
 
 ## Measurement
 
