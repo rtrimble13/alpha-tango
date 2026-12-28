@@ -1,15 +1,13 @@
 # Asset allocation SOP
 
-> **Draft: not in force.** The owner has decided its policies. It becomes version 1.0, in force, when the chief operating officer (COO) approves it and the chief compliance officer (CCO) approves its policy, records and regulatory content on a later day.
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.6 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-28 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-27, as version 0.4; the step changes in 0.5 and 0.6 are pending. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-27, as version 0.6. CCO, on 2026-12-28, as version 0.6. |
+| **Next review** | By 2027-12-28 |
 | **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
 
 ## 1. Summary
@@ -589,3 +587,4 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
 | 0.4 | 2026-12-25 | Claude, for the owner | The owner decided that the firm's return and volatility forecasts and a robust optimization method set each mix, and that no third party's index weights are kept. The Black-Litterman method starts from the firm's own reference mix, inside stated limits (P2 to P5, P7, P8, P10; A3, A4, B2 to B4, X2). The example is measured again. |
 | 0.5 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer compares all stocks on forecasts made the same way, without an allowance for how expensive the US market is, using what `investment-policy` 0.8.0 added. No policy changes. |
 | 0.6 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer reads the firm's volatility forecast in place of past volatility, as P3 asks once it can, using `investment-policy` 0.9.0 and portable 0.37.0. No policy changes. |
+| 1.0 | 2026-12-28 | Claude, for the owner | Approved. No policy, step or record changes from 0.6. |

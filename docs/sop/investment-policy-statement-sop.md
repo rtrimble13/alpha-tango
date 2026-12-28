@@ -6,7 +6,7 @@
 | **Version** | 1.1 |
 | **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-25, as version 0.3; the step changes in 0.4 and 1.1 are pending. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | COO, on 2026-12-27, as version 1.1. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
