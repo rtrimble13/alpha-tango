@@ -4,7 +4,7 @@ description: Builds or updates a household's comprehensive financial plan from a
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The balance sheet comes from beans 1.4.0 or later. The planning return and market history come from fafnir through duk; without approved capital market assumptions the plan still runs, and no goal can be called Secure. The tax estimate uses ouch.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   domain: wealth-planning
   summary: "Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS."
 ---
@@ -66,7 +66,7 @@ python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.t
 | Need | Command | Notes |
 |---|---|---|
 | The balance sheet's figures | `beans economic npv --file ebs-DATE-base.md --json` | The base case the client confirmed. Its schedules, balances and debts fill `plan.toml` |
-| The planning return | `duk forecast cma --date MONTH-END --horizon 10y --csv` | `exp_return_geo` for each class, `inflation_assumption`, the model version and the run (M.2). If fafnir has none approved, leave `[rates.planning]` out |
+| The planning return | `cma.csv` of the firm's set in use, which `capital-market-assumptions` saves and releases. Without one, `duk forecast cma --date MONTH-END --horizon 10y --csv` | The 10-year `exp_return_geo` and `volatility` for each class, `inflation_assumption`, the model version and the run (M.2). If fafnir has none approved, leave `[rates.planning]` out. A set may be used to the end of the fourth month after its own |
 | Market history | `duk ph SPY --adj --close -f month -s 1999-01-01 -e MONTH-END --csv -o SPY.csv`, for a fund of each class | For `fall` (M.5). End on a complete month |
 | This year's tax, and a choice that changes it | `ouch estimate`, `ouch scenario compare` | Today's law, 2025 and 2026. For a later year, say so |
 | The client's capacity for loss, for the IPS | `plan_tool.py capacity` | Dollars, for the goals the client counts on (M.11) |

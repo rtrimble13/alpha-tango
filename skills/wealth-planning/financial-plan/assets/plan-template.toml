@@ -29,10 +29,10 @@ inflation_source = "REPLACE"
 advisory_fee = "0"                     # set: the firm's fee, a share of investments each year
 fund_costs = "0"                       # set: the funds' own yearly costs
 # tax_drag = "0"                       # required with a planning return
-# [rates.planning]                     # from `duk forecast cma --horizon 10y`; leave out if none is approved
+# [rates.planning]                     # from the firm's set in use (cma.csv); leave out if there is none
 # model = "REPLACE: us_cma_v1@1"
 # run_id = "REPLACE"
-# origin = 2026-11-30                  # set: the latest month-end on or before as_of
+# origin = 2026-11-30                  # set: the month-end of the set in use
 # horizon = "10y"
 # mix = "REPLACE: the client's current or proposed mix"
 # inflation_assumption = "0"           # set: the one the rows state
@@ -40,6 +40,7 @@ fund_costs = "0"                       # set: the funds' own yearly costs
 # class = "us_equity"
 # weight = "0"
 # exp_return_geo = "0"                 # set: nominal, compound, as fafnir gives it
+# volatility = "0"                     # set: beside it in the same row; gives the return its range
 
 [dates]
 stop = 2046-12-01                      # set: when pay stops; other rows can use the name

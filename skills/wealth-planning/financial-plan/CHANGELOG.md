@@ -4,6 +4,18 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+A plan file that was valid for 0.3.0 still is. The new field is optional.
+
+### Added
+
+- The range of the planning return: where the yearly result over ten years would fall nine times in ten, by chance alone. It needs each class's `volatility` in `[rates.planning]`, which `project --ips --cma` takes from the file (M.2).
+
+### Changed
+
+- Rule V5 accepts the firm's set in use to the end of the fourth month after its own, in place of the latest month-end only. The message says until when a set may be used.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

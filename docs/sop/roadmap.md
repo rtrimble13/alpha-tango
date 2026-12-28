@@ -25,7 +25,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | In force, 2026-12-27 |
 | SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | In force, 2026-12-28 |
 | SOP-5 | [Portfolio implementation](portfolio-implementation-sop.md) | alpha-tango, portable | Draft 0.3 |
-| SOP-6 | [Capital market assumptions](capital-market-assumptions-sop.md) | alpha-tango, norn, fafnir | Draft 0.2 |
+| SOP-6 | [Capital market assumptions](capital-market-assumptions-sop.md) | alpha-tango, norn, fafnir | Draft 0.3 |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
 A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
@@ -109,8 +109,8 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 
 | Priority | Issue | Until it is built |
 |---|---|---|
-| P1 | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) Save, check, compare and release a set of figures. A task of the skill in [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) | Files and checks by hand |
-| P1 | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) Let plans and mixes use a set for the whole quarter, and show a range | A document due late in a quarter waits for the next set |
+| Done | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) Save, check, compare and release a set of figures: `capital-market-assumptions` 0.1.0 | |
+| P1 | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) Let plans and mixes use a set for the whole quarter, and show a range: done in `financial-plan` 0.4.0 and `investment-policy` 0.10.0. Three SOPs still have to name the set in use | They say "latest month-end" until this SOP is approved |
 | P2 | [norn#107](https://github.com/rtrimble13/norn/issues/107) A published version still serves the past average unless the calculation is named | Name the calculation each time |
 | P3 | [norn#108](https://github.com/rtrimble13/norn/issues/108) A 20-year figure for financial plans | A plan carries the 10-year figure forward, and says so |
 

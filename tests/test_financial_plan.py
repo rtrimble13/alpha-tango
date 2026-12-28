@@ -346,6 +346,17 @@ def test_the_planning_return_uses_the_mix_and_every_deduction(doc):
     assert plan.planning_return(doc) == Decimal("1.0557") / Decimal("1.02") - 1
 
 
+def test_the_planning_return_has_a_range(doc):
+    # Volatility 0.6 x 16% + 0.4 x 5% = 11.6%; 1.645 x 11.6% / sqrt(10) = 0.060343 either side, in logs.
+    low, high = plan.planning_range(doc, Decimal("0.035"))
+    assert (round(low, 5), round(high, 5)) == (Decimal("-0.02561"), Decimal("0.09938"))
+    assert "Its range over ten years, nine times in ten" in plan._planning_range(plan.run(doc))[0][0]
+    del doc["rates"]["planning"]["classes"][0]["volatility"]
+    assert has(plan.validate(doc), "V5")
+    del doc["rates"]["planning"]["classes"][1]["volatility"]
+    assert plan.validate(doc) == [] and plan.planning_range(doc, Decimal("0.035")) is None
+
+
 def test_cover_counts_only_usable_money(results):
     higher, lower = results["protection"]
     assert 27_000 < higher["death_needs"]["needed"] < 28_500
@@ -433,8 +444,13 @@ def test_every_deduction_is_stated(doc, key):
 
 
 def test_v5_old_assumptions_are_refused(doc):
-    doc["rates"]["planning"]["origin"] = dt.date(2026, 8, 31)
-    assert has(plan.validate(doc), "V5")
+    # The plan is as of 30 November: a set of July is good to the last day of November, one of June is not.
+    doc["rates"]["planning"]["origin"] = dt.date(2026, 7, 31)
+    assert plan.validate(doc) == []
+    for origin in (dt.date(2026, 6, 30), dt.date(2026, 12, 31)):
+        doc["rates"]["planning"]["origin"] = origin
+        assert has(plan.validate(doc), "V5")
+    assert plan.in_use_until(dt.date(2026, 9, 30)) == dt.date(2027, 1, 31)
 
 
 def test_v6_a_scenario_is_never_dropped_in_silence(doc):

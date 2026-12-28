@@ -31,13 +31,19 @@ The scenarios in the balance sheet change the household's own future. They never
 
 ### M.2 The planning return
 
-`[rates.planning]` records fafnir's answer: `model` with its version, `run_id`, `origin` (the latest month-end on or before the as-of date), `horizon` (10y), `inflation_assumption`, and for each asset class its weight in the client's mix and its `exp_return_geo`.
+`[rates.planning]` records fafnir's answer: `model` with its version, `run_id`, `origin` (the month-end of the firm's set in use, whose last day is the end of the fourth month after it), `horizon` (10y), `inflation_assumption`, and for each asset class its weight in the client's mix its `exp_return_geo` and its `volatility`.
 
 - Nominal = the sum of weight × `exp_return_geo`.
 - Net = nominal − `advisory_fee` − `fund_costs` − `tax_drag`.
 - Planning return = (1 + net) ÷ (1 + `inflation_assumption`) − 1.
 
 Use the compound figure, `exp_return_geo`, not the arithmetic one. The weighted average of compound returns is slightly low, because it leaves out the benefit of diversification. The estimate covers 10 years and the plan runs longer. The plan says both.
+
+**The range.** An estimate is never shown alone. The report gives where the yearly result over ten years would fall nine times in ten, by chance alone, if the estimate were exactly right:
+
+(1 + planning return) × e^(± 1.645 × volatility ÷ √10) − 1
+
+The mix's volatility is taken as the sum of weight × `volatility`. That is what it would be if every class fell at once, so the range is a little too wide, and never too narrow for that reason. The IPS gives the narrower one, from portable's volatility for the mix. Without `volatility` the report says that no range is given.
 
 ### M.3 The projection
 
@@ -109,7 +115,7 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | V2 | A named date that is not in `[dates]`; pay without a `stop` date |
 | V3 | A goal with two forms, a date outside the plan, no order where one is needed, or a repeated name |
 | V4 | Restricted money without an opening date; saving into an account that is not restricted |
-| V5 | A discount rate that looks nominal; class weights that do not sum to 1; an old set of assumptions; a planning return without `tax_drag` |
+| V5 | A discount rate that looks nominal; class weights that do not sum to 1; a set of assumptions past its last day; a volatility for only some classes; a planning return without `tax_drag` |
 | V6 | A standard scenario with neither a size nor a reason; a fall below 30% |
 | V7 | An earner without a `[[loss]]` row |
 | V8 | A subject missing from a final plan |

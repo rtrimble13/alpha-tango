@@ -131,6 +131,8 @@ def opt(kind: str, **kw: Any) -> dict[str, Any]:
 
 
 BASIS = {"real": req("bool"), "after_tax": req("bool"), "net_of_fees": req("bool")}
+# A set of capital market assumptions may be used to the end of the fourth month after its own.
+CMA_MONTHS = 4
 # Expected returns fed to po are arithmetic: mean-variance needs the arithmetic mean (M.6).
 EXPECTED_BASIS = {**BASIS, "compounding": req("enum", values=["arithmetic"])}
 FLOW = {
@@ -962,6 +964,19 @@ def cma_rows(path: Path) -> list[dict[str, str]]:
     return rows
 
 
+def in_use_until(origin: dt.date) -> dt.date:
+    """The last day a set of assumptions may be used: the end of the fourth month after its own."""
+    year, month = divmod(origin.year * 12 + origin.month + CMA_MONTHS, 12)
+    return dt.date(year, month + 1, 1) - dt.timedelta(days=1)
+
+
+def too_old(origin: dt.date, as_of: dt.date) -> str:
+    return (
+        f"the assumptions are of {origin}, which may be used from that date to {in_use_until(origin)}; "
+        f"use the firm's set in use on {as_of}"
+    )
+
+
 def read_supplied(path: Path) -> dict[str, Decimal]:
     try:
         return {r["symbol"]: dec(r["expected_return"]) for r in _csv_rows(path)}
@@ -1018,8 +1033,8 @@ def expected_returns(doc: dict[str, Any], plan: dict[str, Any], cma: Path) -> di
         raise IpsError(
             f"the assumptions are {model} of {origin}, but the plan used {plan['model']} of {plan['origin']}"
         )
-    if not 0 <= (plan["as_of"] - origin).days <= 61:
-        raise IpsError(f"the assumptions are of {origin}; use the latest month-end by {plan['as_of']}")
+    if not origin <= plan["as_of"] <= in_use_until(origin):
+        raise IpsError(f"{cma.name}: {too_old(origin, plan['as_of'])}")
     used = {r["class"] for r in doc["saa"] if dec(r["target"])}
     for c in doc["allocation"].get("candidates", []):
         used |= {k for k, w in c["weights"].items() if dec(w)}
@@ -1314,8 +1329,8 @@ def forecasts(blocks: dict[str, Any], cmas: list[Path], as_of: dt.date) -> dict[
     if len(which) > 1:
         raise IpsError(f"{names}: more than one date, model or run")
     origin, model, version, run = which.pop()
-    if not 0 <= (as_of - dt.date.fromisoformat(origin)).days <= 93:
-        raise IpsError(f"{names}: the assumptions are of {origin}, not within three months before {as_of}")
+    if not dt.date.fromisoformat(origin) <= as_of <= in_use_until(dt.date.fromisoformat(origin)):
+        raise IpsError(f"{names}: {too_old(dt.date.fromisoformat(origin), as_of)}")
     riskless = dec(own[cash[0]]["exp_return_arith"])
     return {
         "excess": {k: dec(own[k]["exp_return_arith"]) - riskless for k in found},
@@ -2062,6 +2077,15 @@ def geometric(arithmetic: Decimal, volatility: Decimal) -> Decimal:
         return arithmetic - volatility * volatility / 2
 
 
+def ten_year_range(growth: Decimal, volatility: Decimal) -> str:
+    """D12: where the yearly compound result over ten years falls nine times in ten, by chance alone."""
+    with localcontext() as ctx:
+        ctx.prec = 34
+        step = Decimal("1.645") * volatility / Decimal(10).sqrt()
+        low, high = ((1 + growth) * (sign * step).exp() - 1 for sign in (-1, 1))
+    return f"{pct(low, 1)} to {pct(high, 1)}"
+
+
 def read_candidates(doc: dict[str, Any], base: Path) -> list[dict[str, Any]]:
     """D6: each mix the owner was shown, from its own po run and `plan_tool.py fall` answer."""
     value = dec(doc["return_objective"]["derivation"]["portfolio_value"])
@@ -2161,7 +2185,9 @@ def candidate_rows(doc: dict[str, Any], mixes: list[dict[str, Any]]) -> list[lis
                 f"{pct(m['fall'], 1)}, ${m['dollars']:,.0f}",
                 accepted,
                 absorb,
-                "Not tested" if m["growth"] is None else pct(m["growth"], 1),
+                "Not tested"
+                if m["growth"] is None
+                else f"{pct(m['growth'], 1)} ({ten_year_range(m['growth'], m['volatility'])})",
                 "Not tested" if m["reaches"] is None else "Yes" if m["reaches"] else "No",
                 pct(m["volatility"], 1),
             ]
@@ -2181,7 +2207,9 @@ CANDIDATE_HEADERS = [
 ]
 CANDIDATE_NOTE = (
     "The falls are history, not forecasts or floors, and are in dollars of the portfolio today. Estimated "
-    "returns and volatility are portable's, theoretical, and compound returns are approximated (D3)."
+    "returns and volatility are portable's, theoretical, and compound returns are approximated (D3). "
+    "The range beside a return is where the yearly result over ten years would fall nine times in ten, by "
+    "chance alone, if the estimate were exactly right (D12). The estimate may be wrong too."
 )
 
 
@@ -2198,7 +2226,8 @@ def saa_checks(doc: dict[str, Any], ev: dict[str, Any]) -> list[dict[str, str]]:
             {
                 "check": "Expected return against the required return",
                 "ips": f"{pct(ro['required'])} required (geometric)",
-                "saa": f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3)",
+                "saa": f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3). Over ten years, "
+                f"{ten_year_range(geo, vol)} a year nine times in ten (D12)",
                 "source": fr["file"],
                 "verdict": verdict,
             }

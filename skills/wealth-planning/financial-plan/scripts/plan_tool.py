@@ -120,7 +120,12 @@ SPEC: dict[str, Any] = {
                     "inflation_assumption": req("dec"),
                     "classes": req(
                         "array",
-                        of={"class": req("str"), "weight": req("dec"), "exp_return_geo": req("dec")},
+                        of={
+                            "class": req("str"),
+                            "weight": req("dec"),
+                            "exp_return_geo": req("dec"),
+                            "volatility": opt("dec"),
+                        },
                     ),
                 },
             ),
@@ -311,6 +316,12 @@ def check_table(spec: dict[str, Any], doc: dict[str, Any], path: str, problems: 
 
 
 # ── dates and months ────────────────────────────────────────────────────────────────────────
+
+
+def in_use_until(origin: date) -> date:
+    """The last day a set of assumptions may be used: the end of the fourth month after its own."""
+    year, month = divmod(origin.year * 12 + origin.month + CMA_MONTHS, 12)
+    return date(year, month + 1, 1) - timedelta(days=1)
 
 
 def months_between(a: date, b: date) -> int:
@@ -576,6 +587,19 @@ def planning_return(doc: dict[str, Any]) -> Decimal | None:
     return (D1 + net) / (D1 + dec(r["planning"]["inflation_assumption"])) - D1
 
 
+def planning_range(doc: dict[str, Any], planning: Decimal | None) -> list[Decimal] | None:
+    """Where the yearly result over ten years falls nine times in ten, by chance alone (M.2). The mix's
+    volatility is taken as the weighted sum of the classes', which is never too small."""
+    classes = doc["rates"].get("planning", {}).get("classes", [])
+    if planning is None or not all("volatility" in c for c in classes):
+        return None
+    vol = sum((dec(c["weight"]) * dec(c["volatility"]) for c in classes), D0)
+    step = Z90 * vol / Decimal(10).sqrt()
+    return [(D1 + planning) * (sign * step).exp() - D1 for sign in (-1, 1)]
+
+
+CMA_MONTHS = 4  # a set of capital market assumptions may be used to the end of the fourth month after its own
+Z90 = Decimal("1.645")  # nine results in ten lie within this many standard deviations of the middle
 SCENARIOS = {
     "income_cut": "Lower income",
     "earlier_years": "Early stop",
@@ -647,6 +671,7 @@ def _run(doc: dict[str, Any]) -> dict[str, Any]:
     return {
         "cautious": cautious,
         "planning": planning,
+        "planning_range": planning_range(doc, planning),
         "levels": out_levels,
         "not_run": not_run,
         "protection": [_protect(doc, loss, cautious) for loss in doc.get("loss", [])],
@@ -816,7 +841,7 @@ def validate(doc: dict[str, Any]) -> list[str]:
         if s["into"] not in restricted:
             p.append(f"V4 saving into {s['into']!r}: not a restricted balance")
 
-    # V5 rates: a basis that excludes inflation, and fafnir's latest month-end set for the whole mix
+    # V5 rates: a basis that excludes inflation, and the firm's set in use for the whole mix
     if not Decimal("-0.02") <= dec(r["discount"]) <= Decimal("0.06"):
         p.append("V5 rates.discount: outside -2% to 6%; it must exclude inflation")
     if plan := r.get("planning"):
@@ -826,8 +851,13 @@ def validate(doc: dict[str, Any]) -> list[str]:
             p.append("V5 rates.planning.classes: the weights must sum to exactly 1")
         if any(dec(c["weight"]) < 0 for c in plan["classes"]):
             p.append("V5 rates.planning.classes: a weight must not be negative")
-        if plan["origin"] > as_of or months_between(plan["origin"], as_of) >= 2:
-            p.append("V5 rates.planning.origin: use the latest month-end set on or before the as-of date")
+        if not plan["origin"] <= as_of <= in_use_until(plan["origin"]):
+            p.append(
+                f"V5 rates.planning.origin: a set of {plan['origin']} may be used from its date to "
+                f"{in_use_until(plan['origin'])}; use the firm's set in use on the as-of date"
+            )
+        if len({"volatility" in c for c in plan["classes"]}) > 1:
+            p.append("V5 rates.planning.classes: give the volatility of every class, or of none")
 
     # V6 every standard scenario has a size, or a reason it does not apply
     sc = doc["scenarios"]
@@ -1041,6 +1071,7 @@ def with_mix(doc: dict[str, Any], plan_sha: str, policy: dict[str, Any], cma: Pa
         raise PlanError(
             f"{cma}: no 10-year return for {', '.join(missing)}; it has {', '.join(sorted(rows))}"
         )
+    all_vols = all((rows[c].get("volatility") or "").strip() for c in weights)
     one = next(iter(rows.values()))
     theirs = one["inflation_assumption"]
     if dec(derivation.get("inflation", theirs)) != dec(theirs):
@@ -1054,7 +1085,12 @@ def with_mix(doc: dict[str, Any], plan_sha: str, policy: dict[str, Any], cma: Pa
         "mix": "the IPS's strategic asset allocation",
         "inflation_assumption": one["inflation_assumption"],
         "classes": [
-            {"class": c, "weight": str(w), "exp_return_geo": rows[c]["exp_return_geo"]}
+            {
+                "class": c,
+                "weight": str(w),
+                "exp_return_geo": rows[c]["exp_return_geo"],
+                **({"volatility": rows[c]["volatility"]} if all_vols else {}),
+            }
             for c, w in weights.items()
         ],
     }
@@ -1464,6 +1500,7 @@ def render(
                     f"{pct(dec(r['fund_costs']))} fund costs",
                 ],
                 ["Planning return, after inflation, fees and tax", pct(res["planning"]), _planning_source(r)],
+                *_planning_range(res),
                 [
                     "Inflation, for fixed debt payments",
                     pct(dec(r["inflation"])),
@@ -1543,6 +1580,22 @@ def render(
         "goals.md": "\n".join(goals) + "\n",
         "actions.md": "\n".join(acts) + "\n",
     }
+
+
+def _planning_range(res: dict[str, Any]) -> list[list[str]]:
+    if res["planning"] is None:
+        return []
+    if res["planning_range"] is None:
+        return [["Its range", "Not given", "The plan states no volatility for the classes"]]
+    low, high = res["planning_range"]
+    return [
+        [
+            "Its range over ten years, nine times in ten",
+            f"{pct(low)} to {pct(high)} a year",
+            "Chance alone, if the estimate is exactly right, and a little too wide: it takes every class to "
+            "fall at once (M.2)",
+        ]
+    ]
 
 
 def _planning_source(r: dict[str, Any]) -> str:

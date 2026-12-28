@@ -35,11 +35,13 @@ inflation_assumption = "0.02"
 class = "us_equity"
 weight = "0.60"
 exp_return_geo = "0.0800"
+volatility = "0.16"
 
 [[rates.planning.classes]]
 class = "us_aggregate"
 weight = "0.40"
 exp_return_geo = "0.04675"
+volatility = "0.05"
 
 [dates]
 stop = 2046-12-01
