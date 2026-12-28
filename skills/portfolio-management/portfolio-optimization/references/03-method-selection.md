@@ -12,7 +12,7 @@ Part of the `portfolio-optimization` skill ([SKILL.md](../SKILL.md)). How an IPS
 - [S.6 The constraints file](#s6-the-constraints-file)
 - [S.7 The plan's limits](#s7-the-plans-limits)
 - [S.8 Implementation: tax-aware trades](#s8-implementation-tax-aware-trades)
-- [S.9 The permitted derivations, D1 to D4](#s9-the-permitted-derivations-d1-to-d4)
+- [S.9 The permitted derivations, D1 to D6](#s9-the-permitted-derivations-d1-to-d6)
 - [S.10 Reading an answer](#s10-reading-an-answer)
 - [S.11 An IPS written by investment-policy](#s11-an-ips-written-by-investment-policy)
 
@@ -135,9 +135,9 @@ Limits that `po` also imposes (a box, turnover) are worth stating here too: D2 t
 
 Wash sales are excluded by `po` across every account, including sheltered ones, for the same instrument and for what the `.port` declares substantially identical. What it cannot detect is listed on every proposal and in the report.
 
-### S.9 The permitted derivations, D1 to D4
+### S.9 The permitted derivations, D1 to D6
 
-The script's only arithmetic on `po`'s figures. Each is exact (`Decimal`, 34 digits, half-even). No other derivation is allowed.
+The scripts' only arithmetic on `po`'s figures. Each is exact (`Decimal`, 34 digits, half-even). No other derivation is allowed.
 
 | ID | Derivation | Used in |
 |---|---|---|
@@ -145,6 +145,8 @@ The script's only arithmetic on `po`'s figures. Each is exact (`Decimal`, 34 dig
 | D2 | Each plan limit compared with the run's own figure (S.7), within `po`'s feasibility tolerance of 1e-7 for a weight or rate, and exactly for dollars. A comparison, never a new figure | T-10, T-11, T-16, T-19 |
 | D3 | A tax-aware proposal against not trading, both priced by `po`'s own objective: λ × dollars off target after + tax + cost × dollars traded, against λ × dollars off target before. Where not trading is feasible (no `--raise`, no account already over `--max-holdings`, no `--location-years`), an excess over 1.00 fails, and the proposal is withheld (rule 6, P.9) | T-16, T-19 |
 | D4 | A proposal's estimated tax, summed over its accounts from the replay | T-15, T-16 |
+| D5 | The weights of a named group of classes, summed, before and after a proposal | `trade_orders.py choices` |
+| D6 | An order against its fills and its rehearsal: the quantities filled, summed; their average price, weighted by quantity; the difference between two estimated taxes; and the shares to leave out of a purchase that the cash does not cover, rounded up | `trade_orders.py rehearse`, `compare` |
 
 Formatting is not a derivation. Rates render as `po` renders them: a percentage to two places, or basis points to one place under 1%. Weights render as a percentage to two places. Money renders to two places.
 

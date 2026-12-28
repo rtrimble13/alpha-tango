@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO: pending. CCO: pending, on a later day. |
@@ -117,7 +117,7 @@ Implementation is the fifth link in the [chain of advice](README.md#how-the-proc
 |---|---|---|
 | P10 | Every plan must be tested on a copy of the book of record, and checked against the IPS, before it is reviewed. | IPS SOP, P16; firm policy |
 | P11 | Every plan must be reviewed before any order is placed, by someone who did not prepare it. If the firm has no such person, the preparer must review it on a later trading day ([independent review](sop-guidelines.md#independent-review)). X1 covers a trade that cannot wait. | Firm policy |
-| P12 | A plan lapses five trading days after the date of its prices. On the day of trading it must be worked out again on the latest closing prices. If the estimated tax rises by more than 10% or 500 dollars, whichever is larger, or a class now ends outside its corridor when the plan had it inside, the plan must be reviewed again. | Firm policy |
+| P12 | A plan lapses five trading days after the date of its prices. On the day of trading its orders must be tested again on the latest closing prices. A purchase may be made smaller if the cash falls short. If the estimated tax rises by more than 10% or 500 dollars, whichever is larger, or a class now ends outside its corridor when the plan had it inside, the plan must be reviewed again. | Firm policy |
 | P13 | Every order, and every change, cancellation or client instruction, must have a record that shows its terms, who recommended it, who placed it, the account, the date, the broker, and whether the firm used its discretion. | Advisers Act Rule 204-2(a)(3) |
 | P14 | The firm must seek the best execution for its clients. Orders for exchange-traded funds and stocks should be placed between 30 minutes after the market opens and 30 minutes before it closes. An order above 50,000 dollars should have a price limit. At least every 12 months, the firm must review in writing whether the custodian still gives clients the best result overall. | IA-5248, section II.B.2 (which says "periodically and systematically"); firm policy on times, sizes and frequency |
 | P15 | The firm must not buy from or sell to a client for its own account, or arrange a trade between two clients. | Advisers Act section 206(3) allows some of these with written disclosure and the client's consent. Firm policy is not to do them. |
@@ -183,7 +183,7 @@ flowchart LR
 | Output | Form and home | Goes to |
 |---|---|---|
 | Trade plan, with its choices, test, review and agreement | `trades/<date>/` in the client folder | The orders |
-| Order list, with the fills beside it | `trades/<date>/orders.csv` | Book of record; books and records |
+| Order list and its sheet, with the comparison of the fills | `orders.json` and `orders.csv` in `trades/<date>/` | Book of record; books and records |
 | Updated and reconciled book of record | The client's `.port` file | Reports; the next drift check |
 | Closed line, or a wait with its reason and end date | Drift sheet | Asset allocation SOP, step D3 |
 | Note to the client | Client folder | Client |
@@ -245,11 +245,11 @@ Work out the trades that need no taxable sale: invest a deposit in the classes f
 
 Run several plans on the same prices, from one that pays almost no tax to one that reaches the target. The setting that matters is the tax the client would pay to move one dollar closer to the target. Start with 0.02, 0.05, 0.10 and 0.20. Allow only the funds the IPS names. Leave out trades smaller than about 0.2% of the portfolio.
 
-If a plan has a tax cost, run it again with that amount raised in cash, unless the client will pay it from elsewhere.
+If a plan has a tax cost, run it again with that amount and a tenth more raised in cash, unless the client will pay it from elsewhere.
 
 - **Who:** Operator, with the portfolio manager
 - **With:** The same skill: `po rebalance --to policy`, one run for each `--tax-per-dollar-moved`, with `--vehicle`, `--min-trade` and `--raise`
-- **Check:** Every run passes the skill's checks. The table in P5 is filled in, with stocks in total added by hand. Where two settings give the same tax, one is dropped.
+- **Check:** `trade_orders.py choices` gives the table in P5, with stocks in total, and withholds no run the plan relies on. Where two settings give the same tax, one is dropped.
 - **If not:** X3
 - **Meets:** P3, P4, P5, P7
 
@@ -265,11 +265,11 @@ The runs in B2 do not sell a class that is already inside its corridor, so they 
 
 #### B4. Test the plan on a copy [Critical]
 
-Make a copy of the `.port` file and enter every planned trade at the plan's prices. Copy the file itself: `pt clone` leaves out the tax rates and the target. Then check the copy against the IPS.
+Write the order list from the chosen run. The skill then enters it in a copy of the `.port` file, at the plan's prices. Check the copy against the IPS. If a loss from step B3 was added, enter that sale and its replacement on the copy by hand.
 
 - **Who:** Operator
-- **With:** `pt sell` and `pt buy` on the copy; `pt tax`; the `investment-policy` skill, Task 3: `ips_tool.py collect`, then `check`
-- **Check:** The check reports no class outside its range, nothing excluded and nothing over a limit, except what the plan says will remain. No new single security is more than 5% of the portfolio. The estimated tax equals the plan's. No account goes below zero cash, and no wash sale is reported.
+- **With:** `trade_orders.py orders`, then `rehearse`; the `investment-policy` skill, Task 3: `ips_tool.py collect`, then `check`
+- **Check:** The rehearsal has nothing to resolve: no borrowed cash, no wash sale, and the plan's estimated tax. The check reports no class outside its range, nothing excluded and nothing over a limit, except what the plan says will remain. No new single security is more than 5% of the portfolio.
 - **If not:** Return to B2. The real file has not been touched.
 - **Meets:** P3, P7, P8, P10
 
@@ -302,13 +302,13 @@ Show the client the table of choices in plain words. Say that the tax is an esti
 
 ### D. Trade
 
-#### D1. Work it out again on today's prices
+#### D1. Test the orders again on the latest prices
 
-Run the chosen plan once more on the last closing prices, before the market opens. Write the order list from it: one line for each order, with every item in P13.
+Before the market opens, rehearse the approved order list again at the last closing prices. Do not ask the optimizer for a new plan. In two tests, one day's ordinary price moves made it drop a small trade or add one that nobody had reviewed.
 
 - **Who:** Operator
-- **With:** The same `po rebalance` command; `orders.csv`
-- **Check:** The plan is no more than five trading days old, and the change is within P12. The order list has the same accounts, sides, symbols and lots as the plan, and the number of shares has moved only with prices. The operator has compared the two line by line.
+- **With:** `trade_orders.py rehearse`, with `--as-of` the last close
+- **Check:** The plan is no more than five trading days old, and the rehearsal has nothing to resolve. If cash falls short, the last purchase is made smaller by the number of shares it names, and the sheet says so.
 - **If not:** Return to C1. After a sharp market move, X5.
 - **Meets:** P12, P13
 
@@ -326,7 +326,7 @@ If several clients share an order, list each client and their number of shares.
 Place the sales first, then the purchases they pay for. A person places every order. Read the account, side, symbol and number back from the screen before sending. Choose the tax lots in the custodian's system. If it does not let you, instruct it in writing the same day, before the trade settles.
 
 - **Who:** Operator
-- **With:** The custodian's website
+- **With:** The custodian's website; the order sheet, `orders.csv`
 - **Check:** Each line of the order list has its time, order number, type, limit and who placed it. Each order shows the right lots. Nobody at the firm has an open personal order in the same security.
 - **If not:** Cancel the order at once, and record the cancellation. If it was already filled, go to F1.
 - **Meets:** P3, P13, P14, P15, P17
@@ -355,7 +355,8 @@ By the end of the next trading day.
 Set each fill beside its line on the order list and in the approved plan: account, side, symbol, shares, lots and price.
 
 - **Who:** Operator, who did not place the order if the firm has another person
-- **Check:** Every order has a fill or a reason, and every fill has an order. Every difference is explained.
+- **With:** `trade_orders.py compare`, with `--sheet`
+- **Check:** Every order has a fill or a reason, and every fill has an order. Every order's record is complete. Every line the comparison lists is explained.
 - **If not:** F1
 - **Meets:** P18
 
@@ -425,7 +426,7 @@ Compare what the client has with what they would have had. Include trading costs
 #### G1. Review the trades each quarter
 
 - **Who:** COO
-- **With:** The order lists, `pt trade check` and the exception log
+- **With:** The order sheets, `pt trade check` and the exception log
 - **Check:** A dated note gives the measures in section 7. For a sample of ten fills, or all if there are fewer, it compares each price with that day's range and its closing price.
 - **If not:** Do it before the next trade plan is approved.
 - **Meets:** P13, P14
@@ -468,7 +469,7 @@ Client records are kept in the client folder, and the rest in the firm's private
 |---|---|---|---|
 | Trade plan: reason, choices, test, review | Why the firm traded, and that it was checked first | `trades/<date>/` | Portfolio manager |
 | Client's agreement or instruction | They knew the tax and the pace | `trades/<date>/` | Adviser |
-| Order list, with changes, cancellations and fills | Every item of Rule 204-2(a)(3) | `trades/<date>/orders.csv` | Operator |
+| Order list, with changes, cancellations and fills | Every item of Rule 204-2(a)(3) | `orders.json` and `orders.csv`, in `trades/<date>/` | Operator |
 | Division of a combined order | Clients were treated fairly, by a rule set before the result was known | `trades/combined/<date>/` in the private files | Operator |
 | Reconciliation and IPS check after the trades | The book of record is right, and the portfolio is within policy | `trades/<date>/` | Operator |
 | Trade error record | What happened, what the client was paid, and what changed | `trades/errors/<date>/` | CCO |
@@ -482,11 +483,12 @@ Client records are kept in the client folder, and the rest in the firm's private
 
 ## 8. Skills and tools
 
-Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.2.0 and `investment-policy` 0.9.0, on fafnir's prices.
+Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.3.0 and `investment-policy` 0.9.0, on fafnir's prices.
 
 - **The example in section 2:** the plans came from `po rebalance` at 0.02, 0.05 and 0.15 of tax per dollar moved, with trades under 2,000 dollars left out. At 0.10 the tax was the same as at 0.05, and at 0.20 the same as at 0.15. All five runs passed the skill's checks. The invented tax rates are 15% long-term, 24% short-term and 5% state.
 - **The loss, and the purchase that would spoil it:** entered on copies with `pt`, which estimated the 6,000 saved and reported 7,500 of the loss as lost for good.
 - **Step B1:** `--no-sales` and `--raise` were both run.
+- **Steps B2, B4, D1 and E2 with `trade_orders.py`:** a plan that raised cash for its tax went to an order list, a rehearsal at its own prices and one at the next day's. A purchase of the wrong size, two missing ones and the wrong tax lots were each reported. The real file did not change.
 - **Step B4:** on the repository's invented test household, a planned purchase of an excluded stock was entered on a copy. The check reported the exclusion, and two classes outside their ranges.
 - **Steps E1 to E4:** the fills were entered, one of them first in the wrong account and then corrected. The book of record matched an invented custodian's file. `pt trade check` flagged four fills whose invented prices were outside the day's range. Afterwards every class was inside its corridor.
 - **Not tried:** a real custodian's file, a combined order, and stage F beyond correcting the entry.
@@ -494,9 +496,9 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.2.0 and `
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2, E1, E3 | `pt import broker`, `pt reconcile`, `pt trade check` | Partial | The import reads one custodian's files so far. For another, enter the fills by hand. A purchase in the wrong account gives only a warning. | [portable#30](https://github.com/rtrimble13/portable/issues/30) |
-| B1, B2, D1 | `portfolio-optimization`, Task 2; `po rebalance` | Partial | The tax is not set aside in cash: use `--raise`. Stocks in total are not added up: add them by hand. | [alpha-tango#65](https://github.com/rtrimble13/alpha-tango/issues/65) |
+| B1, B2 | `portfolio-optimization`, Task 2; `po rebalance` | Aligned | The tax is not set aside in cash unless `--raise` asks for it. The skill says when it falls short. | None needed |
 | B3, G2 | `pt lot candidates`; `pt tax wash-candidates` | Partial | `po` takes no loss from a class inside its corridor, and nothing joins the two. Add the sale and its replacement to the plan by hand, one client at a time. | [alpha-tango#66](https://github.com/rtrimble13/alpha-tango/issues/66) |
-| B4, D1, E2 | `pt` on a copy; `investment-policy`, Task 3 | Partial | Nothing turns a plan into an order list, enters it on a copy, or compares the fills with it. The operator does all three by hand. The check does not know the 5% limit when buying, and stops with an error if a holding has no price. | [alpha-tango#65](https://github.com/rtrimble13/alpha-tango/issues/65), [alpha-tango#68](https://github.com/rtrimble13/alpha-tango/issues/68) |
+| B4, D1, E2 | `portfolio-optimization`, Phase 8; `investment-policy`, Task 3 | Partial | The IPS check does not know the 5% limit when buying, and stops with an error if a holding has no price. Check the 5% by eye, and give every holding a price. | [alpha-tango#68](https://github.com/rtrimble13/alpha-tango/issues/68) |
 | D2 | None | Manual | Each client's file is separate. Divide a combined order on a sheet. The firm places separate orders until this is built. | [alpha-tango#67](https://github.com/rtrimble13/alpha-tango/issues/67) |
 | D3 | None | Manual | No tool places orders. A person does, at the custodian. | None needed |
 | E4 | `pt allocation drift`; `investment-policy`, Task 3 | Aligned | | None needed |
@@ -526,3 +528,4 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.2.0 and `
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
+| 0.2 | 2026-12-28 | Claude, for the owner | Steps B2, B4, D1 and E2 use what `portfolio-optimization` 0.3.0 added: the choices side by side, the order list, the rehearsal and the comparison of fills. On the day of trading the approved orders are tested again on new prices, and no new plan is made (P12, D1), because a new plan can hold trades nobody reviewed. |

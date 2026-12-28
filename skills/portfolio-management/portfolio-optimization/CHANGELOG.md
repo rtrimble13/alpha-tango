@@ -4,6 +4,22 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Existing commands, plans and reports are unchanged. The new commands were checked with portable 0.37.0.
+
+### Added
+
+- `scripts/trade_orders.py`, and Phase 8, for a proposal the owner decides to act on (alpha-tango#65):
+  - `choices` sets each proposal beside not trading, with groups of classes added up (D5) and a warning when an account keeps too little cash for its estimated tax;
+  - `orders` writes the approved orders as JSON, and a sheet with room for the record of each order;
+  - `rehearse` enters them in a copy of the `.port`, at the plan's prices or at a later day's closing prices, and reports borrowing, a wash sale, and a tax or class that differs from the plan;
+  - `compare` sets the recorded fills beside the orders (D6), and checks that the sheet is complete.
+
+### Changed
+
+- P.9: the solver defect was fixed in portable 0.33.0. D3 still runs on every version.
+
 ## [0.2.0] - 2026-12-14
 
 Reads an IPS written by `investment-policy` 0.2.0 or later. portable requirements unchanged (0.28.0 or later).
