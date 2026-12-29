@@ -1,15 +1,13 @@
 # Portfolio implementation SOP
 
-> **Draft: not in force.**
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.3 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-29 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-28, as version 0.3. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-28, as version 0.3. CCO, on 2026-12-29, as version 0.3. |
+| **Next review** | By 2027-12-29 |
 | **Runs when** | A new allocation takes effect; a holding has drifted too far; money comes in or goes out; a loss is worth taking; an error or a breach has to be put right |
 
 ## 1. Summary
@@ -530,3 +528,4 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.4.0 and `
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-28 | Claude, for the owner | Steps B2, B4, D1 and E2 use what `portfolio-optimization` 0.3.0 added: the choices side by side, the order list, the rehearsal and the comparison of fills. On the day of trading the approved orders are tested again on new prices, and no new plan is made (P12, D1), because a new plan can hold trades nobody reviewed. |
 | 0.3 | 2026-12-28 | Claude, for the owner | Steps B2 and C2: the plan at the IPS's own tax setting comes first, and the others are marked as comparisons, which `portfolio-optimization` 0.4.0 allows. Choosing one of them needs the client's agreement. A trial run found that the skill refused any other setting, and failed when an IPS named a fund for cash. No policy changes. |
+| 1.0 | 2026-12-29 | Claude, for the owner | Approved. No policy, step or record changes from 0.3. |

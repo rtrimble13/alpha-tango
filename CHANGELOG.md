@@ -8,6 +8,11 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 - [Client onboarding SOP](docs/sop/client-onboarding-sop.md) 0.1, a draft that is not in force: deciding whether to accept a client, disclosures and the agreement, identity, one request for documents, advice on moving accounts, opening the books, and the check before the first trade. The [terminology](docs/sop/sop-terminology.md#becoming-a-client) has nine new terms.
 
+### Changed
+
+- [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 1.0, approved and in force. Nothing in its policy, steps or records changes from 0.3.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.2 and [asset allocation SOP](docs/sop/asset-allocation-sop.md) 1.1: step D3 of each points to it. No policy changes.
+
 ## 2026-12-28
 
 ### Added
