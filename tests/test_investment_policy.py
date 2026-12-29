@@ -386,7 +386,10 @@ def test_v23_the_mixes_side_by_side(mixes):
     rows = {r[0]: r for r in ips.candidate_rows(doc, ips.read_candidates(doc, base))}
     assert list(rows) == ["40/55/5", "60/35/5 (chosen)", "80/15/5"]
     # Compound: 0.0605 - 0.09²/2 = 0.05645, 0.0685 - 0.13²/2 = 0.06005; the sample requires 0.0612.
-    assert [r[5] for r in rows.values()] == ["5.6%", "6.0%", "6.0%"]
+    # The range: 1.05645 x e^(-/+ 1.645 x 0.09 / sqrt(10)) - 1 is 0.8% and 10.7%.
+    assert [r[5].split(" (")[0] for r in rows.values()] == ["5.6%", "6.0%", "6.0%"]
+    assert rows["40/55/5"][5] == "5.6% (0.8% to 10.7%)"
+    assert rows["60/35/5 (chosen)"][5] == "6.0% (-0.9% to 13.4%)"
     assert [r[6] for r in rows.values()] == ["No", "No", "No"]
     assert [r[2] for r in rows.values()] == ["20.0%, $200,000", "27.0%, $270,000", "42.0%, $420,000"]
     assert [r[3] for r in rows.values()] == ["Within", "Within", "Exceeds"]
@@ -589,8 +592,10 @@ def test_d7_refuses_assumptions_the_plan_did_not_use(planned, change, says):
 def test_d7_refuses_old_assumptions_and_a_class_without_one(planned):
     doc, base = planned
     shared = ips.read_plan(doc, base) | {"origin": None}
-    (base / "fafnir.csv").write_text(cma_text(PROXY, origin="2026-08-31"), encoding="utf-8")
-    with pytest.raises(ips.IpsError, match="latest month-end"):
+    (base / "fafnir.csv").write_text(cma_text(PROXY, origin="2026-07-31"), encoding="utf-8")
+    assert ips.expected_returns(doc, shared, base / "fafnir.csv")["origin"] == ips.dt.date(2026, 7, 31)
+    (base / "fafnir.csv").write_text(cma_text(PROXY, origin="2026-06-30"), encoding="utf-8")
+    with pytest.raises(ips.IpsError, match="from that date to 2026-10-31"):
         ips.expected_returns(doc, shared, base / "fafnir.csv")
     (base / "fafnir.csv").write_text(cma_text({"us_equity": "0.085", "cash": "0.035"}), encoding="utf-8")
     with pytest.raises(ips.IpsError, match="us_bonds"):
@@ -933,7 +938,7 @@ def test_d10_refuses_forecasts_it_cannot_use(tmp_path, capsys):
     cma.write_text(old, encoding="utf-8")
     args += ["--start", "2007-06-29", "--as-of", "2026-11-30", "--stocks", "0.50"]
     assert ips.main(args) == ips.EXIT_VALIDATION
-    assert "not within three months" in capsys.readouterr().err
+    assert "from that date to 2026-10-31" in capsys.readouterr().err
 
 
 def _forecast_risk(folder: Path, *without: str, **about) -> list[str]:

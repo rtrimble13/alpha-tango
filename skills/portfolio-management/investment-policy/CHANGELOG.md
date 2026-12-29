@@ -4,6 +4,18 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+The IPS and building-blocks schemas are unchanged, and so are the portable requirements.
+
+### Added
+
+- A range beside each estimated compound return, in T-12 and T-21: where the yearly result over ten years would fall nine times in ten, by chance alone (derivation D12).
+
+### Changed
+
+- `expected` and `optimize` accept the firm's set in use to the end of the fourth month after its own. They refused one more than 61 days and 93 days old. The message says until when a set may be used.
+
 ## [0.9.0] - 2026-12-27
 
 The IPS and building-blocks schemas are unchanged. portable 0.34.0 or later is still enough without the new option, which needs 0.37.0.

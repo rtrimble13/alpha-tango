@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-29, as version 0.3. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | Every quarter, to release new figures; every month, to check the figures in use; every 12 months, to review the method; and when a stated assumption changes or an error is found |
 
@@ -133,7 +133,7 @@ These estimates sit beneath the [chain of advice](README.md#how-the-processes-fi
 | # | Policy | Basis |
 |---|---|---|
 | P10 | A new set must be released each quarter, from the figures for the end of March, June, September and December, within 10 trading days of that date. A set may be used until the next one is released, and never when it is more than four months old. | Firm policy |
-| P11 | A set must pass every check in step B2 before it is released, or the reviewer must record why it is sound without passing. A set in which a class's 10-year return has moved by more than one point a year since the last one must also be approved by the COO. | [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B.1: a reasonable investigation, so that advice does not rest on materially inaccurate or incomplete information; firm policy |
+| P11 | A set must pass every check in step B2 before it is released, or the reviewer must record why it is sound without passing. A set in which a class's 10-year return, compound or arithmetic, has moved by more than one point a year since the last one must also be approved by the COO. | [SEC Release IA-5248](https://www.sec.gov/files/rules/interp/2019/ia-5248.pdf), section II.B.1: a reasonable investigation, so that advice does not rest on materially inaccurate or incomplete information; firm policy |
 | P12 | Each month, the newest month-end's figures must be compared with the set in use. If any class's 10-year return has moved by more than one point a year, a new set must be released from that month-end. | Firm policy |
 
 **Use and correction**
@@ -187,8 +187,8 @@ flowchart LR
 
 | Output | Form and home | Goes to |
 |---|---|---|
-| Approved method: assumption list, record, comparison and approval | `assumptions/method/<version>/` in the firm's private files | Stage B; the yearly review |
-| Set in use: the figures, correlations, checks and release note | `assumptions/<month-end>/` in the firm's private files | [Financial plan](financial-plan-sop.md) step B3; [IPS](investment-policy-statement-sop.md) step B4; [asset allocation](asset-allocation-sop.md) steps A4 and E1 |
+| Approved method: `method.toml` (the version, the calculations, the assumption list and the approval), the record and the comparison | `assumptions/method/<version>/` in the firm's private files | Stage B; the yearly review |
+| Set in use: the figures and correlations as served, `check.md` and `release.md` | `assumptions/<month-end>/` in the firm's private files | [Financial plan](financial-plan-sop.md) step B3; [IPS](investment-policy-statement-sop.md) step B4; [asset allocation](asset-allocation-sop.md) steps A4 and E1 |
 | Monthly check | `assumptions/checks.csv` in the firm's private files | Stage B, if a figure has moved |
 
 ### Postconditions
@@ -223,7 +223,7 @@ The 3- and 5-year figures are saved too, for step B2 and for information.
 Foreign stocks have no allowance for price, because fafnir holds no foreign company accounts. The optimizer therefore compares all stocks without it.
 
 - **Who:** Portfolio manager
-- **With:** `duk forecast models --model us_cma_v1`; norn's [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8
+- **With:** `duk forecast models --model us_cma_v1`; the [`capital-market-assumptions`](../../skills/risk-and-forecasting/capital-market-assumptions/README.md) skill's `method.toml`, which holds the list; norn's [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8
 - **Check:** Every class on the firm's list has one calculation, or is named as having none.
 - **If not:** Ask for it as a new version (A5), or let the class borrow under the asset allocation SOP, P4.
 - **Meets:** P1, P2, P4
@@ -247,6 +247,7 @@ Take each one in turn. Read its source again, look for newer evidence, and move 
 The assumptions must also agree with each other. Inflation is one number, wherever it is used: the plan's inflation, the return on inflation-protected bonds and the growth of profits.
 
 - **Who:** Portfolio manager
+- **With:** The `[[assumption]]` tables of `method.toml`; `cma_set.py method` checks the file
 - **Check:** Each assumption on the list has its value, source, reason, date and effect. Inflation in the client plans' template is the same, or the note says why not. Any source more than two years old has been looked for again.
 - **If not:** An assumption without a source is marked as the firm's own judgement. If its reason no longer holds, go to A5.
 - **Meets:** P5, P7
@@ -283,6 +284,7 @@ The change is made in norn, as a new version of the model, and the history is wo
 The reviewer reads the assumption list, the record and the comparison. They work out one stock figure and one bond figure by hand from its parts, and ask which assumption would do the most harm if it were wrong. The COO then approves the version, or sends it back.
 
 - **Who:** Reviewer, then COO
+- **With:** The `[approval]` table of `method.toml`
 - **Check:** The approval names the version, its configuration hash, the calculation for each class, the reviewer, both dates, and what was found. The review is on a later day than the work, or by another person.
 - **If not:** The last approved version stays in use until its approval is 12 months old. After that, X7.
 - **Meets:** P6, P8, P9
@@ -301,21 +303,21 @@ Every quarter, and when step D1 asks for it.
 
 #### B1. Save the figures
 
-Save every horizon for each class on the list, from the calculation named in the approval, and the correlations from the same run. Name the calculation each time: without it, `duk` serves the past average for a class whose forecast has not been marked active.
+Save every horizon for each class on the list, from the calculation named in the approval, and the correlations from the same run. The skill names the calculation each time. Without it, `duk` serves the past average for a class whose forecast has not been marked active.
 
-- **Who:** Operator
-- **With:** `duk forecast cma --model us_cma_v1@N:<calculation> --class <class> --date <month-end>`; `duk forecast covariance --model us_cma_v1@N --date <month-end> --correlation`; `duk forecast vol --model us_cma_v1@N --level asset_class`
-- **Check:** Each file has its provenance beside it: the model, version, hash, run and date.
-- **If not:** If the month-end has no run, X2.
+- **Who:** Operator. An agent may run it.
+- **With:** `cma_set.py save --method method.toml --date <month-end> --out assumptions/<month-end>`, in the [`capital-market-assumptions`](../../skills/risk-and-forecasting/capital-market-assumptions/README.md) skill
+- **Check:** The folder holds each answer as fafnir served it, and `set.json` with every command and checksum. Any class without a figure is named.
+- **If not:** If the month-end has no run, X2. If a class has no figure, X3.
 - **Meets:** P1, P2
 
 #### B2. Check the set [Critical]
 
 | Check | It passes when |
 |---|---|
-| One source | Every file has the same model, version, hash, run and month-end, and they are the approved version's |
+| One source | Every file has the same model, version, hash, run and month-end, and they are the approved version's. Each stated assumption beside a figure has the value on the approved list. |
 | Complete | Every class on the list has a compound return, an arithmetic return and a volatility at 3, 5 and 10 years, each from the calculation in the approval. The correlations hold every class except cash. |
-| Two returns agree | The arithmetic return is above the compound one by about half the square of the volatility, within 0.2 points |
+| Returns agree | The parts of each figure add up to its compound return. The arithmetic return is above the compound one by what the volatility implies, about half its square. Both within 0.01 points. |
 | Risk is paid for | Each class's arithmetic return is no lower than cash's. Each stock class's is above intermediate Treasuries'. |
 | Pay is not too good | The return above cash, divided by the volatility, is no more than 0.6 for any class |
 | Bonds match their yields | The 10-year compound return of each bond class is within one point of the yield it was built from. For inflation-protected bonds, that yield is the one above inflation, plus inflation. |
@@ -324,16 +326,18 @@ Save every horizon for each class on the list, from the calculation named in the
 
 The limits are the firm's judgement, set so that a sound figure rarely fails and a wrong unit, a stale yield or a missing input usually does.
 
-- **Who:** Operator
-- **Check:** Every line has a result for every class.
-- **If not:** Find the cause. If it is an error, X4. If the figure is sound, the note says why, and the reviewer decides in step B4.
+- **Who:** Operator. An agent may run it.
+- **With:** `cma_set.py check --method method.toml --set assumptions/<month-end> --previous assumptions/<set in use>`, which writes `check.md`
+- **Check:** Every check has a result for every class it applies to.
+- **If not:** Find the cause. If it is an error, X4. If the figure is sound, the note says why, and the reviewer decides in step B4. A failure of *One source* or *Returns agree* is always an error.
 - **Meets:** P11
 
 #### B3. Explain what changed
 
 Compare each class with the set in use. Split each change into its parts: yields, payouts, prices, or a new version of the method.
 
-- **Who:** Operator, reviewed by the portfolio manager
+- **Who:** Operator, reviewed by the portfolio manager. An agent may draft it.
+- **With:** Table T-3 of `check.md`, which splits each change; the `summary` and the reasons in the [release note](../../skills/risk-and-forecasting/capital-market-assumptions/assets/release-note-template.toml)
 - **Check:** The parts add up to the change, within 0.1 points. The note says in two or three sentences what moved and why.
 - **If not:** A change nobody can explain is an error until shown otherwise. X4.
 - **Meets:** P11
@@ -342,7 +346,8 @@ Compare each class with the set in use. Split each change into its parts: yields
 
 The reviewer reads the checks and the note, and compares two figures with the source themselves. The portfolio manager then releases the set. If a class has moved by more than one point, the COO approves it first.
 
-- **Who:** Reviewer, then portfolio manager; COO if P11 asks
+- **Who:** Reviewer, then portfolio manager; COO if P11 asks. Never an agent.
+- **With:** `cma_set.py release --method method.toml --set assumptions/<month-end> --previous assumptions/<set in use> --note release-note.toml`, which refuses a note that breaks P6, P10 or P11 and says why
 - **Check:** The release note names the month-end, the method's version, the preparer, the reviewer, the release date and any COO approval. The review is on a later day, or by another person. The files' checksums are in the note.
 - **If not:** The set in use stays, up to four months from its month-end. After that, X2.
 - **Meets:** P10, P11
@@ -359,7 +364,7 @@ The reviewer reads the checks and the note, and compares two figures with the so
 #### C2. Say what the figures are
 
 - **Who:** Adviser
-- **Check:** Every expected return in a client document has the facts in P13 beside it. The range is the one for the client's whole mix where there is one.
+- **Check:** Every expected return in a client document has the facts in P13 beside it. The range is the one for the client's whole mix where there is one. The plan and the IPS show it.
 - **If not:** Correct the document before the client receives it.
 - **Meets:** P13, P14
 
@@ -368,7 +373,7 @@ The reviewer reads the checks and the note, and compares two figures with the so
 #### D1. Check each month-end
 
 - **Who:** Operator
-- **With:** `duk forecast cma`, for the newest month-end and for the set in use
+- **With:** `cma_set.py watch --method method.toml --set assumptions/<set in use> --date <month-end> --log assumptions/checks.csv`
 - **Check:** Within five trading days of month-end, a line in `checks.csv` gives the largest move of any class's 10-year return. If it is more than one point, stage B starts for that month-end, and ends within 10 trading days of it.
 - **If not:** If there are no figures for the month, X2.
 - **Meets:** P10, P12
@@ -422,23 +427,25 @@ All are in the firm's private files, because they concern every client and none 
 
 ## 8. Skills and tools
 
-Checked on 2026-12-28 with fafnir 3.88.0 and norn 0.39.1.
+Checked on 2026-12-28 with fafnir 3.88.0, norn 0.39.1, `capital-market-assumptions` 0.1.0, `financial-plan` 0.4.0 and `investment-policy` 0.10.0.
 
-- **Read from fafnir's production database:** `duk forecast models` and `series`. The first version, `us_cma_v1@1`, is there as a draft, with the calculations in step A1 and the values in step A2. No run is loaded, so `duk forecast cma` and `covariance` have nothing to serve.
-- **The checks in step B2:** worked by hand on unapproved trial figures for November 2026, for all nine classes. The figures were made outside the platform, are not for client use, and are not shown here. Two returns agree, Risk is paid for, Pay is not too good, and Two volatilities agree all passed. The other four need a run, a set in use, or the parts of each figure.
-- **Not tried:** steps A3 and A5 to A7, stage C, and step D1, because they need a loaded run. They must be tried on the first real one, before the first set is released.
+- **Read from fafnir's production database:** `duk forecast models` and `series`. The first version, `us_cma_v1@1`, is there as a draft, with the calculations in step A1 and the values in step A2. No run is loaded, so step B1 stops and says so.
+- **Stages B and D:** tried from start to end on invented figures in the shapes norn and fafnir produce. Each check, and each reason to refuse a release, was made to fail. The two skills that use a set accepted its files.
+- **The checks in step B2:** also worked by hand on unapproved trial figures for November 2026, for all nine classes. The figures were made outside the platform, are not for client use, and are not shown here. The returns agreed with their volatilities, risk was paid for, pay was not too good, and the two volatilities agreed. The other checks need a run, a set in use, or the parts of each figure.
+- **Not tried:** steps A3 and A5 to A7, and stage B on real figures, because they need a loaded run. They must be tried on the first real one, before the first set is released.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | All | norn, fafnir | Partial | The pilot, the audit and the full history come before the first approval. Until then, X1. | [fafnir#369](https://github.com/rtrimble13/fafnir/issues/369), [fafnir#370](https://github.com/rtrimble13/fafnir/issues/370), [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [norn#38](https://github.com/rtrimble13/norn/issues/38) |
-| A1 to A3 | `duk forecast models` and `accuracy`; norn's report | Partial | No skill lays them out. Copy the values into the list by hand. | [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
+| A3 | `duk forecast accuracy`; norn's report | Partial | No skill lays out the record. Do it by hand. | [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | A4, A6 | None | Manual | People do these. | None needed |
 | A5, A7 | `norn model new`, `norn model publish`; `fafnir forecast promote` | Partial | norn's own guide for these steps is not written yet. Follow fafnir's operations guide. | [norn's roadmap](https://github.com/rtrimble13/norn/blob/main/ROADMAP.md), VM-A12 |
-| B1 | `duk forecast cma`, `covariance`, `vol` | Partial | After version 1 is published, `duk` still serves the past average unless the calculation is named, and US stocks have two. Name it every time. | [norn#107](https://github.com/rtrimble13/norn/issues/107) |
-| B1 to B4, D1 | None | Manual | Save, check and compare the files by hand. | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) |
-| C1 | `financial-plan`; `investment-policy`: `optimize`, `expected` | Partial | The skills refuse figures more than two or three months old, and P10 allows four. A document due late in a quarter waits for the next set. X2 does not apply, because the set is still in use. | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) |
+| A1, A2, A6 | `capital-market-assumptions`: `method` | Good | It holds the list and the approval, and refuses a past average, an assumption without a source, and a review on the day of the work by the same person. People do the review. | None needed |
+| B1 | `capital-market-assumptions`: `save` | Good | It names each calculation, because fafnir's default would be the past average after version 1 is published. | [norn#107](https://github.com/rtrimble13/norn/issues/107) |
+| B2 to B4, D1 | `capital-market-assumptions`: `check`, `release`, `watch` | Good | It counts weekdays, not trading days, when it says a release is late. | None needed |
+| C1 | `financial-plan`; `investment-policy`: `optimize`, `expected` | Good | Both accept a set to the end of the fourth month after its own. | None needed |
 | A1 | norn | Partial | There is no 20-year figure. A plan carries the 10-year one forward, and says so. | [norn#108](https://github.com/rtrimble13/norn/issues/108) |
-| C2 | `financial-plan`, `investment-policy` | Partial | The reports state the date and the kind of return, and not a range. Add it by hand. | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) |
+| C2 | `financial-plan`, `investment-policy` | Good | Each shows a range beside the return of the whole mix. The plan's is a little too wide, because it takes every class to fall at once. | None needed |
 
 When this SOP is approved, three others need small changes, so that they name the set in use: step B3 of the [financial plan SOP](financial-plan-sop.md), which takes the latest month-end; step B4 of the [IPS SOP](investment-policy-statement-sop.md); and steps A4 and E1 of the [asset allocation SOP](asset-allocation-sop.md), where "approved CMAs" will mean a released set.
 
@@ -463,3 +470,4 @@ When this SOP is approved, three others need small changes, so that they name th
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-28 | Claude, for the owner | The owner agreed that a set is released every quarter (P10). The use of each horizon is stated (P4, section 2, A1). |
+| 0.3 | 2026-12-28 | Claude, for the owner | Stages B and D run on the `capital-market-assumptions` skill (B1 to B4, D1). *Two returns agree* is now *Returns agree*, and tests the parts of each figure too. *One source* tests the stated assumptions (B2). A move is measured on both returns (P11). Plans and policies accept a set for as long as P10 allows, and show a range (section 8). |

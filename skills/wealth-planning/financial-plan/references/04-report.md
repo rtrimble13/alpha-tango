@@ -39,7 +39,7 @@ Complete before delivering:
 - [ ] `validate` passes and `reconcile` agrees, on the file delivered.
 - [ ] The as-of date, discount rate and horizon are the balance sheet's, and the client confirmed it.
 - [ ] Every goal, its amount, date, priority and order came from the client.
-- [ ] The planning return is from fafnir's approved model, or the plan says there is none.
+- [ ] The planning return is from fafnir's approved model, or the plan says there is none. Its range is beside it.
 - [ ] `poor_start_fall` came from `fall`, and its basis names the funds and the dates.
 - [ ] Any need that is not Secure is on page 1, with two ways to close the gap.
 - [ ] Every scenario was run, or named as not run or not applicable, with the reason.

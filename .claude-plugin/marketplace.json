@@ -91,6 +91,25 @@
         "fafnir",
         "cfa"
       ]
+    },
+    {
+      "name": "risk-and-forecasting",
+      "description": "Reads what fafnir's forecast platform stores, computes none of it, and says where each figure came from: the firm's capital market assumptions, saved, checked, explained and released each quarter.",
+      "source": "./",
+      "strict": false,
+      "category": "finance",
+      "tags": [
+        "capital-market-assumptions",
+        "cma",
+        "expected-return",
+        "volatility",
+        "forecasting",
+        "fafnir",
+        "cfa"
+      ],
+      "skills": [
+        "./skills/risk-and-forecasting/capital-market-assumptions"
+      ]
     }
   ]
 }

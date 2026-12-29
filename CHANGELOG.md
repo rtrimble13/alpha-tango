@@ -6,7 +6,9 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
-- [Capital market assumptions SOP](docs/sop/capital-market-assumptions-sop.md) 0.2, a draft that is not in force: approving the method behind the firm's expected returns, and releasing, checking, watching and correcting each quarter's figures.
+- [`capital-market-assumptions`](skills/risk-and-forecasting/capital-market-assumptions/README.md) 0.1.0 and the `risk-and-forecasting` domain ([ADR 0004](docs/adr/0004-risk-and-forecasting-domain.md)): the firm's quarterly set of expected returns, volatilities and correlations, saved as fafnir serves it, checked, explained, released and watched.
+- `financial-plan` 0.4.0 ([changelog](skills/wealth-planning/financial-plan/CHANGELOG.md)) and `investment-policy` 0.10.0 ([changelog](skills/portfolio-management/investment-policy/CHANGELOG.md)): a set may be used to the end of the fourth month after its own, and each estimated return has a range beside it.
+- [Capital market assumptions SOP](docs/sop/capital-market-assumptions-sop.md) 0.3, a draft that is not in force: approving the method behind the firm's expected returns, and releasing, checking, watching and correcting each quarter's figures.
 - [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 0.1, a draft that is not in force: the trade plan and its tax choices, review, placing orders, recording and checking the fills, and trade errors. 0.2 uses what `portfolio-optimization` 0.3.0 added. 0.3 corrects how the tax choices are compared.
 - `portfolio-optimization` 0.4.0 ([changelog](skills/portfolio-management/portfolio-optimization/CHANGELOG.md)): other tax settings can be compared with the IPS's own, and an IPS that names a fund for cash no longer stops a rebalance.
 - [The client folder](docs/sop/client-folder.md), proposed and not in force: how a client's files are named and arranged, homes for the records the SOPs leave open, contact notes, and how a finished folder is filed.

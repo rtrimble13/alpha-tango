@@ -13,7 +13,7 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
 - [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
-- [M.10 The derivations D1 to D11](#m10-the-derivations-d1-to-d11)
+- [M.10 The derivations D1 to D12](#m10-the-derivations-d1-to-d12)
 - [M.11 The firm's building blocks](#m11-the-firms-building-blocks)
 - [M.12 Dividing a mix with the optimizer](#m12-dividing-a-mix-with-the-optimizer)
 
@@ -142,7 +142,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V24 | A final `ips/1.2` file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
 | V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
 
-### M.10 The derivations D1 to D11
+### M.10 The derivations D1 to D12
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -159,6 +159,7 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D9 | A candidate mix's weights: the totals in stocks, bonds and cash, each divided in proportion to the optimizer's answer, or to the reference mix without one, in whole steps. The largest remainders round up, none past its limit, and a tie goes to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
 | D10 | The forecast given to the optimizer: a class's 10-year arithmetic return in fafnir's file, in the series the building blocks name for it if they name one, less cash's | `optimize` |
 | D11 | The covariance given to the optimizer: the 10-year volatilities of fafnir's assumptions, and the correlations of the same run. Cash is riskless. `--tau` is 1 over the months behind the correlations | `optimize --correlation` |
+| D12 | The range of a compound return: (1 + D3) × e^(± 1.645 × volatility ÷ √10) − 1, from the same `po` run. It is where the yearly result over ten years would fall nine times in ten, by chance alone, if the estimate were exactly right | T-12, T-21 |
 
 ### M.11 The firm's building blocks
 
@@ -191,7 +192,7 @@ The reference mix, the limits and the settings are the firm's own judgement. The
 
 The owner chooses the total in stocks. `po` divides the stocks and the bonds, by Black-Litterman returns and a robust objective. `portfolio-optimization` S.3 compares the methods; this one is used because plain mean-variance moves a long way on a small change in one forecast.
 
-1. **`optimize`** reads fafnir's assumptions, or the filled copy, and writes `views.toml`, a limits file for each mix and `optimize.sh`. Each class's own forecast becomes an absolute view, in excess of cash (D10), at the building blocks' `view_confidence`. A class with no return, or a borrowed one, gets no view, and Black-Litterman infers its return from the others and the reference mix. It refuses files with no return for cash, more than one date, model or run, two different returns for a class, a class without the series it names, or a date more than three months before `--as-of`.
+1. **`optimize`** reads fafnir's assumptions, or the filled copy, and writes `views.toml`, a limits file for each mix and `optimize.sh`. Each class's own forecast becomes an absolute view, in excess of cash (D10), at the building blocks' `view_confidence`. A class with no return, or a borrowed one, gets no view, and Black-Litterman infers its return from the others and the reference mix. It refuses files with no return for cash, more than one date, model or run, two different returns for a class, a class without the series it names, or a set used after its last day, the end of the fourth month after its own.
 2. **`optimize.sh`** builds `reference.bmk`, the reference mix, and runs `po optimize --objective robust_mean_variance --expected black_litterman --prior book` once for each mix. Without `--correlation`, the covariance is the sample estimate over every month from `--start`, so give the first month-end from which every fund has a price: with few classes and many months, shrinkage would mostly raise the volatility of bonds and cash.
 3. **`mixes --optimized`** checks that each answer is the run `optimize` wrote (its date, method, settings, reference mix, and the SHA-256 of its forecasts and limits), rounds it (D9) and prints the volatility `po` used. Without `--optimized`, the mix is divided as the reference mix is, and the output says that no forecast was used.
 
