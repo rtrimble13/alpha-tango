@@ -113,7 +113,7 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 |---|---|---|
 | Done | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) Save, check, compare and release a set of figures: `capital-market-assumptions` 0.1.0 | |
 | P1 | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) Let plans and mixes use a set for the whole quarter, and show a range: done in `financial-plan` 0.4.0 and `investment-policy` 0.10.0. Three SOPs still have to name the set in use | They say "latest month-end" until this SOP is approved |
-| P2 | [norn#107](https://github.com/rtrimble13/norn/issues/107) A published version still serves the past average unless the calculation is named | Name the calculation each time |
+| P2, built | [norn#107](https://github.com/rtrimble13/norn/issues/107) A published version serves its forecasts by default, not the past average | Done, in norn 0.40.0 and fafnir 3.90.0 |
 | P3 | [norn#108](https://github.com/rtrimble13/norn/issues/108) A 20-year figure for financial plans | A plan carries the 10-year figure forward, and says so |
 
 **Dependencies.** The first approval waits for the forecast pilot ([fafnir#369](https://github.com/rtrimble13/fafnir/issues/369)), its audit ([fafnir#370](https://github.com/rtrimble13/fafnir/issues/370)), the full history ([fafnir#371](https://github.com/rtrimble13/fafnir/issues/371)) and norn's first published versions ([norn#38](https://github.com/rtrimble13/norn/issues/38)). The SOP can be approved before then: X1 says what the firm does until the figures exist.
