@@ -29,6 +29,10 @@ ADR 0008 says a tool defines a figure and a skill presents it. The rule fits thi
 
 7. **The SOP is policy.** Scenario sizes, the 30% floor, the 90 days and the reserve months are the SOP's. A change starts there.
 
+## Proposed amendment, 2026-12-29
+
+*Not yet accepted.* The domain also takes on the household as a client: `client-onboarding` keeps the record from the first conversation to the check before the first trade, under the [client onboarding SOP](../sop/client-onboarding-sop.md). It computes nothing about the household's finances. It sits here because its work ends where the balance sheet and the plan begin. A domain of its own can follow if reviews, billing or privacy bring more such skills.
+
 ## Consequences
 
 - A plan can be reproduced from one file, and a reviewer can check it against two other tools.

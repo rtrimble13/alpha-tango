@@ -1,0 +1,20 @@
+# The firm's disclosures in use, kept in its private files and updated by the CCO. `version` is the date on
+# the document. A new version starts the two full business days again for anyone who has not signed.
+schema = "firm-documents/1.0"
+
+[[document]]
+document = "relationship_summary"  # Form CRS
+version = 2030-03-15
+
+[[document]]
+document = "brochure"  # Form ADV Part 2A
+version = 2030-03-15
+
+[[document]]
+document = "supplement"  # Form ADV Part 2B, one for each person who advises
+about = "Adviser One"
+version = 2030-03-15
+
+[[document]]
+document = "privacy_notice"
+version = 2030-01-02

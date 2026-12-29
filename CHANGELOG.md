@@ -6,7 +6,8 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
-- [Client onboarding SOP](docs/sop/client-onboarding-sop.md) 0.1, a draft that is not in force: deciding whether to accept a client, disclosures and the agreement, identity, one request for documents, advice on moving accounts, opening the books, and the check before the first trade. The [terminology](docs/sop/sop-terminology.md#becoming-a-client) has nine new terms.
+- [Client onboarding SOP](docs/sop/client-onboarding-sop.md) 0.1, a draft that is not in force: deciding whether to accept a client, disclosures and the agreement, identity, one request for documents, advice on moving accounts, opening the books, and the check before the first trade. The [terminology](docs/sop/sop-terminology.md#becoming-a-client) has nine new terms. 0.2 uses the new skill.
+- [`client-onboarding`](skills/wealth-planning/client-onboarding/README.md) 0.1.0, in the `wealth-planning` domain: the client's folder, the disclosures and the first day the agreement may be signed, one document request, the promised dates, and the check before the first trade.
 
 ## 2026-12-28
 
