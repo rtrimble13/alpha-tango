@@ -8,7 +8,7 @@
 | **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-29, as version 0.2. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | Someone asks about becoming a client; a client adds an account, a service or a decision-maker, or thinks of moving a retirement account |
 

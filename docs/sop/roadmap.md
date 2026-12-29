@@ -7,7 +7,7 @@
   - **Asset allocation:** version 1.0. The firm's forecasts and a robust optimizer divide each mix. Until fafnir has approved capital market assumptions, a mix is divided as the firm's reference mix is.
   - **Portfolio implementation:** draft 0.3. The COO approved it on 2026-12-28, and the CCO's approval is pending. Its P1 gap, from the trade plan to the fills, is built.
   - **Capital market assumptions:** draft 0.3. The COO approved it on 2026-12-29, and the CCO's approval is pending. It cannot be used until the forecast platform's history is loaded and audited.
-  - **Client onboarding:** draft 0.2, waiting for the owner's decisions. Its P1 gap, the record from the first conversation to the opening check, is built.
+  - **Client onboarding:** draft 0.2. The COO approved it on 2026-12-29, and the CCO's approval is pending. Its P1 gap, the record from the first conversation to the opening check, is built.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
