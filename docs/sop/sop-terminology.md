@@ -7,6 +7,7 @@ The tools were written for one person managing their own money, so some of their
 ## Contents
 
 - [Client documents](#client-documents)
+- [Becoming a client](#becoming-a-client)
 - [The economic balance sheet](#the-economic-balance-sheet)
 - [The financial plan](#the-financial-plan)
 - [Objectives and risk](#objectives-and-risk)
@@ -27,6 +28,20 @@ The tools were written for one person managing their own money, so some of their
 | **Financial plan** | The client's goals, whether their resources can meet them, and the actions recommended to close any gap. |
 | **Investment policy statement (IPS)** | The agreed policy for the client's portfolio: objectives, risk limits, constraints, strategic allocation, benchmark, rebalancing and review. |
 | **Advisory agreement** | The contract that sets the scope of advice, the firm's authority and its fees. |
+
+## Becoming a client
+
+| Term | Meaning |
+|---|---|
+| **Prospect** | Someone who has talked to the firm about becoming a client and has not signed an advisory agreement. |
+| **Decision-maker** | Anyone whose approval the advisory agreement requires. |
+| **Disclosures** | The relationship summary (Form CRS), the brochure and its supplements (Form ADV Part 2), and the privacy notice. |
+| **Discretion** | The client's written permission for the firm to buy and sell in an account without asking each time, inside the approved IPS. |
+| **Trusted contact** | A person the client names, whom the firm may call if it cannot reach the client or fears that someone is taking advantage of them. They have no power over the account. |
+| **Agreement summary** | One page that says what the advisory agreement allows, for the other SOPs to read. The agreement governs. |
+| **In kind** | Said of investments that move from one firm to another without being sold. |
+| **Rollover** | Moving money from one retirement account to another, such as from a former employer's plan to an individual retirement account (IRA). |
+| **Opening check** | The review of a new client's agreement, authority, accounts and books, before the first trade. |
 
 ## The economic balance sheet
 
