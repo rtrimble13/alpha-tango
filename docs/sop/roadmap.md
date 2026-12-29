@@ -1,12 +1,13 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-28): **SOP-1 to SOP-4 are in force. SOP-5 and SOP-6 are drafts.**
+- Status (2026-12-29): **SOP-1 to SOP-4 are in force. SOP-5, SOP-6 and SOP-7 are drafts.**
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
   - **Asset allocation:** version 1.0. The firm's forecasts and a robust optimizer divide each mix. Until fafnir has approved capital market assumptions, a mix is divided as the firm's reference mix is.
   - **Portfolio implementation:** draft 0.3. The COO approved it on 2026-12-28, and the CCO's approval is pending. Its P1 gap, from the trade plan to the fills, is built.
-  - **Capital market assumptions:** draft 0.2, waiting for the owner's decisions. It cannot be used until the forecast platform's history is loaded and audited.
+  - **Capital market assumptions:** draft 0.3. The COO approved it on 2026-12-29, and the CCO's approval is pending. It cannot be used until the forecast platform's history is loaded and audited.
+  - **Client onboarding:** draft 0.1, waiting for the owner's decisions. Its main gap is that no skill opens a client's folder, dates the disclosures or runs the opening check.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -26,6 +27,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | In force, 2026-12-28 |
 | SOP-5 | [Portfolio implementation](portfolio-implementation-sop.md) | alpha-tango, portable | Draft 0.3 |
 | SOP-6 | [Capital market assumptions](capital-market-assumptions-sop.md) | alpha-tango, norn, fafnir | Draft 0.3 |
+| SOP-7 | [Client onboarding](client-onboarding-sop.md) | alpha-tango | Draft 0.1 |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
 A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
@@ -115,6 +117,16 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [norn#108](https://github.com/rtrimble13/norn/issues/108) A 20-year figure for financial plans | A plan carries the 10-year figure forward, and says so |
 
 **Dependencies.** The first approval waits for the forecast pilot ([fafnir#369](https://github.com/rtrimble13/fafnir/issues/369)), its audit ([fafnir#370](https://github.com/rtrimble13/fafnir/issues/370)), the full history ([fafnir#371](https://github.com/rtrimble13/fafnir/issues/371)) and norn's first published versions ([norn#38](https://github.com/rtrimble13/norn/issues/38)). The SOP can be approved before then: X1 says what the firm does until the figures exist.
+
+## SOP-7: Client onboarding
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [alpha-tango#78](https://github.com/rtrimble13/alpha-tango/issues/78) A `client-onboarding` skill: open the folder, record the disclosures, count the days, run the opening check | The SOP's tables, used as checklists |
+| P2 | [alpha-tango#79](https://github.com/rtrimble13/alpha-tango/issues/79) One file that says what the agreement allows, read by the other skills | The operator copies the scope and the authority into each document |
+| P2 | [alpha-tango#80](https://github.com/rtrimble13/alpha-tango/issues/80) Compare the cost of moving an account with leaving it. P1 before the first rollover | A sheet with the SOP's table |
+
+**Dependencies.** The firm needs its own disclosures and a form of agreement that a lawyer has read; no tool supplies them. The CCO decides which services may hold client information until `client-privacy-and-incident-response-sop.md` is written.
 
 ## Operator actions
 

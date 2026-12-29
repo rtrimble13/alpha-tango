@@ -99,7 +99,7 @@ Two consequences:
 
 | Order | SOP file | Covers | Tools and skills | Tool support | Status |
 |---|---|---|---|---|---|
-| Later | `client-onboarding-sop.md` | Engagement, disclosures, fact-finding, opening the client's files | None | Manual | Planned |
+| 7 | [`client-onboarding-sop.md`](client-onboarding-sop.md) | Accepting a client, disclosures, the agreement and its authority, fact-finding, moving accounts, opening the client's files | `pt` for the book of record | Manual | Draft |
 | Later | `client-review-sop.md` | The scheduled review, life events, updating each document in order | The skills of the SOPs it calls | Partial | Planned |
 | Later | `fees-and-billing-sop.md` | Calculating, checking and recording advisory fees | `pt` records fees paid; it does not calculate them | Manual | Planned |
 
