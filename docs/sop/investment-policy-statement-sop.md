@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-27, as version 1.1. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | COO: pending, for version 1.2; on 2026-12-27, as version 1.1. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -268,7 +268,7 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 
 #### B4. Prepare the candidate mixes
 
-Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. While that SOP is a draft, divide each as the firm's reference mix is. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
+Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
 
 - **Who:** Portfolio manager
 - **With:** `ips_tool.py expected` for the returns, after the plan's costs; `ips_tool.py mixes`, whose script `measure.sh` runs `po frontier` and `plan_tool.py fall` for each mix; `ips_tool.py compare` to set them side by side
@@ -382,7 +382,7 @@ Write the targets, corridors and benchmark into the `.port` file, from the effec
 
 #### D3. Plan the move to the new mix
 
-Compare the holdings with the targets. Do not trade yet. A move that realizes gains needs the client's agreement on the tax and the pace.
+Compare the holdings with the targets. Do not trade yet. A move that realizes gains needs the client's agreement on the tax and the pace. The plan, the agreement and the trades follow the [portfolio implementation SOP](portfolio-implementation-sop.md), from its stage A.
 
 - **Who:** Portfolio manager
 - **With:** The `portfolio-optimization` skill, Task 2
@@ -574,3 +574,4 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | 0.4 | 2026-12-25 | Claude, for the owner | Steps B1, B4 and B7 use what `investment-policy` 0.6.0 and `financial-plan` 0.3.0 added: figures shared with the plan are carried over and checked. No policy changes. |
 | 1.0 | 2026-12-27 | Claude, for the owner | Approved. No policy, step or record changes from 0.4. |
 | 1.1 | 2026-12-27 | Claude, for the owner | Step B4 points to the asset allocation SOP for how a mix is divided, and uses the skill's script to measure each one. No policy changes. |
+| 1.2 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP for the plan and the trades. Step B4 drops a sentence that applied while the asset allocation SOP was a draft. No policy changes. |

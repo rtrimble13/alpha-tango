@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Effective date** | 2026-12-28 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-27, as version 0.6. CCO, on 2026-12-28, as version 0.6. |
+| **Approved by** | COO: pending, for version 1.1; on 2026-12-27, as version 0.6. CCO, on 2026-12-28, as version 0.6. |
 | **Next review** | By 2027-12-28 |
 | **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
 
@@ -460,7 +460,7 @@ Compare each class with its target in force, and stocks in total with the sum of
 
 #### D3. Bring the portfolio back
 
-Use cash coming in or going out first, then sales that cost the least tax. Go back as far as the IPS says. The trades follow `portfolio-implementation-sop.md` when it is written. Until then, the IPS SOP's step D3 applies.
+Use cash coming in or going out first, then sales that cost the least tax. Go back as far as the IPS says. The trades follow the [portfolio implementation SOP](portfolio-implementation-sop.md).
 
 - **Who:** Portfolio manager
 - **With:** The `portfolio-optimization` skill, Task 2
@@ -575,7 +575,7 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
   - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts, sections M.11 and M.12, on the building-blocks file and the optimizer
   - portable: [ADR 0061](https://github.com/rtrimble13/portable/blob/main/docs/adr/0061-po-from-first-principles.md), the optimizer, Black-Litterman and the robust objective; [ADR 0063](https://github.com/rtrimble13/portable/blob/main/docs/adr/0063-forecasts-are-read-through-duk.md), forecasts; [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
   - norn: [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8: which classes have an expected return, and how it is made
-- **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); `portfolio-implementation-sop.md` and `capital-market-assumptions-sop.md`, planned
+- **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); [portfolio implementation SOP](portfolio-implementation-sop.md); [capital market assumptions SOP](capital-market-assumptions-sop.md), a draft
 
 ## 10. Revision history
 
@@ -588,3 +588,4 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
 | 0.5 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer compares all stocks on forecasts made the same way, without an allowance for how expensive the US market is, using what `investment-policy` 0.8.0 added. No policy changes. |
 | 0.6 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer reads the firm's volatility forecast in place of past volatility, as P3 asks once it can, using `investment-policy` 0.9.0 and portable 0.37.0. No policy changes. |
 | 1.0 | 2026-12-28 | Claude, for the owner | Approved. No policy, step or record changes from 0.6. |
+| 1.1 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP, which is now in force. No policy changes. |
