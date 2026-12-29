@@ -8,7 +8,7 @@
 | **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-28, as version 0.2; the step changes in 0.3 are pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-28, as version 0.3. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | A new allocation takes effect; a holding has drifted too far; money comes in or goes out; a loss is worth taking; an error or a breach has to be put right |
 

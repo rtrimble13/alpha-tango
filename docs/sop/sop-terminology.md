@@ -92,6 +92,9 @@ The tools were written for one person managing their own money, so some of their
 | **Robust** | Said of a method whose answer still holds up when a forecast is somewhat wrong. |
 | **Black-Litterman method** | A way to blend the returns that would make the reference mix the right one with the firm's forecasts, each given a stated weight. |
 | **Capital market assumptions (CMAs)** | Dated, sourced estimates of expected return, volatility and correlation for each asset class. |
+| **Method** (of the CMAs) | How the CMAs are made, with their stated assumptions. It is a numbered version of the model, and the COO approves it. |
+| **Stated assumption** | A number the firm chose because it cannot be measured, such as future inflation. |
+| **Set, set in use** | One month-end's CMAs, all from one method. The set in use is the one the firm has released, and every client's documents use it. |
 
 ## Trading
 

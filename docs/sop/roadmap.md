@@ -1,11 +1,12 @@
 # Standard operating procedures: roadmap
 
-- Status (2026-12-28): **SOP-1 to SOP-4 are in force. SOP-5 is a draft.**
+- Status (2026-12-28): **SOP-1 to SOP-4 are in force. SOP-5 and SOP-6 are drafts.**
   - **Economic balance sheet:** version 1.3. The ten gaps found in beans are closed, the last five by beans 1.6.0.
   - **Financial plan:** version 1.0. Its planning skill is built. Its market-fall test waits for fafnir's capital market assumptions.
   - **Investment policy statement:** version 1.1. Its return test waits for fafnir's capital market assumptions.
   - **Asset allocation:** version 1.0. The firm's forecasts and a robust optimizer divide each mix. Until fafnir has approved capital market assumptions, a mix is divided as the firm's reference mix is.
-  - **Portfolio implementation:** draft 0.3. The COO approved 0.2 on 2026-12-28, and the CCO's approval is pending. Its P1 gap, from the trade plan to the fills, is built.
+  - **Portfolio implementation:** draft 0.3. The COO approved it on 2026-12-28, and the CCO's approval is pending. Its P1 gap, from the trade plan to the fills, is built.
+  - **Capital market assumptions:** draft 0.2, waiting for the owner's decisions. It cannot be used until the forecast platform's history is loaded and audited.
   - The owner set the [assumptions](README.md#what-the-sops-assume) of SEC registration and one person as CEO, COO and CCO.
 - This is the one document that covers the whole project. The [index](README.md) says what each SOP covers, and the [guidelines](sop-guidelines.md) say how one is written and approved.
 - The rule for the order of work, set by the owner on 2026-12-23: put each SOP in order before starting the next.
@@ -24,6 +25,7 @@ Describe how an RIA is run on fafnir, portable, beans and the related projects, 
 | SOP-3 | [Investment policy statement](investment-policy-statement-sop.md) | alpha-tango | In force, 2026-12-27 |
 | SOP-4 | [Asset allocation](asset-allocation-sop.md), strategic and tactical | alpha-tango, norn, portable | In force, 2026-12-28 |
 | SOP-5 | [Portfolio implementation](portfolio-implementation-sop.md) | alpha-tango, portable | Draft 0.3 |
+| SOP-6 | [Capital market assumptions](capital-market-assumptions-sop.md) | alpha-tango, norn, fafnir | Draft 0.2 |
 | Later | The other SOPs in the [index](README.md#the-sops), numbered when they start | As each needs | Not started |
 
 A milestone's gaps are issues in the repository that owns the skill or tool, with the label `project:sops` and a milestone of the same name.
@@ -102,6 +104,17 @@ Issues marked P2 and P3 may stay open. Until they close, the SOP says what a per
 | P3 | [portable#30](https://github.com/rtrimble13/portable/issues/30) A second custodian's files | Enter the fills by hand |
 
 **Dependencies.** None. The process works today for one client at a time.
+
+## SOP-6: Capital market assumptions
+
+| Priority | Issue | Until it is built |
+|---|---|---|
+| P1 | [alpha-tango#74](https://github.com/rtrimble13/alpha-tango/issues/74) Save, check, compare and release a set of figures. A task of the skill in [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) | Files and checks by hand |
+| P1 | [alpha-tango#75](https://github.com/rtrimble13/alpha-tango/issues/75) Let plans and mixes use a set for the whole quarter, and show a range | A document due late in a quarter waits for the next set |
+| P2 | [norn#107](https://github.com/rtrimble13/norn/issues/107) A published version still serves the past average unless the calculation is named | Name the calculation each time |
+| P3 | [norn#108](https://github.com/rtrimble13/norn/issues/108) A 20-year figure for financial plans | A plan carries the 10-year figure forward, and says so |
+
+**Dependencies.** The first approval waits for the forecast pilot ([fafnir#369](https://github.com/rtrimble13/fafnir/issues/369)), its audit ([fafnir#370](https://github.com/rtrimble13/fafnir/issues/370)), the full history ([fafnir#371](https://github.com/rtrimble13/fafnir/issues/371)) and norn's first published versions ([norn#38](https://github.com/rtrimble13/norn/issues/38)). The SOP can be approved before then: X1 says what the firm does until the figures exist.
 
 ## Operator actions
 

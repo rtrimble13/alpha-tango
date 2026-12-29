@@ -109,7 +109,7 @@ Two consequences:
 |---|---|---|---|---|---|
 | Later | `book-of-record-sop.md` | Importing custodian data, reconciling, pricing and valuing | `pt`, portable's `broker-import` | Good | Planned |
 | Later | `market-data-operations-sop.md` | The nightly load, data-quality review, recovery | fafnir, dorq, `fafnir-dba`, `fafnir-stand-to` | Good | Planned |
-| Later | `capital-market-assumptions-sop.md` | Setting, approving and dating expected returns, risk and correlations | norn, `duk forecast cma` | Partial | Planned |
+| 6 | [`capital-market-assumptions-sop.md`](capital-market-assumptions-sop.md) | Approving the method behind the firm's expected returns, volatilities and correlations; releasing, checking and correcting each quarter's figures | norn, `duk forecast cma` | Partial | Draft |
 | Later | `model-governance-sop.md` | Approving, monitoring and retiring factor and forecast models | fu, norn, `factor-model-health`, `fafnir-factors`, `fafnir-forecasts` | Partial | Planned |
 
 ### Compliance and resilience
