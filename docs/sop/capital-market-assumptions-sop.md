@@ -8,7 +8,7 @@
 | **Version** | 0.3 |
 | **Effective date** | Not yet in force |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-29, as version 0.3. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | Every quarter, to release new figures; every month, to check the figures in use; every 12 months, to review the method; and when a stated assumption changes or an error is found |
 
