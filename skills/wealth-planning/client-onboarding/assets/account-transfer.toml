@@ -1,0 +1,18 @@
+# The advice to move one account, or to leave it. Save as agreement/transfers/<date>/transfer.toml, beside the
+# comparison the client received.
+schema = "account-transfer/1.0"
+account = "IRA"
+retirement = true
+fiduciary_statement = true  # the client has it in writing; needed for a retirement account
+compared_on = 2030-06-12  # the client received the comparison and the reasons
+decided_on = 2030-06-14  # the client decided, in writing
+started_on = 2030-06-17
+reasons = "Three old plans become one account, and the client wants them managed with the joint account."
+
+# Dollars in the first year.
+[stay]
+costs = 120
+fee = 0
+[move]
+costs = 240
+fee = 1920

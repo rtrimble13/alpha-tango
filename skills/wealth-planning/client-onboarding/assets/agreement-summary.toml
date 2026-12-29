@@ -1,0 +1,58 @@
+# What the signed agreement allows, for the other procedures to read. Save as agreement/summary-<date>.toml.
+# The agreement governs. A change to the agreement gets a new file.
+schema = "agreement/1.0"
+client = "C001"
+trusts = []  # each trust named in the agreement
+
+[signed]
+firm = 2030-04-10  # the day the firm signed, after the client
+[signed.clients]
+"Alex Example" = 2030-04-10
+"Sam Example" = 2030-04-10
+
+[scope]
+# cash_flow_and_debt, protection, tax, retirement, education, workplace_benefits, estate, special_situations
+planning = ["cash_flow_and_debt", "protection", "tax", "retirement", "estate"]
+left_out = "Education: no children."
+investments = true
+
+[decisions]
+instructions = "Either of them for a transfer between their own accounts. Both for a change to the IPS."
+tilts = "client"  # firm, inside the IPS; or client, who is asked each time
+voting = "client"  # who votes on the client's shares
+
+[fee]
+rate = 0.008  # a year, as a fraction
+dollars_shown = 7680  # a year, on the client's own figures, shown before signing
+starts = "ips_in_force"  # or no_asset_fee; the policy allows nothing earlier
+
+# One block for each account in scope. `name` is the account's name in the book of record. No account numbers.
+[[account]]
+name = "Joint taxable"
+custodian = "Example Custodian"
+discretion = true  # only inside the approved IPS
+deduct_fee = true
+moves = false  # true if it comes from another firm
+
+[[account]]
+name = "IRA"
+custodian = "Example Custodian"
+discretion = true
+deduct_fee = false
+moves = true
+
+[[trusted_contact]]
+for = "Alex Example"
+name = "Pat Example"
+
+[[trusted_contact]]
+for = "Sam Example"
+declined = true
+
+# The section of the agreement behind each part, for the check of this summary against it.
+[sections]
+signed = ""
+scope = ""
+decisions = ""
+fee = ""
+accounts = ""

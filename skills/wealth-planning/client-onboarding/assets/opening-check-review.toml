@@ -1,0 +1,30 @@
+# What the reviewer found. The script reads the other points itself.
+schema = "opening-check-review/1.0"
+
+[prepared]
+by = ""
+on = 2030-06-28
+
+[reviewed]
+by = ""  # the same person may review on a later day, if the firm has nobody else
+on = 2030-06-30
+
+[[point]]
+number = 3  # the summary matches the signed agreement, line by line
+passed = false
+found = ""
+
+[[point]]
+number = 4  # the custodian's forms give the firm no more authority than the agreement
+passed = false
+found = ""
+
+[[point]]
+number = 6  # holdings, purchase dates and cost match the old firm's last statement; unknown costs are listed
+passed = false
+found = ""
+
+[[point]]
+number = 9  # no copy of an identity document, no password, no full account number outside a statement
+passed = false
+found = ""

@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Effective date** | Not yet in force |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending. CCO: pending, on a later day. |
+| **Approved by** | COO, on 2026-12-29, as version 0.2. CCO: pending, on a later day. |
 | **Next review** | Within 12 months of approval |
 | **Runs when** | Someone asks about becoming a client; a client adds an account, a service or a decision-maker, or thinks of moving a retirement account |
 
@@ -175,7 +175,7 @@ Kept in the [client folder](client-folder.md).
 |---|---|---|
 | Client file | `client.toml` | Every SOP |
 | Signed agreement and disclosures | `agreement/` | Client; every SOP |
-| Agreement summary: scope, authority, fee, who decides | `agreement/summary-<date>.md` | [Financial plan SOP](financial-plan-sop.md), A1; [IPS SOP](investment-policy-statement-sop.md), A1; [portfolio implementation SOP](portfolio-implementation-sop.md), A3 |
+| Agreement summary: scope, authority, fee, who decides | `agreement/summary-<date>.toml` | [Financial plan SOP](financial-plan-sop.md), A1; [IPS SOP](investment-policy-statement-sop.md), A1; [portfolio implementation SOP](portfolio-implementation-sop.md), A3 |
 | Documents, on one checklist | `ebs/<date>/sources/`, `plan/<date>/sources/` | [EBS SOP](economic-balance-sheet-sop.md), A2; financial plan SOP, A3 |
 | Interview notes | `journal/<year>/`, with copies in `ebs/<date>/` | EBS SOP, B1; financial plan and IPS SOPs |
 | Book of record, agreed with the custodian | The client's `.port` file | IPS SOP, A2; portfolio implementation SOP |
@@ -210,7 +210,7 @@ If they ask what to do with their money, say that this waits for an agreement, a
 Take the next unused code, make the folder and its client file with status `prospect`, and put the contact note in it.
 
 - **Who:** Operator
-- **With:** The [client folder standard](client-folder.md#the-client-file)
+- **With:** The [`client-onboarding`](../../skills/wealth-planning/client-onboarding/README.md) skill, `open`, which follows the [client folder standard](client-folder.md#the-client-file)
 - **Check:** The code has never been used. No statement, tax return or account number is in the folder.
 - **If not:** Take another code. Return any document, and note that it was returned.
 - **Meets:** P2, P15
@@ -279,6 +279,7 @@ Fill in the approved form. Change none of its wording. It must say:
 Send the brochure, a supplement for each person who will advise them, the privacy notice, and the relationship summary again if it has changed. Send the unsigned agreement with them. Use paper, unless the prospect has agreed in writing to electronic delivery. The SEC [proposed in July 2026](https://www.sec.gov/newsroom/press-releases/2026-67-sec-proposes-new-e-delivery-approach-make-information-more-readily-accessible-useful-investors) to make electronic delivery the normal way. Until a rule is adopted, consent comes first.
 
 - **Who:** Operator
+- **With:** `client-onboarding`, `deliver` for each document, against the CCO's list of current versions
 - **Check:** A delivery record lists, for each document, its version date, who received it, how, and when. Each version is the current one.
 - **If not:** Send the right version, and count the two days again from then.
 - **Meets:** P3, P15
@@ -309,17 +310,19 @@ See each person's passport, driver's license or similar document, in person or b
 Count the days first: two full business days must lie between the last disclosure and the signature. The client signs, then the firm.
 
 - **Who:** Adviser
+- **With:** `client-onboarding`, `ready`, which gives the first day each person may sign
 - **Check:** Every decision-maker's signature and the firm's are there, each dated on or after the third business day following the last delivery. The client has a copy.
 - **If not:** X3. If someone will not sign, X6.
 - **Meets:** P3, P6, P13
 
 #### B6. File the agreement, and summarize it
 
-File the signed agreement, the disclosures as sent and the delivery record. Change the client file to status `client`, with the agreement's date. Then write one page that the other SOPs read: what is in scope, who decides, what the firm may do with each account, the fee and when it starts, and the two dates in P21.
+File the signed agreement, the disclosures as sent and the delivery record. Then write the summary that the other SOPs read: what is in scope, who decides, what the firm may do with each account, and the fee and when it starts. Last, change the client file from `prospect` to `client`.
 
 - **Who:** Operator; the adviser reads the summary against the agreement
-- **Check:** Each line of the summary gives the agreement's section. The adviser has initialed it.
-- **If not:** Correct the summary. The agreement governs.
+- **With:** `client-onboarding`: the form `agreement-summary.toml`, then `start`, which is refused unless the disclosures, signatures, identity records and summary are in order
+- **Check:** The summary names the agreement's section behind each part, and the adviser has read it. The client file says `client`, with the date the firm signed.
+- **If not:** Correct the summary. The agreement governs. For a signature or a disclosure, X3.
 - **Meets:** P10, P21
 
 ### C. Gather the facts
@@ -335,7 +338,7 @@ Build the list from what the other SOPs need, and strike out what does not apply
 | IPS and trading | Purchase dates and costs of investments held outside retirement accounts; tax rates; restrictions from an employer; accounts held elsewhere, and what they buy automatically |
 
 - **Who:** Operator
-- **With:** The secure route the CCO has approved
+- **With:** `client-onboarding`, `request`; the secure route the CCO has approved
 - **Check:** The request went out within five business days of signing, and names a date for the first interview.
 - **If not:** Send it now, and tell the client why it is late.
 - **Meets:** P15, P16
@@ -345,6 +348,7 @@ Build the list from what the other SOPs need, and strike out what does not apply
 Mark each item received, does not exist, or outstanding with a date. File it with the document that uses it. Note anything that disagrees with what the client said.
 
 - **Who:** Operator
+- **With:** `client-onboarding`, `status`, which lists what is unmarked or has no date
 - **Check:** No item is unmarked. No Social Security number is in the folder unless a tax return or statement carries it, and then it is blacked out.
 - **If not:** X9
 - **Meets:** P15, P16
@@ -451,11 +455,12 @@ Take the signed agreement and the folder, not the operator's word.
 4. The authority on the custodian's forms is no wider than the agreement's.
 5. The accounts in the book of record are the accounts in scope, no more and no fewer, and D6 passed.
 6. Holdings, purchase dates and cost match the last statement of the old firm. Every cost marked unknown is on a list for the client.
-7. Each account that moved has its written comparison, dated before the transfer.
+7. Each account that moved has its written comparison, dated after the client confirmed the balance sheet and before the transfer.
 8. Every item on the request is marked.
 9. The folder holds no copy of an identity document, no password and no full account number outside a statement.
 
 - **Who:** Reviewer, on a later day if they opened the files
+- **With:** `client-onboarding`, `check`. It reads items 1, 2, 5, 7 and 8, and part of 3 and 9. The reviewer judges 3, 4, 6 and 9.
 - **Check:** All nine are recorded with the date and what was found. The record says who prepared the files.
 - **If not:** Correct the item and repeat its check. No trade is made and no IPS is approved until all nine pass.
 - **Meets:** P3, P6, P10, P11, P12, P17, P19, P20
@@ -474,6 +479,7 @@ One page: what the firm may now do, what is still missing and from whom, the dat
 Look at them every month. At day 45, day 60, day 90 and day 120, compare what is done with what was promised.
 
 - **Who:** Adviser
+- **With:** `client-onboarding`, `status`
 - **Check:** The balance sheet was issued by day 60, and the plan and IPS were in force by day 120. The fee started no earlier than the IPS.
 - **If not:** X9
 - **Meets:** P9, P21
@@ -530,10 +536,10 @@ All are kept in the [client folder](client-folder.md), except the exception log.
 |---|---|---|---|
 | Contact notes | What was asked and answered; that no advice was given early | `journal/<year>/` | Adviser |
 | Acceptance note | Why the firm took the client, or did not | `agreement/acceptance-<date>.md` | COO |
-| Disclosures as sent, and the delivery record | Which version went to whom, how and when | `agreement/`; `agreement/deliveries.md` | Operator |
-| Identity and sanctions record | Who was checked, how and when | `agreement/identity-<date>.md` | Operator |
+| Disclosures as sent, and the delivery record | Which version went to whom, how and when | `agreement/`; `agreement/deliveries.toml` | Operator |
+| Identity and sanctions record | Who was checked, how and when | `agreement/identity.toml` | Operator |
 | Signed agreement, and each amendment | The scope, the authority and the fee | `agreement/` | Operator |
-| Agreement summary | What the other SOPs relied on | `agreement/summary-<date>.md` | Operator |
+| Agreement summary | What the other SOPs relied on | `agreement/summary-<date>.toml` | Operator |
 | Document request, marked | What was asked for, and what came | `ebs/<date>/sources/` | Operator |
 | Comparison and reasons for moving an account, with the client's decision | The advice was in the client's interest, and given before the move | `agreement/transfers/<date>/` | Adviser |
 | Custodian's forms, and the letter in D4 | The firm's authority, and what the client was told | `agreement/custodian/` | Operator |
@@ -551,22 +557,23 @@ All are kept in the [client folder](client-folder.md), except the exception log.
 
 ## 8. Skills and tools
 
-No skill carries this process. People do it with documents, and the portfolio tools open the books.
+The [`client-onboarding`](../../skills/wealth-planning/client-onboarding/README.md) skill, 0.1.0, keeps the record: it dates, counts and checks. People do the rest, and the portfolio tools open the books.
 
 Checked on 2026-12-29, on an invented household of two:
 
 - **Stages A to C, F, on paper.** First conversation on Monday, January 4, 2027; accepted on January 5; disclosures sent on January 6. The two full business days are January 7 and 8, so the first day to sign is Monday, January 11. The balance sheet is then due by March 12, and the plan and IPS by May 11. A second run had the supplement sent a day late, which moved the signature to January 12. In a third, one spouse would not sign, and X6 stopped it.
 - **D5 and D6, with portable 0.37.0.** Two accounts were opened. `pt validate` warned until the tax rates and the return policy were set, then passed. One fund arrived in kind in each account, one of them with no cost. A custodian's file that was 10 shares short was reported. A correct one was still refused until the fund had a price, which is why D6 loads prices first.
+- **Steps A2, B2, B5, B6, C1, C2, E1 and E3, with the skill.** The invented household was taken from an empty folder to a passed opening check, on a real `.port` file. On the way it refused a supplement not yet sent, and the first check failed on four counts: no return policy, no tax rates, no price, and no comparison for the account that moved. The book of record was not changed.
 - **Not tried:** a real custodian's forms or file, the sanctions search, and signing.
 
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
-| A2, B2, B5, C1, C2, E1 | None | Manual | Nothing makes the folder, counts the days, keeps the delivery record or runs the opening check. Use the tables in this SOP as checklists. | [alpha-tango#78](https://github.com/rtrimble13/alpha-tango/issues/78) |
-| B6 | None | Manual | The other skills cannot read what the agreement allows. The operator copies the scope and the authority into each plan, IPS and trade plan by hand. | [alpha-tango#79](https://github.com/rtrimble13/alpha-tango/issues/79) |
+| A2, B2, B5, B6, C1, C2, E1, E3 | `client-onboarding` | Aligned | It compares what people recorded, and reads no PDF. A special market closing has to be counted by hand. | None needed |
+| B6 | None | Manual | The other skills do not yet read the summary. The operator copies the scope and the authority into each plan, IPS and trade plan by hand. | [alpha-tango#79](https://github.com/rtrimble13/alpha-tango/issues/79) |
 | D1 | None | Manual | No tool compares the cost of staying and moving. Use a sheet with the table in D1. | [alpha-tango#80](https://github.com/rtrimble13/alpha-tango/issues/80) |
 | D3, D5, D6 | `pt`; portable's broker import | Partial | The import reads one custodian's files so far. For another, enter each holding with `pt transfer in`. | [portable#30](https://github.com/rtrimble13/portable/issues/30) |
 | C3, C4 | The interview guides of `beans-economic` and `financial-plan` | Aligned | Each guide says what not to ask again. | None needed |
-| A1, A3 to A5, B1, B3, B4, D2, D4, E2, E3, F1, F2 | None | Manual | People do these. | None needed |
+| A1, A3 to A5, B1, B3, B4, D2, D4, E2, F1, F2 | None | Manual | People do these. | None needed |
 
 An agent may prepare a list, a summary or a comparison for the operator. It never accepts a client, explains a conflict, confirms an identity or signs.
 
@@ -596,4 +603,5 @@ An agent may prepare a list, a summary or a comparison for the operator. It neve
 
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 0.1 | 2026-12-29 | Claude, for the owner | First draft |
+| 0.1 | 2026-12-29 | Claude, for the owner | First draft. The owner chose the start of the asset-based fee (P9). |
+| 0.2 | 2026-12-29 | Claude, for the owner | Uses the new `client-onboarding` skill in stages A, B, C and E. The agreement summary, the delivery record and the identity record are files a program can read. No policy changes. |

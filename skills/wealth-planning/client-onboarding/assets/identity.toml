@@ -1,0 +1,21 @@
+# Who was checked, how and when. Save as agreement/identity.toml. No copy and no document number, ever.
+schema = "identity/1.0"
+
+[[person]]
+name = "Alex Example"
+document = "US passport"
+expires = 2035-06-30
+seen_by = "Operator"
+seen_on = 2030-04-08
+searched_on = 2030-04-08
+result = "clear"  # clear; someone_else, with a reason; or possible, which goes to the CCO
+
+[[person]]
+name = "Sam Example"
+document = "Driver's license"
+expires = 2032-02-11
+seen_by = "Operator"
+seen_on = 2030-04-08
+searched_on = 2030-04-08
+result = "someone_else"
+reason = "The entry has another birth date and country."

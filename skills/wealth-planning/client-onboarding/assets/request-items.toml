@@ -1,0 +1,69 @@
+# Everything the balance sheet, the plan and the investment policy need, asked for once.
+schema = "request-items/1.0"
+
+[[item]]
+item = "account statements"
+for = "balance sheet"
+note = "Every bank, brokerage and retirement account, wherever it is held"
+
+[[item]]
+item = "loan statements"
+for = "balance sheet"
+
+[[item]]
+item = "property values"
+for = "balance sheet"
+note = "Home, other property, business; how each value was estimated"
+
+[[item]]
+item = "pay statements"
+for = "balance sheet"
+each_person = true
+
+[[item]]
+item = "tax return"
+for = "balance sheet, plan"
+note = "The latest. Social Security numbers blacked out"
+
+[[item]]
+item = "social security statement"
+for = "balance sheet"
+each_person = true
+
+[[item]]
+item = "pension statement"
+for = "balance sheet"
+each_person = true
+
+[[item]]
+item = "insurance policies"
+for = "plan"
+note = "Life, disability, health, long-term care, home, auto, umbrella"
+
+[[item]]
+item = "wills, trusts and powers of attorney"
+for = "plan"
+
+[[item]]
+item = "beneficiary designations"
+for = "plan"
+
+[[item]]
+item = "benefit booklets"
+for = "plan"
+each_person = true
+
+[[item]]
+item = "purchase dates and costs"
+for = "trading"
+note = "Investments held outside retirement accounts"
+
+[[item]]
+item = "restrictions from an employer"
+for = "investment policy"
+each_person = true
+
+[[item]]
+item = "accounts the firm will not manage"
+for = "trading"
+note = "What each one buys automatically"
