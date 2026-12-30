@@ -121,7 +121,7 @@ Run every hook on demand with `python3 -m pre_commit run --all-files`.
 
 ## CI jobs
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. After a merge that leaves on `main` exactly the files the pull request tested, the jobs are skipped, not run a second time (`.github/scripts/already_tested.sh`):
 
 | Job | Steps |
 |---|---|
@@ -129,7 +129,7 @@ Run every hook on demand with `python3 -m pre_commit run --all-files`.
 | **Markdown lint** | `markdownlint-cli2` |
 | **Claude Code marketplace** | `claude plugin validate . --strict`, run from a pinned `@anthropic-ai/claude-code` version |
 
-`.github/workflows/release.yml` runs on pushes to `main` that touch `skills/`, or by hand. It reruns the tests, prints the release plan, and publishes new versions. See [versioning-and-releases.md](versioning-and-releases.md#how-a-release-happens).
+`.github/workflows/release.yml` runs on pushes to `main` that touch `skills/`, or by hand. It runs the tests unless the pull request already tested exactly these files, prints the release plan, and publishes new versions. See [versioning-and-releases.md](versioning-and-releases.md#how-a-release-happens).
 
 Third-party actions are pinned to full commit SHAs, with the version in a comment. Dependabot (`.github/dependabot.yml`) proposes weekly updates for actions and Python tools. The pinned `markdownlint-cli2` and `claude-code` versions in the workflow, Makefile and pre-commit config are updated by hand.
 

@@ -16,8 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Merging a pull request usually leaves on main exactly the files the pull request
+  # tested. The jobs that need this one are then skipped, not run a second time. They run
+  # when main had moved on since, when the pull request had not passed, and when
+  # GitHub does not answer. On a pull request or a run by hand this job is skipped
+  # and they always run.
+  tested:
+    name: already tested?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.ask.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Did the pull request test these files?
+        id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/already_tested.sh ci.yml
+
   skills:
     name: Skills and tooling
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +91,8 @@ jobs:
 
   markdown:
     name: Markdown lint
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,6 +101,8 @@ jobs:
 
   plugin:
     name: Claude Code marketplace
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -27,6 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # To ask whether the pull request tested these files.
+      actions: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,7 +45,16 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      # The pull request usually tested exactly these files (already_tested.sh says when it
+      # did not). Only then does the suite not run again here.
+      - name: Did the pull request test these files?
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/already_tested.sh ci.yml
+
       - name: Test skillkit
+        if: steps.tested.outputs.tested != 'true'
         run: python -m pytest -q
 
       - name: Show the release plan
