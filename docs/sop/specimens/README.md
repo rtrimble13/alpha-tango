@@ -14,7 +14,7 @@ They are not a starting point for the firm's own documents. No lawyer has read t
 | Relationship summary | Form ADV Part 3 (Form CRS): its headings, order, required sentences and two-page limit | [relationship-summary.md](relationship-summary.md) |
 | Brochure | Form ADV Part 2A, items 1 to 18 | [brochure.md](brochure.md) |
 | Brochure supplement | Form ADV Part 2B, items 1 to 6, for Adviser One | [brochure-supplement.md](brochure-supplement.md) |
-| Privacy notice | The content of the model form in Regulation S-P, appendix A, without its exact layout | [privacy-notice.md](privacy-notice.md) |
+| Privacy notice | The model form in Regulation S-P, appendix A, without its layout. Its instructions were followed. Its standard sentences were not compared with the official form, which is a picture. | [privacy-notice.md](privacy-notice.md) |
 | Advisory agreement | [Step B1](../client-onboarding-sop.md#b1-prepare-the-agreement) and policies P6 to P11 of the onboarding SOP | [advisory-agreement.md](advisory-agreement.md) |
 | List of current versions | The `client-onboarding` skill, for its `--documents` option | [firm-documents.toml](firm-documents.toml) |
 
