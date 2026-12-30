@@ -1,9 +1,9 @@
-# An investment policy statement, schema ips/1.2 (references/03-ips-method.md, Section M).
+# An investment policy statement, schema ips/1.3 (references/03-ips-method.md, Section M).
 # Replace every REPLACE and every 0 marked "# set". Numbers are strings so that 0.05 stays exactly
 # 0.05; dates are unquoted TOML dates. Delete optional tables you do not use. Then run:
 #   python scripts/ips_tool.py required-return ips.toml   (copy its rounded figure to `required`)
 #   python scripts/ips_tool.py validate ips.toml --json-out ips.json
-schema = "ips/1.2"
+schema = "ips/1.3"
 
 [document]
 title = "Investment Policy Statement"
@@ -54,7 +54,7 @@ tax_rate = "0"                            # when it is before tax
 ability = "average"                       # below_average | average | above_average
 ability_evidence = ["REPLACE: horizon, wealth against needs, income, liquidity"]
 willingness = "average"
-willingness_evidence = ["REPLACE: stated loss tolerance and past behaviour"]
+willingness_evidence = ["REPLACE: what they did in past falls, and what they say"]
 overall = "average"                       # the lower of the two (V7)
 narrative = "REPLACE: the risk objective in words"
 # questionnaire_note = "What was discussed about the scores, and why willingness is right (V21)"
@@ -67,8 +67,14 @@ investments = "0"                         # set: the amount the questions were s
 answers = "REPLACE: 7 C C A C C C C B B C B"  # in order; the tool scores them
 
 [risk.loss]                               # dollars; V22 compares them
-accepted = "0"                            # set: the loss the owner says they could live with (I.6)
-accepted_on = 2026-01-01                  # set
+limit = "0"                               # set: `limit` of `plan_tool.py capacity --extra-years` (I.6)
+limit_case = "REPLACE: its `set_by`"
+extra_years = 0                           # set: 0, 1 or 2 more years of work, the owner's answer
+answered_on = 2026-01-01                  # set: when they answered
+stock_classes = ["REPLACE"]               # the classes in [[saa]] that are stocks
+highest_stocks = "0"                      # set: the most in stocks within the limit, in steps of 0.05
+sold_in_fall = false                      # true takes 5 points off highest_stocks (M.4)
+past_falls = "REPLACE: what each owner did in 2008, 2020 and 2022, and the statements that show it"
 capacity_base = "0"                       # set: `base` of `plan_tool.py capacity` (I.5)
 capacity_hardest = "0"                    # set: its `hardest`
 hardest_case = "REPLACE: the hardest scenario's name"
@@ -77,6 +83,13 @@ worst_fall = "0"                          # set: a fraction, from `plan_tool.py 
 fall_period = "REPLACE: from month to month"
 fall_source = "REPLACE: the funds and the price source"
 # decision = "What the owner chose, when the fall is more than capacity_hardest"
+
+# [risk.loss.exception]                   # only for a mix over the limit
+# amount = "0"                            # the largest loss it covers, never above capacity_base
+# reason = "The owner's written reason"
+# signed_on = 2026-01-01
+# approved_by = "The CCO's name"          # not the preparer
+# approved_on = 2026-01-01
 
 [[risk.limits]]
 measure = "volatility"                    # see M.5 for every measure and its convention

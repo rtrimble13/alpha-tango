@@ -519,6 +519,48 @@ def test_capacity_is_the_edge_of_the_projection(doc):
         assert plan.Case(cut, plan.levels(cut)[1]).project(got["rate"])["paid"] is paid
 
 
+def test_the_loss_limit_counts_the_extra_years_of_work(doc):
+    """The sample is limited by lower pay. One more year of work helps, and a second adds nothing."""
+    limits = [plan.capacity(doc, 2, n)["limit"] for n in range(3)]
+    assert [x["amount"] for x in limits] == [184000, 273000, 273000]
+    assert {x["set_by"] for x in limits} == {"Lower income"}
+    assert limits[0]["amount"] == plan.capacity(doc)["cases"]["Lower income"]["amount"]
+    # A person who cannot work cannot work longer: the forced stop is shown apart, and never moves.
+    assert {x["forced_stop"]["amount"] for x in limits} == {129000}
+    assert all("Early stop" not in x["cases"] for x in limits)
+    with pytest.raises(plan.PlanError, match="extra-years"):
+        plan.capacity(doc, 2, 3)
+
+
+def test_the_earliest_stop_after_a_fall_is_the_edge_of_the_projection(doc):
+    row = plan.capacity(doc, 2, None, (Decimal("0.27"),))["falls"][0]
+    assert row["amount"] == Decimal("259200.00")
+    stop = row["earliest_stop"]["Base case"]
+    assert stop == dt.date(2043, 12, 1)
+    for later, paid in ((stop, True), (dt.date(2042, 12, 1), False)):
+        moved = copy.deepcopy(doc)
+        moved["dates"]["stop"] = later
+        assert (plan.capacity(moved)["base"]["amount"] >= 259000) is paid
+    deep = plan.capacity(doc, 2, None, (Decimal("0.32"),))["falls"][0]["earliest_stop"]
+    assert deep["Lower income"] is None  # not paid for at any date
+    with pytest.raises(plan.PlanError, match="--fall"):
+        plan.capacity(doc, 2, None, (Decimal("27"),))
+
+
+def test_a_household_that_has_stopped_has_no_years_to_add():
+    small = flat("5000", "10000", [{"name": "Cash", "kind": "usable", "amount": "100000"}])
+    small["rates"] |= {"discount": "0", "advisory_fee": "0", "fund_costs": "0"}
+    small["scenarios"] = {"spending_rise": "0.10"}
+    small["pay"], small["dates"] = [], {}
+    small["spending"][0]["monthly"] = "5000"  # the same net 5,000 a month
+    small["spending"][0].pop("end", None)
+    got = plan.capacity(small, 1, 0, (Decimal("0.1"),))
+    assert got["limit"]["amount"] == 34000 and "forced_stop" not in got["limit"]
+    assert got["falls"][0]["earliest_stop"] is None
+    with pytest.raises(plan.PlanError, match="use 0"):
+        plan.capacity(small, 1, 1)
+
+
 def test_capacity_refuses_a_level_that_does_not_exist(doc):
     with pytest.raises(plan.PlanError, match="level"):
         plan.capacity(doc, 9)
@@ -533,7 +575,12 @@ def test_the_commands_answer_and_refuse(tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["schema"] == "plan-results/1.0"
     assert plan.main(["capacity", str(SAMPLE)]) == 0
-    assert json.loads(capsys.readouterr().out)["schema"] == "plan-capacity/1.0"
+    out = json.loads(capsys.readouterr().out)
+    assert out["schema"] == "plan-capacity/1.1" and not {"limit", "falls"} & set(out)
+    assert plan.main(["capacity", str(SAMPLE), "--extra-years", "2", "--fall", "0.27"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["limit"]["amount"] == "273000.00"
+    assert out["falls"][0]["earliest_stop"]["Base case"] == "2043-12-01"
     bad = tmp_path / "bad.toml"
     bad.write_text(SAMPLE.read_text(encoding="utf-8").replace('"0.025"', '"0.075"'), encoding="utf-8")
     assert plan.main(["validate", str(bad)]) == plan.EXIT_VALIDATION

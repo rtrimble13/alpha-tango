@@ -13,13 +13,13 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
 - [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
-- [M.10 The derivations D1 to D12](#m10-the-derivations-d1-to-d12)
+- [M.10 The derivations D1 to D13](#m10-the-derivations-d1-to-d13)
 - [M.11 The firm's building blocks](#m11-the-firms-building-blocks)
 - [M.12 Dividing a mix with the optimizer](#m12-dividing-a-mix-with-the-optimizer)
 
 ### M.1 The IPS's parts
 
-The CFA Program's IPS, as `ips/1.2` holds it: scope and governance (`[document]`), the investor (`[investor]`, `[[goals]]`), the objectives (`[return_objective]`, `[risk]`), the constraints (`[constraints]`), the guidelines (`[guidelines]`), the strategic allocation (`[[saa]]`, `[allocation]`), the benchmark (`[benchmark]`), rebalancing (`[rebalancing]`), monitoring (`[monitoring]`), and the owner's preferences for the optimizer (`[implementation]`, optional). `[provenance]` records who decided each section, and when.
+The CFA Program's IPS, as `ips/1.3` holds it: scope and governance (`[document]`), the investor (`[investor]`, `[[goals]]`), the objectives (`[return_objective]`, `[risk]`), the constraints (`[constraints]`), the guidelines (`[guidelines]`), the strategic allocation (`[[saa]]`, `[allocation]`), the benchmark (`[benchmark]`), rebalancing (`[rebalancing]`), monitoring (`[monitoring]`), and the owner's preferences for the optimizer (`[implementation]`, optional). `[provenance]` records who decided each section, and when.
 
 ### M.2 The return objective
 
@@ -47,13 +47,17 @@ The goals method solves by bisection on [−50%, 100%] to 1e-12 and refuses when
 - **Ability** (capacity) from the rubric in I.5; **willingness** from the answers in I.6.
 - **The lower governs.** Where willingness exceeds ability, the IPS follows ability, and the owner is told why. Where ability exceeds willingness, the IPS follows willingness, and the gap is recorded for review: education may narrow it, but the IPS never assumes it will (V7).
 - Overall tolerance is one of below average, average, above average, and is then **quantified** as limits (M.5). A word alone sets no limit.
-- **Three losses in dollars** (`[risk.loss]`): what the owner accepts (I.6), what the core goals can absorb (I.5), and the SAA's worst past fall, from `financial-plan`'s `plan_tool.py fall` on the SAA's funds and weights. V22 compares them. The fall is history, not a forecast or a floor.
+- **The losses in dollars** (`[risk.loss]`): the loss limit, calculated from the plan (I.6); what the core goals can absorb with no extra work (I.5); and the SAA's worst past fall, from `financial-plan`'s `plan_tool.py fall` on the SAA's funds and weights. V22 compares them. The fall is history, not a forecast or a floor.
+- **The most in stocks** (D13). `highest_stocks` is the largest share in stocks, in steps of 5 points, whose worst past fall is within the limit. If `sold_in_fall` is true, 5 points come off. `stock_classes` names the SAA's classes that are stocks.
 
-| The worst past fall is | Then |
+| The mix is | Then |
 |---|---|
-| More than the owner accepts, or more than the core goals can absorb (`capacity_base`) | Refused. Choose a mix with less risk, or change the goals |
-| Between `capacity_hardest` and `capacity_base` | Allowed once the owner has discussed it. `decision` records what they chose |
-| No more than `capacity_hardest` | Allowed |
+| Within the limit and the most in stocks | Allowed. The owner may always choose less risk |
+| Over either one | Refused, unless `[risk.loss.exception]` records the owner's written reason and the largest loss it covers. A final IPS also needs the date they signed, and the CCO's approval |
+| Over what the core goals can absorb if all else goes to plan (`capacity_base`) | Refused. No exception allows it |
+| Over `capacity_hardest` | Allowed once the owner has discussed it. `decision` records what they chose |
+
+A file with schema `ips/1.1` or `ips/1.2` holds the loss the owner stated (`accepted`) in place of the limit, and is still checked against it.
 
 ### M.5 Risk limits and their conventions
 
@@ -95,7 +99,7 @@ Approaches, as the curriculum names them, and when each fits:
 | Goals-based | Distinct goals with different horizons and priorities | Sub-portfolios per goal combined into one SAA, stated by the owner; `method = "goals_based"` |
 | Liability-relative | A defined liability stream | `method = "liability_relative"`; the liability's proxy is part of the rationale |
 
-**Compare before choosing.** `[[allocation.candidates]]` holds each mix the owner is shown: its `weights` by class, its `po frontier` answer on a `.bmk` of that mix, and its `plan_tool.py fall` answer, each with its SHA-256. `compare` prints them side by side (T-21), the least risky first, and works before an SAA is chosen: put any mix in `[[saa]]` for the class names and proxies. Each mix is compared with the loss the owner accepts, the loss the core goals can absorb and the required return. If a less risky mix would also reach the required return, the owner may still choose more risk, and `choice_reason` says why (V23). Returns are shown as not tested when `[implementation]` does not state their basis.
+**Compare before choosing.** `[[allocation.candidates]]` holds each mix the owner is shown: its `weights` by class, its `po frontier` answer on a `.bmk` of that mix, and its `plan_tool.py fall` answer, each with its SHA-256. `compare` prints them side by side (T-21), the least risky first, and works before an SAA is chosen: put any mix in `[[saa]]` for the class names and proxies. Each mix is compared with the loss limit, the loss the core goals can absorb and the required return. If a less risky mix would also reach the required return, the owner may still choose more risk, and `choice_reason` says why (V23). Returns are shown as not tested when `[implementation]` does not state their basis.
 
 Expected returns given to `po` are **arithmetic** annual means (mean-variance needs them; `compounding = "arithmetic"` in `[implementation]`). The required return is geometric. T-12 compares them through D3; the IPS states that it is an approximation.
 
@@ -137,12 +141,12 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V19 | Known withdrawals and contributions fall on or after the effective date |
 | V20 | Supplied expected returns name their file |
 | V21 | Questionnaire answers can be scored, by a version that exists, and were given in the year before `prepared_on`. What the score raises, and a band that is not the willingness recorded, are explained in `questionnaire_note` |
-| V22 | The SAA's worst past fall (D5) is no larger than the loss accepted or `capacity_base`; if it is larger than `capacity_hardest`, `decision` records what the owner chose. A final `ips/1.2` file must hold the three losses, and either questionnaire answers or a `questionnaire_note` that the owner declined |
-| V23 | Each candidate's weights sum to 1, use the SAA's classes and match its `po` run. Exactly one has the SAA's targets, and its worst fall is `risk.loss.worst_fall`. `choice_reason` is present when a less risky one also reaches the required return. A final `ips/1.2` file has at least three |
-| V24 | A final `ips/1.2` file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
+| V22 | The SAA's worst past fall (D5) is within `limit`, and its stocks within D13, or an exception covers it, signed by the owner and approved by someone other than the preparer. No exception goes above `capacity_base`. Each candidate agrees with `highest_stocks`. A fall larger than `capacity_hardest` has a `decision`. Before `ips/1.3`, `accepted` takes the place of `limit`. From `ips/1.2`, a final file must hold the losses, and either questionnaire answers or a `questionnaire_note` that the owner declined |
+| V23 | Each candidate's weights sum to 1, use the SAA's classes and match its `po` run. Exactly one has the SAA's targets, and its worst fall is `risk.loss.worst_fall`. `choice_reason` is present when a less risky one also reaches the required return. A final file has at least three, from `ips/1.2` |
+| V24 | From `ips/1.2`, a final file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
 | V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
 
-### M.10 The derivations D1 to D12
+### M.10 The derivations D1 to D13
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -153,13 +157,14 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |
 | D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |
 | D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |
-| D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the three losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
+| D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
 | D7 | Each class's expected return for `po`: fafnir's 10-year arithmetic return less the plan's advisory fee, fund costs and tax drag | `expected`, V25 |
 | D8 | The return of a class fafnir gives none: every return figure of the class the building blocks name, at each horizon, with that class in the column `borrowed_from` | `assumptions`, T-21 |
 | D9 | A candidate mix's weights: the totals in stocks, bonds and cash, each divided in proportion to the optimizer's answer, or to the reference mix without one, in whole steps. The largest remainders round up, none past its limit, and a tie goes to the class listed first; then each class held for a purpose replaces the one it names | `mixes` |
 | D10 | The forecast given to the optimizer: a class's 10-year arithmetic return in fafnir's file, in the series the building blocks name for it if they name one, less cash's | `optimize` |
 | D11 | The covariance given to the optimizer: the 10-year volatilities of fafnir's assumptions, and the correlations of the same run. Cash is riskless. `--tau` is 1 over the months behind the correlations | `optimize --correlation` |
 | D12 | The range of a compound return: (1 + D3) × e^(± 1.645 × volatility ÷ √10) − 1, from the same `po` run. It is where the yearly result over ten years would fall nine times in ten, by chance alone, if the estimate were exactly right | T-12, T-21 |
+| D13 | The most in stocks: `highest_stocks`, less 5 points when an owner sold in a past fall, compared with the SAA's and each candidate's total in `stock_classes` | T-4, T-21, V22 |
 
 ### M.11 The firm's building blocks
 

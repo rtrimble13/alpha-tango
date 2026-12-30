@@ -4,6 +4,24 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
+The IPS schema is `ips/1.3`. A 1.0, 1.1 or 1.2 file still reads, and is checked as before. portable requirements are unchanged (0.34.0 or later). The limit needs `financial-plan` 0.5.0.
+
+### Added
+
+- `[risk.loss]` holds a loss limit calculated from the plan (`limit`, `limit_case`, `extra_years`), the most in stocks it allows, and what the owners did in past falls. A past sale takes 5 points off the most in stocks (M.4, D13).
+- `[risk.loss.exception]`: a mix over the limit needs the owner's written reason, and in a final IPS the date they signed and an approval by someone other than the preparer. It never goes above `capacity_base` (V22).
+
+### Changed
+
+- The interview no longer asks how large a loss the owner could live with. It asks what they would give up first and how many more years they could work (I.6).
+- T-4 says where the limit came from. T-21's column is "Against the loss limit".
+
+### Removed
+
+- `accepted` and `accepted_on`, from `ips/1.3`.
+
 ## [0.10.0] - 2026-12-28
 
 The IPS and building-blocks schemas are unchanged, and so are the portable requirements.

@@ -102,7 +102,7 @@ We advise individuals and families, their revocable trusts, and their own retire
 
 **Investing in securities involves a risk of loss that you should be prepared to bear.**
 
-**How we work.** We start from your plan: the return your goals need, the loss you could afford, and the loss you could live with. We compare several mixes of stocks, bonds and cash, and you choose one, which becomes the target in your IPS. We build it mostly from low-cost index funds, and rebalance when it drifts. We do not try to predict markets, and we do not trade often.
+**How we work.** We start from your plan: the return your goals need and the largest loss your plan could take. We compare several mixes of stocks, bonds and cash, and you choose one, which becomes the target in your IPS. We build it mostly from low-cost index funds, and rebalance when it drifts. We do not try to predict markets, and we do not trade often.
 
 **How we divide a mix.** We use a computer program (an optimizer) that starts from a reference mix of our own and adjusts it with estimates of return and risk. **At the date of this brochure we have approved no estimates of future returns.** Until we do, we use the reference mix's own proportions, and your plan and IPS say that the return was not tested.
 

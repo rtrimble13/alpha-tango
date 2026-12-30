@@ -50,7 +50,7 @@ You can also run the script yourself:
 cp assets/plan-template.toml plan.toml          # fill it in
 python scripts/plan_tool.py validate plan.toml
 python scripts/plan_tool.py project plan.toml
-python scripts/plan_tool.py capacity plan.toml
+python scripts/plan_tool.py capacity plan.toml --extra-years 2 --fall 0.21 --fall 0.27
 python scripts/plan_tool.py render plan.toml --out plan/
 ```
 

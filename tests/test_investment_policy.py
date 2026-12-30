@@ -51,7 +51,7 @@ def test_the_sample_is_valid(doc):
 
 
 def test_the_published_schema_is_the_scripts_own():
-    published = json.loads((SKILL / "assets" / "ips-1.2.schema.json").read_text(encoding="utf-8"))
+    published = json.loads((SKILL / "assets" / "ips-1.3.schema.json").read_text(encoding="utf-8"))
     assert published == ips.json_schema()
 
 
@@ -321,6 +321,82 @@ def test_v22_the_three_losses(doc):
     assert any("more than capacity_base" in p for p in problems(_losses(doc, capacity_hardest="700000")))
 
 
+def _limit(doc: dict, **change) -> dict:
+    """ips/1.3: the SAA, 60% in stocks, once fell 27% of 1,000,000, against a calculated limit."""
+    _losses(doc)["schema"] = "ips/1.3"
+    del doc["risk"]["loss"]["accepted"], doc["risk"]["loss"]["accepted_on"]
+    doc["risk"]["loss"] |= {
+        "limit": "300000",
+        "limit_case": "Lower income",
+        "extra_years": 2,
+        "answered_on": ips.dt.date(2025, 12, 1),
+        "stock_classes": ["us_equity"],
+        "highest_stocks": "0.65",
+        "sold_in_fall": False,
+        "past_falls": "Held in 2008, 2020 and 2022, by their statements.",
+        **change,
+    }
+    return doc
+
+
+def _exception(**change) -> dict:
+    return {
+        "amount": "270000",
+        "reason": "We would sell the cabin first.",
+        "signed_on": ips.dt.date(2025, 12, 5),
+        "approved_by": "The CCO",
+        "approved_on": ips.dt.date(2025, 12, 6),
+        **change,
+    }
+
+
+def test_v22_the_calculated_limit(doc):
+    assert problems(_limit(doc)) == []
+    assert problems(_limit(doc, limit="270000", highest_stocks="0.60")) == []  # equal is within
+    assert any("limit of" in p for p in problems(_limit(doc, limit="269999")))
+    # A past sale takes one step of 5 points off: 60% is still allowed from 65%, and not from 60%.
+    assert problems(_limit(doc, sold_in_fall=True)) == []
+    found = problems(_limit(doc, sold_in_fall=True, highest_stocks="0.60"))
+    assert len(found) == 1 and "more than the 55.0% allowed after the step" in found[0]
+    assert any("has no row in saa" in p for p in problems(_limit(doc, stock_classes=["tulips"])))
+
+
+def test_v22_an_exception_is_signed_approved_and_bounded(doc):
+    over = {"limit": "244000", "highest_stocks": "0.45"}
+    assert len(problems(_limit(doc, **over))) == 2
+    assert problems(_limit(doc, **over, exception=_exception())) == []
+    assert any("no exception is needed" in p for p in problems(_limit(doc, exception=_exception())))
+    small = _exception(amount="269999")
+    assert any("exception.amount" in p for p in problems(_limit(doc, **over, exception=small)))
+    large = _exception(amount="600001")
+    assert any("above capacity_base" in p for p in problems(_limit(doc, **over, exception=large)))
+    early = _exception(approved_on=ips.dt.date(2025, 12, 4))
+    assert any("before the client signed" in p for p in problems(_limit(doc, **over, exception=early)))
+    _limit(doc, **over, exception=_exception(approved_by="AB"))["document"]["prepared_by"] = "AB"
+    assert any("cannot be the person who prepared" in p for p in problems(doc))
+    unsigned = {k: v for k, v in _exception().items() if k in ("amount", "reason")}
+    found = ips.final_problems(_limit(doc, **over, exception=unsigned))
+    assert sum("risk.loss.exception" in p for p in found) == 3
+
+
+def test_v22_each_schema_has_its_own_limit(doc):
+    stated = _losses(doc)
+    stated["schema"] = "ips/1.3"  # a stated loss is no longer enough
+    assert any("risk.loss.limit: required" in p for p in problems(stated))
+    assert any("risk.loss.accepted: not used" in p for p in problems(stated))
+    _limit(doc)["schema"] = "ips/1.2"
+    assert any("risk.loss.limit: not used" in p for p in problems(doc))
+
+
+def test_t4_shows_where_the_limit_came_from(doc):
+    rows = {r[0]: r for r in ips.risk_rows(_limit(doc, sold_in_fall=True, exception=_exception()))}
+    assert rows["Loss limit, calculated from the plan"][1] == ips.money("300000")
+    assert "Lower income" in rows["Loss limit, calculated from the plan"][2]
+    assert rows["Most in stocks allowed"][1] == "60.0%"
+    assert "approved by The CCO" in rows["Exception above the limit"][2]
+    assert "Largest loss the client accepts" not in rows
+
+
 def test_the_new_risk_fields_need_schema_1_1(doc):
     assert doc["schema"] == "ips/1.0"  # a file from an earlier version still reads
     _losses(doc)["schema"] = "ips/1.0"
@@ -422,6 +498,16 @@ def test_v23_refuses_a_mix_that_does_not_hold_together(mixes):
     first["weights"] = dict(chosen["weights"])
     first["frontier"] = chosen["frontier"]
     assert any("exactly one must have" in p for p in ips.validate(doc, base))
+
+
+def test_the_mixes_are_set_against_the_calculated_limit(mixes):
+    doc, base = mixes
+    _limit(doc, sold_in_fall=True)
+    assert ips.validate(doc, base) == []
+    rows = [r[3] for r in ips.candidate_rows(doc, ips.read_candidates(doc, base))]
+    assert rows == ["Within", "Within", "Exceeds"]
+    doc["risk"]["loss"]["highest_stocks"] = "0.85"  # the 80% mix is over the limit in dollars
+    assert any("highest_stocks: 80/15/5" in p for p in ips.validate(doc, base))
 
 
 def test_v23_the_chosen_fall_is_the_one_recorded(mixes):

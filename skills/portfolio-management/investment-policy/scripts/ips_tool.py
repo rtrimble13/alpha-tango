@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate, compute, render and translate an investment policy statement kept as `ips.toml`.
 
-Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.2`; every other
+Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.3`; every other
 output is generated from it. Subcommands:
 
   validate         check the file's structure and the cross-field rules V1 to V25 (Section M.9),
@@ -21,7 +21,7 @@ output is generated from it. Subcommands:
                    accounts, guidelines and risk limits (Task 3)
   questionnaire    write the firm's risk questionnaire for a client to fill in
   score            score a client's answers to it, and list what to discuss (Section I.6)
-  schema           print the JSON Schema of ips/1.2 (assets/ips-1.2.schema.json is this output)
+  schema           print the JSON Schema of ips/1.3 (assets/ips-1.3.schema.json is this output)
 
 The script computes two figures, the required return (D1) and the questionnaire's score. The SAA's
 expected return and risk are read from the po and risky answers the IPS cites, each checked against
@@ -72,10 +72,12 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10
     sys.exit("ips_tool.py needs Python 3.11 or later (tomllib)")
 
-SCHEMA = "ips/1.2"
+SCHEMA = "ips/1.3"
 # 1.1 added risk.questionnaires and risk.loss; 1.2 the candidate mixes and who prepared and reviewed the
-# IPS. An older file still reads, without the newer fields and what 1.2 asks of a final IPS.
-SCHEMAS = ("ips/1.0", "ips/1.1", SCHEMA)
+# IPS; 1.3 the calculated loss limit, in place of a loss the owner states. An older file still reads,
+# without the newer fields.
+SCHEMAS = ("ips/1.0", "ips/1.1", "ips/1.2", SCHEMA)
+SALE_STEP = Decimal("0.05")  # stocks taken off the most allowed when an owner sold in a past fall (M.4)
 QUESTIONNAIRE = "1.0"  # the version of the firm's risk questionnaire in use (I.6)
 # The file derive writes for portfolio-optimization 0.2.0 and later (its plan's `ips_file`).
 OPTIMIZATION_FORMAT = "optimization-ips/1.0"
@@ -229,8 +231,26 @@ SPEC: dict[str, Any] = {
             "loss": opt(
                 "table",
                 of={
-                    "accepted": req("amount"),
-                    "accepted_on": req("date"),
+                    "accepted": opt("amount"),  # to ips/1.2
+                    "accepted_on": opt("date"),  # to ips/1.2
+                    "limit": opt("amount"),
+                    "limit_case": opt("str"),
+                    "extra_years": opt("enum", values=[0, 1, 2]),
+                    "answered_on": opt("date"),
+                    "stock_classes": opt("strlist", min=1),
+                    "highest_stocks": opt("fraction"),
+                    "sold_in_fall": opt("bool"),
+                    "past_falls": opt("str"),
+                    "exception": opt(
+                        "table",
+                        of={
+                            "amount": req("amount"),
+                            "reason": req("str"),
+                            "signed_on": opt("date"),
+                            "approved_by": opt("str"),
+                            "approved_on": opt("date"),
+                        },
+                    ),
                     "capacity_base": req("amount"),
                     "capacity_hardest": req("amount"),
                     "hardest_case": req("str"),
@@ -819,12 +839,12 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     exp = doc.get("implementation", {}).get("expected_returns")
     if exp and exp["source"] == "supplied" and "file" not in exp:
         p.append("V20 implementation.expected_returns.file: supplied expected returns name their file")
-    # V21 and V22 came with ips/1.1, V23 and V24 with ips/1.2.
+    # V21 and V22 came with ips/1.1, V23 and V24 with ips/1.2, and V22's calculated limit with ips/1.3.
     if doc["schema"] == SCHEMAS[0]:
         p.extend(f"V21 risk.{k}: needs schema {SCHEMA}" for k in RISK_1_1 if k in r)
-    if doc["schema"] != SCHEMA:
-        p.extend(f"V23 allocation.{k}: needs schema {SCHEMA}" for k in ALLOCATION_1_2 if k in alloc)
-        p.extend(f"V24 document.{k}: needs schema {SCHEMA}" for k in DOCUMENT_1_2 if k in d)
+    if doc["schema"] in SCHEMAS[:2]:
+        p.extend(f"V23 allocation.{k}: needs schema ips/1.2" for k in ALLOCATION_1_2 if k in alloc)
+        p.extend(f"V24 document.{k}: needs schema ips/1.2" for k in DOCUMENT_1_2 if k in d)
     p.extend(questionnaire_problems(r, d["prepared_on"]))
     p.extend(loss_problems(doc))
     p.extend(review_problems(d))
@@ -832,7 +852,7 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
         p.extend(plan_problems(doc, base))
     if alloc.get("candidates") and not any(x.startswith("V15 allocation.candidates") for x in p):
         p.extend(candidate_problems(doc, base))
-    if doc["schema"] == SCHEMA and d["status"] == "final":
+    if doc["schema"] not in SCHEMAS[:2] and d["status"] == "final":
         p.extend(final_problems(doc))
     return p
 
@@ -854,13 +874,19 @@ def review_problems(d: dict[str, Any]) -> list[str]:
 
 
 def final_problems(doc: dict[str, Any]) -> list[str]:
-    """V21 to V24: what a final ips/1.2 file must hold."""
+    """V21 to V24: what a final file must hold, from ips/1.2."""
     d, r = doc["document"], doc["risk"]
     p = [f"V24 document.{k}: required in a final IPS" for k in DOCUMENT_1_2[:4] if k not in d]
     if doc["return_objective"]["derivation"]["method"] == "goals" and "plan" not in d:
         p.append("V24 document.plan: required in a final IPS whose goals come from a plan")
     if "loss" not in r:
-        p.append("V22 risk.loss: required in a final IPS; the three losses are compared before approval")
+        p.append("V22 risk.loss: required in a final IPS; the losses are compared before approval")
+    elif x := r["loss"].get("exception"):
+        p += [
+            f"V22 risk.loss.exception.{k}: required in a final IPS; the client signs, and the CCO approves"
+            for k in ("signed_on", "approved_by", "approved_on")
+            if k not in x
+        ]
     if not r.get("questionnaires") and not r.get("questionnaire_note"):
         p.append("V21 risk.questionnaire_note: no answers are recorded; say that the owner declined")
     if len(doc["allocation"].get("candidates", [])) < 3:
@@ -1759,15 +1785,46 @@ def loss_amount(doc: dict[str, Any]) -> Decimal:
     return dec(doc["risk"]["loss"]["worst_fall"]) * value
 
 
+LOSS_1_2 = ("accepted", "accepted_on")
+LOSS_1_3 = (
+    "limit",
+    "limit_case",
+    "extra_years",
+    "answered_on",
+    "stock_classes",
+    "highest_stocks",
+    "sold_in_fall",
+    "past_falls",
+)
+
+
+def stocks_in(x: dict[str, Any], weights: dict[str, Decimal]) -> Decimal:
+    return sum((w for c, w in weights.items() if c in x["stock_classes"]), Decimal(0))
+
+
+def most_stocks(x: dict[str, Any]) -> Decimal:
+    """D13: the most in stocks the limit allows, less one step if an owner sold in a past fall."""
+    step = SALE_STEP if x["sold_in_fall"] else Decimal(0)
+    return max(Decimal(0), dec(x["highest_stocks"]) - step)
+
+
 def loss_problems(doc: dict[str, Any]) -> list[str]:
-    """V22: the SAA's worst past fall against what the client accepts and what the plan can absorb."""
+    """V22: the SAA's worst past fall against the client's limit and what the plan can absorb."""
     x = doc["risk"].get("loss")
     if x is None:
         return []
-    p, fall = [], loss_amount(doc)
+    new = doc["schema"] == SCHEMA
+    needed, others = (LOSS_1_3, LOSS_1_2) if new else (LOSS_1_2, (*LOSS_1_3, "exception"))
+    p = [f"V22 risk.loss.{k}: required by {doc['schema']}" for k in needed if k not in x]
+    p += [f"V22 risk.loss.{k}: not used by {doc['schema']}" for k in others if k in x]
+    if p:
+        return p
+    fall = loss_amount(doc)
     if dec(x["capacity_hardest"]) > dec(x["capacity_base"]):
         p.append("V22 risk.loss.capacity_hardest: cannot be more than capacity_base")
-    if fall > dec(x["accepted"]):
+    if new:
+        p += limit_breaches(doc, x, fall)
+    elif fall > dec(x["accepted"]):
         p.append(
             f"V22 risk.loss: the SAA once fell {money(fall)}, more than the {money(x['accepted'])} accepted"
         )
@@ -1785,8 +1842,71 @@ def loss_problems(doc: dict[str, Any]) -> list[str]:
     return p
 
 
+def limit_breaches(doc: dict[str, Any], x: dict[str, Any], fall: Decimal) -> list[str]:
+    """V22, from ips/1.3: the calculated limit, the step for a past sale, and the exception to them."""
+    p, targets = [], {row["class"]: dec(row["target"]) for row in doc["saa"]}
+    if strange := sorted(set(x["stock_classes"]) - set(targets)):
+        p.append(f"V22 risk.loss.stock_classes: {', '.join(strange)} has no row in saa")
+    if dec(x["limit"]) > dec(x["capacity_base"]) and x["extra_years"] == 0:
+        p.append("V22 risk.loss.limit: cannot be more than capacity_base without extra years of work")
+    stocks, most = stocks_in(x, targets), most_stocks(x)
+    over = []
+    if fall > dec(x["limit"]):
+        over.append(f"the SAA once fell {money(fall)}, more than the limit of {money(x['limit'])}")
+    if stocks > most:
+        after = " after the step for a past sale" if x["sold_in_fall"] else ""
+        over.append(f"the SAA has {pct(stocks, 1)} in stocks, more than the {pct(most, 1)} allowed{after}")
+    exc = x.get("exception")
+    if exc is None:
+        p += [f"V22 risk.loss: {text}. Choose less risk, or record an exception" for text in over]
+        return p
+    where = "V22 risk.loss.exception"
+    if not over:
+        p.append(f"{where}: the SAA is within the limit, so no exception is needed")
+    if fall > dec(exc["amount"]):
+        p.append(
+            f"{where}.amount: the SAA once fell {money(fall)}, more than the {money(exc['amount'])} signed"
+        )
+    if dec(exc["amount"]) > dec(x["capacity_base"]):
+        p.append(f"{where}.amount: no exception goes above capacity_base, {money(x['capacity_base'])}")
+    if "approved_by" in exc and exc["approved_by"] == doc["document"].get("prepared_by"):
+        p.append(f"{where}.approved_by: cannot be the person who prepared the IPS")
+    if "signed_on" in exc and "approved_on" in exc and exc["approved_on"] < exc["signed_on"]:
+        p.append(f"{where}.approved_on: before the client signed")
+    return p
+
+
+def limit_rows(x: dict[str, Any]) -> list[list[str]]:
+    """T-4's rows for the calculated limit."""
+    years = f"{x['extra_years']} more year{'' if x['extra_years'] == 1 else 's'} of work"
+    step = (
+        "They sold in a past fall, so one step of 5 points is taken off" if x["sold_in_fall"] else "No step"
+    )
+    rows = [
+        [
+            "Loss limit, calculated from the plan",
+            money(x["limit"]),
+            f"The largest lasting loss after which the core goals are still paid for in every setback "
+            f"tested, with {years} if needed (their answer, {iso(x['answered_on'])}). "
+            f"Set by: {x['limit_case']}. A forced early stop is shown apart",
+        ],
+        ["Most in stocks allowed", pct(most_stocks(x), 1), f"{step}. In past falls: {x['past_falls']}"],
+    ]
+    if exc := x.get("exception"):
+        signed = f"signed {iso(exc['signed_on'])}" if "signed_on" in exc else "not yet signed"
+        approved = (
+            f"approved by {exc['approved_by']}, {iso(exc['approved_on'])}"
+            if "approved_by" in exc and "approved_on" in exc
+            else "not yet approved"
+        )
+        rows.append(
+            ["Exception above the limit", money(exc["amount"]), f"{exc['reason']} ({signed}; {approved})"]
+        )
+    return rows
+
+
 def risk_rows(doc: dict[str, Any]) -> list[list[str]]:
-    """T-4's rows for the questionnaire and for the three losses in dollars."""
+    """T-4's rows for the questionnaire and for the losses in dollars."""
     r = doc["risk"]
     rows = []
     for row in r.get("questionnaires", []):
@@ -1800,8 +1920,12 @@ def risk_rows(doc: dict[str, Any]) -> list[list[str]]:
             ]
         )
     if x := r.get("loss"):
+        if "limit" in x:
+            rows += limit_rows(x)
+        else:
+            stated = f"Stated on {iso(x['accepted_on'])}"
+            rows.append(["Largest loss the client accepts", money(x["accepted"]), stated])
         rows += [
-            ["Largest loss the client accepts", money(x["accepted"]), f"Stated on {iso(x['accepted_on'])}"],
             ["Largest loss the core goals can absorb", money(x["capacity_base"]), x["capacity_source"]],
             [f"The same, if {x['hardest_case']} also happens", money(x["capacity_hardest"]), "As above"],
             [
@@ -2152,6 +2276,16 @@ def candidate_problems(doc: dict[str, Any], base: Path) -> list[str]:
         p.append(
             f"V23 risk.loss.worst_fall: is {loss['worst_fall']}, but {mix['name']}'s answer is {mix['fall']}"
         )
+    if loss and set(LOSS_1_3) <= set(loss):
+        for m in mixes:
+            stocks, highest = stocks_in(loss, m["weights"]), dec(loss["highest_stocks"])
+            within = m["dollars"] <= dec(loss["limit"])
+            if (within and stocks >= highest + SALE_STEP) or (not within and stocks <= highest):
+                p.append(
+                    f"V22 risk.loss.highest_stocks: {m['name']}, with {pct(stocks, 1)} in stocks, is "
+                    f"{'within' if within else 'over'} the limit in dollars, but {loss['highest_stocks']} "
+                    "says otherwise"
+                )
     enough = [m for m in mixes if m["reaches"] and m["fall"] < mix["fall"]]
     if mix["reaches"] and enough and not doc["allocation"].get("choice_reason"):
         least = min(enough, key=lambda m: m["fall"])
@@ -2170,6 +2304,9 @@ def candidate_rows(doc: dict[str, Any], mixes: list[dict[str, Any]]) -> list[lis
         accepted = absorb = "Not stated"
         if "accepted" in loss:
             accepted = "Within" if m["dollars"] <= dec(loss["accepted"]) else "Exceeds"
+        elif set(LOSS_1_3) <= set(loss):
+            within = m["dollars"] <= dec(loss["limit"]) and stocks_in(loss, m["weights"]) <= most_stocks(loss)
+            accepted = "Within" if within else "Exceeds"
         if "capacity_base" in loss and "capacity_hardest" in loss:
             absorb = (
                 "Within"
@@ -2199,7 +2336,7 @@ CANDIDATE_HEADERS = [
     "Mix",
     "Weights",
     "Worst past fall",
-    "Against the loss accepted",
+    "Against the loss limit",
     "Against what the core goals can absorb",
     "Estimated return",
     "Reaches the required return",
@@ -3237,7 +3374,7 @@ def json_schema() -> dict[str, Any]:
     root = object_schema(SPEC)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "ips-1.2.schema.json",
+        "$id": "ips-1.3.schema.json",
         "title": SCHEMA,
         "description": (
             "An investment policy statement, as the investment-policy skill writes it in TOML. "
@@ -3471,7 +3608,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
     problems: list[str] = []
     check_table(SPEC, doc, "", problems)
     # The mixes are compared before one is chosen, so only what the comparison reads must be complete.
-    needs = ("allocation.candidates", "return_objective", "saa", "implementation", "risk.loss.accepted")
+    needs = ("allocation.candidates", "return_objective", "saa", "implementation")
+    needs += tuple(f"risk.loss.{k}" for k in ("accepted", *LOSS_1_3))
     problems = [x for x in problems if x.startswith(needs)]
     if problems or not doc.get("allocation", {}).get("candidates"):
         raise IpsError("\n  ".join(["the mixes cannot be compared:", *(problems or ["no candidates"])]))
