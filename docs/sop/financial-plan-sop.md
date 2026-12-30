@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
 | **Approved by** | COO, on 2026-12-30, as version 1.1. CCO, on the pull request that made this version 1.0. |
@@ -236,8 +236,10 @@ Start from the spending and obligations in the EBS. Split them into needs and wa
 | For each: how much in today's dollars, when, and for how long? | Amount, start, end |
 | If you could not have both of these, which one goes? | The order within each level |
 
+A cost the balance sheet lists and does not count becomes a spending row in the plan, or the plan says why it stays out. Until then the required return and the loss capacity do not see it.
+
 - **Who:** Adviser
-- **Check:** Every goal has an amount, dates and a priority. Needs and wants together contain everything in the EBS base case, once.
+- **Check:** Every goal has an amount, dates and a priority. Needs and wants together contain everything in the EBS base case, once. Each known cost the balance sheet left out is a spending row, or the plan says why not.
 - **If not:** Return to the client. A goal without an amount stays on the list as "not yet priced" and has no result.
 - **Meets:** P3
 
@@ -422,7 +424,7 @@ Mark the plan "prepared for this client only". Any other use needs the CCO's wri
 
 - **Who:** Operator, checked by the adviser
 - **With:** The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill: `ips_tool.py required-return`, goals method, on a real, after-tax, net-of-fees basis
-- **Check:** Its answer is within 0.1 point of the worksheet's required return for the same goals.
+- **Check:** Its answer is within 0.1 point of the worksheet's required return for the same goals. `handover` and `capacity` have not warned that the plan holds a left-out cost with an amount.
 - **If not:** X2
 - **Meets:** P2
 
@@ -551,7 +553,7 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | B1, B2, B8 to B11 | `financial-plan` | Aligned | | None needed |
 | B3, B6 | `duk forecast cma`, then `financial-plan` | Partial | On 2026-12-23 fafnir held no approved assumptions. Until it does, plans have no planning return: the poor start is not run, and no goal can be called Secure. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B4, B5, B7 | `financial-plan`: `project` and `reconcile`, against `beans economic npv` | Aligned | The skill computes the projection until beans gives a yearly schedule ([ADR 0009](../adr/0009-wealth-planning-domain.md)). The balance sheet's figures are copied into the plan file by hand, and B5 catches a mistake. | [beans#56](https://github.com/rtrimble13/beans/issues/56) |
-| D2 | `financial-plan`: `handover`, then `investment-policy` | Aligned | | None needed |
+| D2 | `financial-plan`: `handover`, then `investment-policy` | Aligned | `handover` and `capacity` warn when the plan holds a left-out cost with an amount. Return to step B1 when they do. | None needed |
 | A1, A3, C1, C2, D1, D3, D4, E1, E2, F1 | None | Manual | People do these. The skill prepares the action list. | None needed |
 | F2 to F4 | `financial-plan`, with the last plan file | Partial | It lists each result that changed. The adviser writes the cause. | None needed |
 
@@ -587,3 +589,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.5 | 2026-12-23 | Claude, for the owner | The test for Secure takes off the firm's fee and fund costs (P4, section 2, B3, B4, B6, B7). It used the full bond yield before, which was slightly generous. No result in the example changes. The owner agreed the change. |
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
 | 1.1 | 2026-12-30 | Claude, for the owner | Step B3 takes the planning return from the set in use, under the capital market assumptions SOP, and not from the latest month-end. No policy changes. |
+| 1.2 | 2026-12-30 | thoosho | Step B1 puts a known cost the balance sheet left out into the plan, or the plan says why not. Step D2 does not hand over figures while `handover` or `capacity` warns of such a cost. No policy changes. |

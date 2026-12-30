@@ -103,6 +103,8 @@ A goal to stop work sooner is left out, because the household would choose again
 
 Paste it into `ips.toml`, then run the `investment-policy` skill's `required-return`. Its answer must be within 0.1 point of the plan's required return for that level.
 
+A `[[left_out]]` row records a cost the balance sheet listed and did not count. `handover` and `capacity` warn when such a row has an amount, because that amount is not in the spending they read. The warning does not change the figures.
+
 ### M.8 The reserve
 
 The standard is a number of months of living costs and debt payments: 3 with two steady incomes, 6 with one income or uneven pay, 12 once investments pay the living costs. `held` is cash set aside, already inside the balances.
@@ -147,6 +149,8 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
 
 `paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.
+
+A left-out cost with an amount is not in this answer. `capacity` warns and leaves the dollars as the plan file's spending gives them.
 
 ### M.12 The plan with the IPS's mix
 

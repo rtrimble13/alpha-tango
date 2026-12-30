@@ -224,6 +224,10 @@ SPEC: dict[str, Any] = {
     "reserve": req(
         "table", of={"months": req("enum", values=[3, 6, 12]), "why": req("str"), "held": req("dec")}
     ),
+    "left_out": opt(
+        "array",
+        of={"name": req("str"), "amount": opt("dec"), "why": req("str")},
+    ),
     "subjects": opt(
         "array",
         of={
@@ -1538,6 +1542,14 @@ def render(
                     ]
                     for b in doc["balances"]
                 ],
+                *[
+                    [
+                        f"Left out: {row['name']}",
+                        usd(dec(row["amount"])) if "amount" in row else "no amount",
+                        row["why"],
+                    ]
+                    for row in doc.get("left_out", [])
+                ],
             ],
             (1,),
         ),
@@ -1718,8 +1730,23 @@ def cmd_project(args: argparse.Namespace) -> None:
     )
 
 
+def left_out_amounts(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Rows the balance sheet left out and that still carry an amount."""
+    return [row for row in doc.get("left_out", []) if "amount" in row]
+
+
+def warn_left_out(doc: dict[str, Any], figure: str) -> None:
+    for row in left_out_amounts(doc):
+        print(
+            f"warning: left out of the balance sheet: {row['name']} ({row['amount']}). "
+            f"{figure} does not include it.",
+            file=sys.stderr,
+        )
+
+
 def cmd_capacity(args: argparse.Namespace) -> None:
     doc, sha = load_valid(args.plan)
+    warn_left_out(doc, "The loss the core goals can absorb")
     head = {"schema": CAPACITY_SCHEMA, "plan_sha256": sha, "as_of": str(doc["document"]["as_of"])}
     print(json.dumps({**head, **to_json(capacity(doc, args.level))}, indent=2))
 
@@ -1740,6 +1767,7 @@ def cmd_reconcile(args: argparse.Namespace) -> None:
 
 def cmd_handover(args: argparse.Namespace) -> None:
     doc, sha = load_valid(args.plan)
+    warn_left_out(doc, "The required return")
     cite = f'In [document]: plan = {{ file = {json.dumps(args.plan.name)}, sha256 = "{sha}" }}'
     args.out.write_text(handover(doc, args.level, cite), encoding="utf-8")
     print(f"wrote {args.out}")

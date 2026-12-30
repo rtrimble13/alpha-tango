@@ -119,6 +119,11 @@ months = 3                             # 3 | 6 | 12, by the SOP's standard
 why = "REPLACE: such as two steady incomes"
 held = "0"                             # set
 
+# [[left_out]]                         # a cost the balance sheet listed and did not count
+# name = "REPLACE"
+# amount = "0"                         # if the balance sheet gave one; handover and capacity warn
+# why = "REPLACE: why the plan leaves it out, or move it to [[spending]]"
+
 # [[subjects]]                         # all eight are required in a final plan
 # name = "cash_flow_and_debt"          # protection | tax | retirement | education | workplace_benefits | estate | special_situations
 # status = "no_issue"                  # no_issue | issue | out_of_scope

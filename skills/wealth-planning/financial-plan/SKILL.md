@@ -4,7 +4,7 @@ description: Builds or updates a household's comprehensive financial plan from a
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The balance sheet comes from beans 1.4.0 or later. The planning return and market history come from fafnir through duk; without approved capital market assumptions the plan still runs, and no goal can be called Secure. The tax estimate uses ouch.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   domain: wealth-planning
   summary: "Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS."
 ---
@@ -89,7 +89,7 @@ Keep a task list of the phases. Write into `plan.toml`, from `assets/plan-templa
 
 ### Phase 1: Facts
 
-1. Run `beans economic npv` on the base case and keep its JSON. Copy each schedule, balance, debt and date into `plan.toml`. Debt payments go in `[[debts]]`, never in spending.
+1. Run `beans economic npv` on the base case and keep its JSON. Copy each schedule, balance, debt and date into `plan.toml`. Debt payments go in `[[debts]]`, never in spending. A cost the balance sheet lists and does not count becomes a `[[spending]]` row, or a `[[left_out]]` row that says why the plan leaves it out. A `[[left_out]]` row with an amount stays out of the projection.
 2. Mark each balance usable, restricted (with the date it opens) or kept (an asset the client will not sell).
 3. List the documents received, missing and non-existent: policies, estate documents, tax return, benefit booklets.
 4. Estimate this year's tax with ouch.
@@ -114,7 +114,7 @@ For each gap and each issue, test the present course and at least one alternativ
 1. Read Section R. `render`, then complete the checklist in R.4.
 2. Give the adviser: any need that is not Secure; anything not run or missing; the three actions that matter most; then the files.
 3. The plan stays a **draft** until someone who did not prepare it reviews it, or the preparer does on a later day (V13).
-4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity` for the IPS.
+4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity` for the IPS. If either warns that a left-out cost has an amount, do not pass those figures on until the cost is a spending row or the plan says why it stays out.
 5. When the IPS has a mix, run `project` with `--ips` and `--cma` (M.12). Tell the adviser of every goal level marked `worse` before the IPS is approved.
 
 ### Task 2: Update

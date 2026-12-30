@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.3 |
+| **Version** | 1.4 |
 | **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
 | **Approved by** | COO, on 2026-12-30, as version 1.3. CCO, on 2026-12-27, as version 0.4. |
@@ -219,21 +219,21 @@ Take accounts, tax status, holdings, unrealized gains and any policy already in 
 
 #### B1. Set the return objective
 
-Take the goals and flows for the goal level the client kept. Calculate the required return in nominal terms, after tax and net of fees, at the plan's inflation. Do the same for the needs alone.
+Take the goals and flows for the goal level the client kept. Calculate the required return in nominal terms, after tax and net of fees, at the plan's inflation. Do the same for the needs alone. Before any mix is shown, check that the plan does not still hold a cost the balance sheet left out with an amount. If `handover` warns of one, the required return does not include it.
 
 - **Who:** Operator
 - **With:** The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill, Task 1, phase 2: `ips_tool.py required-return`, on the goals from `plan_tool.py handover`
-- **Check:** After removing inflation, each figure is within 0.1 point of the plan's.
+- **Check:** After removing inflation, each figure is within 0.1 point of the plan's. `handover` did not warn of a left-out cost with an amount.
 - **If not:** X2
 - **Meets:** P3, P4
 
 #### B2. Assess ability to take risk
 
-Score time horizon, cover of the needs, income, cash needed in the next three years, and other resources. Then calculate the largest lasting loss the core goals can absorb, with everything else going to plan and in the hardest scenario.
+Score time horizon, cover of the needs, income, cash needed in the next three years, and other resources. Then calculate the largest lasting loss the core goals can absorb, with everything else going to plan and in the hardest scenario. Before any mix is shown, check that `capacity` did not warn of a cost the balance sheet left out. If it did, that loss does not include the cost.
 
 - **Who:** Adviser
 - **With:** The skill's ability rubric; the plan's results and reserve; `plan_tool.py capacity`
-- **Check:** Each factor has a score and a fact behind it. Both losses are in the IPS file, with the plan's date.
+- **Check:** Each factor has a score and a fact behind it. Both losses are in the IPS file, with the plan's date. `capacity` did not warn of a left-out cost with an amount.
 - **If not:** Return to the plan for the missing fact. If the core goals fail before any loss, return to the plan.
 - **Meets:** P5, P24
 
@@ -531,8 +531,8 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | Steps | Skill or tool | Fit | Gap, and what the operator does today | Issue |
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
-| B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Aligned | `handover` writes the goals, value, inflation and plan entry to paste. `validate` refuses a date, value, inflation or cost that is not the plan's. | None needed |
-| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
+| B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Aligned | `handover` writes the goals, value, inflation and plan entry to paste, and warns when the plan holds a left-out cost with an amount. `validate` refuses a date, value, inflation or cost that is not the plan's. | None needed |
+| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `capacity` warns when the plan holds a left-out cost with an amount. `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
 | B4, B5 | `investment-policy` `mixes` and `compare`; `po frontier`; `plan_tool.py fall` | Aligned | `mixes` writes a script that builds and measures each mix. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
 | B4, B9 | `duk forecast cma`; `investment-policy` `expected` | Partial | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Once it does, save its answer, and `expected` takes off the plan's costs. A class with no forecast borrows the closest class's, and the IPS marks it. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
@@ -576,3 +576,4 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | 1.1 | 2026-12-27 | Claude, for the owner | Step B4 points to the asset allocation SOP for how a mix is divided, and uses the skill's script to measure each one. No policy changes. |
 | 1.2 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP for the plan and the trades. Step B4 drops a sentence that applied while the asset allocation SOP was a draft. No policy changes. |
 | 1.3 | 2026-12-30 | Claude, for the owner | Step B4 takes the estimated growth from the set in use, under the capital market assumptions SOP. No policy changes. |
+| 1.4 | 2026-12-30 | thoosho | Steps B1 and B2 check, before any mix is shown, that the plan's required return and loss capacity did not leave out a cost the balance sheet named with an amount. No policy changes. |

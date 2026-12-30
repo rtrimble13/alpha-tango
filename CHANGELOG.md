@@ -15,6 +15,8 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 - [Capital market assumptions SOP](docs/sop/capital-market-assumptions-sop.md) 1.0 and [client onboarding SOP](docs/sop/client-onboarding-sop.md) 1.0, approved and in force. Nothing in their policies, steps or records changes from the approved drafts.
 - [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.1, [investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.3 and [asset allocation SOP](docs/sop/asset-allocation-sop.md) 1.2: the steps that use an expected return take it from the set in use, the one set the firm has released. No policy changes.
 - [The client folder](docs/sop/client-folder.md) lists the records of the two new SOPs.
+- [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.2: a known cost the balance sheet left out becomes spending in the plan, or the plan says why not. `handover` and `capacity` warn when the plan still holds such a cost with an amount.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.4: steps B1 and B2 check that warning before any mix is shown.
 
 ## 2026-12-29
 

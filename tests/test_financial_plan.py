@@ -524,6 +524,56 @@ def test_capacity_refuses_a_level_that_does_not_exist(doc):
         plan.capacity(doc, 9)
 
 
+def test_handover_and_capacity_warn_when_a_left_out_cost_has_an_amount(tmp_path, capsys):
+    """A cost the balance sheet left out stays out of the figures, and both commands say so."""
+    plain = tmp_path / "plain.toml"
+    plain.write_text(SAMPLE.read_text(encoding="utf-8"), encoding="utf-8")
+    assert (
+        plan.main(["handover", str(plain), "--level", "2", "--out", str(tmp_path / "plain-goals.toml")]) == 0
+    )
+    plain_handover = (tmp_path / "plain-goals.toml").read_text(encoding="utf-8")
+    assert "warning:" not in capsys.readouterr().err
+    assert plan.main(["capacity", str(plain)]) == 0
+    plain_run = capsys.readouterr()
+    plain_capacity = json.loads(plain_run.out)
+    assert "warning:" not in plain_run.err
+
+    noted = tmp_path / "noted.toml"
+    noted.write_text(
+        SAMPLE.read_text(encoding="utf-8")
+        + '\n[[left_out]]\nname = "Tax on investment income"\namount = "6000"\n'
+        + 'why = "The balance sheet does not count it."\n',
+        encoding="utf-8",
+    )
+    assert plan.validate(plan.load(noted)[0]) == []
+    assert (
+        plan.main(["handover", str(noted), "--level", "2", "--out", str(tmp_path / "noted-goals.toml")]) == 0
+    )
+    warned = capsys.readouterr().err
+    assert "Tax on investment income (6000)" in warned
+    assert "required return does not include it" in warned
+    assert (tmp_path / "noted-goals.toml").read_text(encoding="utf-8").split("required return:", 1)[1] == (
+        plain_handover.split("required return:", 1)[1]
+    )
+    assert plan.main(["capacity", str(noted)]) == 0
+    captured = capsys.readouterr()
+    assert "Tax on investment income (6000)" in captured.err
+    assert "loss the core goals can absorb does not include it" in captured.err
+    noted_capacity = json.loads(captured.out)
+    assert noted_capacity["base"] == plain_capacity["base"]
+    assert noted_capacity["hardest"] == plain_capacity["hardest"]
+
+    explained = tmp_path / "explained.toml"
+    explained.write_text(
+        SAMPLE.read_text(encoding="utf-8")
+        + '\n[[left_out]]\nname = "Health insurance before Medicare"\n'
+        + 'why = "The household pays it from cash already in living costs."\n',
+        encoding="utf-8",
+    )
+    assert plan.main(["capacity", str(explained)]) == 0
+    assert "warning:" not in capsys.readouterr().err
+
+
 def test_the_commands_answer_and_refuse(tmp_path, capsys):
     assert plan.main(["validate", str(SAMPLE)]) == 0
     assert plan.main(["reconcile", str(SAMPLE), "--npv", str(FIX / "ebs-npv.json")]) == 0

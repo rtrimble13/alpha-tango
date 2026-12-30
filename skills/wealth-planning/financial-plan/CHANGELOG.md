@@ -4,6 +4,14 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+A plan file that was valid for 0.4.0 still is. The new table is optional.
+
+### Added
+
+- `[[left_out]]` records a cost the balance sheet listed and did not count. `handover` and `capacity` warn when a row has an amount, and the required return and the loss capacity stay as the plan's spending gives them (M.7, M.11).
+
 ## [0.4.0] - 2026-12-28
 
 A plan file that was valid for 0.3.0 still is. The new field is optional.

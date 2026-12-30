@@ -54,6 +54,8 @@ python scripts/plan_tool.py capacity plan.toml
 python scripts/plan_tool.py render plan.toml --out plan/
 ```
 
+`handover` and `capacity` warn when `plan.toml` holds a `[[left_out]]` row with an amount. That cost is not in the required return or the loss capacity.
+
 ## What you get
 
 | File | What it is |
