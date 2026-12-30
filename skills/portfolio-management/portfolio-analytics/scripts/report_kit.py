@@ -414,6 +414,7 @@ _CODE = re.compile(r"(`[^`]+`)")
 _DAY = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 # A table of at most this many rows is not split over two pages.
 KEEP_ROWS = 14
+KEEP_CHARACTERS = 1200  # and one with more text than this is let split, between rows
 
 
 def _inline(text: str) -> str:
@@ -444,7 +445,8 @@ def _cells(line: str) -> list[str]:
 def _html_table(rows: list[str], caption: str | None) -> str:
     head, sep, body = _cells(rows[0]), _cells(rows[1]), [_cells(r) for r in rows[2:]]
     sides = ["r" if s.endswith(":") and not s.startswith(":") else "l" for s in sep]
-    names = ["wide"] * (len(head) >= 9) + ["keep"] * (len(body) <= KEEP_ROWS)
+    short = len(body) <= KEEP_ROWS and sum(len(cell) for row in body for cell in row) <= KEEP_CHARACTERS
+    names = ["wide"] * (len(head) >= 9) + ["keep"] * short
     size = f' class="{" ".join(names)}"' if names else ""
 
     def line(tag: str, cells: list[str]) -> str:
@@ -529,11 +531,15 @@ def to_html(markdown: str, folder: Path) -> str:
             i += 1
             continue
         if line.startswith(">"):
-            j = i
-            while j < len(lines) and lines[j].startswith(">"):
-                j += 1
-            body.append(f"<blockquote>{_inline(' '.join(ln[1:].strip() for ln in lines[i:j]))}</blockquote>")
-            i = j
+            quotes: list[list[str]] = [[]]  # quotes that follow each other are one block, kept on one page
+            while i < len(lines) and (lines[i].startswith(">") or not lines[i].strip()):
+                if lines[i].startswith(">"):
+                    quotes[-1].append(lines[i][1:].strip())
+                elif quotes[-1]:
+                    quotes.append([])
+                i += 1
+            paragraphs = "".join(f"<p>{_inline(' '.join(quote))}</p>" for quote in quotes if quote)
+            body.append(f"<blockquote>{paragraphs}</blockquote>")
             continue
         if _ITEM.match(line):
             tag = "ol" if _ITEM.match(line).group(1) else "ul"

@@ -30,7 +30,8 @@ tr.total td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--i
 figure { margin: 1em 0 1.4em; break-inside: avoid; }
 figcaption { margin-bottom: 0.4em; font-size: 9pt; break-after: avoid; }
 figure img { display: block; width: 100%; border: 1px solid var(--rule); }
-blockquote { margin: 0.8em 0; padding: 0.1em 0 0.1em 1em; border-left: 3px solid var(--rule); color: var(--soft); font-size: 8.5pt; }
+blockquote { margin: 0.8em 0; padding: 0.1em 0 0.1em 1em; border-left: 3px solid var(--rule); color: var(--soft); font-size: 8.5pt; break-inside: avoid; }
+blockquote p { margin: 0.4em 0; }
 code { font: 0.88em Menlo, Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
 @media screen { body { font-size: 11pt; } main { max-width: 9in; } table { font-size: 9.5pt; } table.wide { font-size: 8.5pt; } }
 @media screen and (max-width: 700px) { table { display: block; overflow-x: auto; } }
