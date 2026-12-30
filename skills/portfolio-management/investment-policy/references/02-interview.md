@@ -66,7 +66,7 @@ Score each factor, then take the overall ability as the level most factors suppo
 | Liquidity needs over the next 3 years, as a share of the portfolio | Over 15% | 5% to 15% | Under 5% |
 | Other resources (pension, other assets, insurance) | None | Some | Substantial |
 
-**Capacity for loss, in dollars.** Where there is a `financial-plan` file, run its `plan_tool.py capacity`. It gives the largest permanent loss that leaves the core goals paid for: `base`, if all else goes to plan, and `hardest`, if the hardest scenario also happens. Record both in `[risk.loss]` and cite them in `ability_evidence`. Never ask an owner to estimate this, and never take it from a questionnaire.
+**Capacity for loss, in dollars.** Where there is a `financial-plan` file, run its `plan_tool.py capacity`. It gives the largest permanent loss that leaves the core goals paid for: `base`, if all else goes to plan, and `hardest`, if the hardest scenario also happens. Record both in `[risk.loss]` and cite them in `ability_evidence`. With `--extra-years` it also gives the loss limit, which I.6 asks for. Never ask an owner to estimate this, and never take it from a questionnaire.
 
 The funded ratio is the owner's estimate or a figure they give; the skill does not compute it beyond D1. A high required return against a low ability is itself a finding: the goals may need to change.
 
@@ -74,11 +74,13 @@ The funded ratio is the owner's estimate or a figure they give; the skill does n
 
 Ask, and record the answers verbatim:
 
-1. "In a bad year, how large a loss in the portfolio could you live with without changing course?" Ask in dollars as well as percent; people answer differently. Record it in `[risk.loss]` as `accepted`.
-2. "What did you do in early 2020, and in 2022?" (and in 2008, for an investor active then). Selling near a low says more than any stated tolerance.
+1. "If some of this money were lost for good, what would you give up first? And if you had to, how many more years could you each work?" Set the order beside the plan's goals. Record the years, at most 2, in `[risk.loss]` as `extra_years`.
+2. "What did you do in early 2020, and in 2022?" (and in 2008, for an investor active then). Check it against statements where there are any. Selling near a low says more than any stated tolerance. Record it as `past_falls`, and `sold_in_fall` as true if any owner sold because prices fell.
 3. "Would you rather have a steadier path or a higher expected end value?"
 4. "How often do you look at the portfolio, and what do you do when it is down?"
 5. "Have you ever sold an investment because of its losses and regretted it?"
+
+**Never ask for the loss limit.** Few people can say in dollars how large a loss they could live with, and a number made up on the spot should not choose the mix. Run `plan_tool.py capacity --extra-years N` and record `limit.amount`, `limit.set_by` and the years. With no `financial-plan` file, there is no limit to calculate: make the plan first. If an owner says unasked that a smaller loss would make them sell, propose less risk and keep their words.
 
 **The questionnaire.** Ask each owner to answer the firm's 12 questions, alone and before seeing any mix. `ips_tool.py questionnaire --investments N --pdf` writes the form, with dollar amounts scaled to what they have invested. Record the answers, not a score, in `[[risk.questionnaires]]`: a number for question 1, then a letter for each. `score` works out the result, and `validate` and `render` do the same from the file.
 

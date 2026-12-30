@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ips-1.2.schema.json",
-  "title": "ips/1.2",
+  "$id": "ips-1.3.schema.json",
+  "title": "ips/1.3",
   "description": "An investment policy statement, as the investment-policy skill writes it in TOML. Dates are TOML dates (strings in ips.json). The structure only: the cross-field rules V1 to V25 are ips_tool.py validate's.",
   "type": "object",
   "additionalProperties": false,
@@ -25,7 +25,8 @@
       "enum": [
         "ips/1.0",
         "ips/1.1",
-        "ips/1.2"
+        "ips/1.2",
+        "ips/1.3"
       ]
     },
     "document": {
@@ -503,8 +504,6 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "accepted",
-            "accepted_on",
             "capacity_base",
             "capacity_hardest",
             "hardest_case",
@@ -524,6 +523,83 @@
             "accepted_on": {
               "type": "string",
               "format": "date"
+            },
+            "limit": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Dollars, not negative"
+            },
+            "limit_case": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extra_years": {
+              "enum": [
+                0,
+                1,
+                2
+              ]
+            },
+            "answered_on": {
+              "type": "string",
+              "format": "date"
+            },
+            "stock_classes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "highest_stocks": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "A fraction from 0 to 1: 0.05 is 5%"
+            },
+            "sold_in_fall": {
+              "type": "boolean"
+            },
+            "past_falls": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exception": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "amount",
+                "reason"
+              ],
+              "properties": {
+                "amount": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "Dollars, not negative"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "signed_on": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "approved_by": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "approved_on": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
             },
             "capacity_base": {
               "type": [

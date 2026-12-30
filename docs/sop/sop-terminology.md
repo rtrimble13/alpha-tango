@@ -81,7 +81,7 @@ The tools were written for one person managing their own money, so some of their
 | **Willingness to take risk** | The client's attitude to loss, from what they say and what they have done. |
 | **Risk tolerance** | The lower of ability and willingness. |
 | **Need to take risk** | The risk the client's goals require: the return that would pay for them. Never a reason to exceed risk tolerance. |
-| **Acceptable loss** | The largest fall, in dollars, the client says they could live through without changing course. |
+| **Loss limit** | The largest lasting loss, in dollars, after which the core goals are still paid for in every setback the plan tests, counting the extra years of work the client would accept. A forced early stop is shown apart. Calculated, never asked for. It replaced "acceptable loss", which the client stated. |
 | **Capacity for loss** | The largest lasting loss, in dollars, that still leaves the client's core goals paid for. Calculated from the financial plan. |
 | **Core goals** | The client's needs, and the wants in the economic balance sheet. |
 | **Worst fall** | The largest drop of a mix from a month-end high, measured on past prices that include 2007 to 2009. History, not a forecast or a floor. |

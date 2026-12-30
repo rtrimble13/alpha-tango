@@ -135,7 +135,7 @@ The standard is a number of months of living costs and debt payments: 3 with two
 
 ### M.11 Capacity for loss
 
-`capacity` finds how much the household could lose today, for good, and still pay for its core goals. The answer is in dollars, for the IPS to set beside the loss the client says they could live with and the worst past fall of the mix.
+`capacity` finds how much the household could lose today, for good, and still pay for its core goals. The answer is in dollars, for the IPS to set the client's loss limit and compare it with the worst past fall of the mix.
 
 - **Core goals:** the second level, needs and the wants in the balance sheet. `--level` chooses another. A goal added later, such as stopping sooner, can be given up after a loss, so it is not protected.
 - **Growth:** the cautious return (M.1). The loss is not recovered. This is stricter than history, where falls have recovered in time.
@@ -147,6 +147,15 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
 
 `paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.
+
+**The loss limit.** `--extra-years N` adds `limit`: the least capacity over the base case and the scenarios when everyone's work ends N years later. N is the client's own answer, from 0 to 2, the most the firm counts on. Dates that follow `stop` move with it, and dates written out do not. `set_by` names the case that sets it.
+
+| Field | Meaning |
+|---|---|
+| `limit.amount` | The client's loss limit. Zero, with `paid` false, means that a scenario fails even with the extra years, and the plan comes first |
+| `limit.forced_stop` | Early stop, with no extra years, because a person who cannot work cannot work longer. It never sets the limit. When it is not `paid`, no mix can fix it: insurance or a change of goals can |
+
+**What a fall means for them.** `--fall 0.27`, repeated for each mix, adds `falls`: the first year, in the plan's month, in which they could stop work and still pay for the core goals after losing that share for good. It is given for the base case and each scenario but the forced stop. Null means at no date up to 15 years after the planned stop.
 
 ### M.12 The plan with the IPS's mix
 

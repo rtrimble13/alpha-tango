@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.3 |
-| **Effective date** | 2026-12-27 |
+| **Version** | 2.0 |
+| **Effective date** | The day the CCO approves version 2.0. Version 1.3 is in force until then. |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-30, as version 1.3. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | Version 2.0 changes policy, so the COO and then the CCO approve it on its pull request, on different days. Before it: COO, on 2026-12-30, as version 1.3. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -16,12 +16,12 @@ An investment policy statement (IPS) is the written agreement between you and th
 
 It is written before anything is bought. It then settles in advance the decisions that are hardest to make well in a falling market.
 
-**What you provide:** how large a loss you could live with, how you behaved in past falls, your tax situation, and anything you do not want to own. Your goals come from your [financial plan](financial-plan-sop.md).
+**What you provide:** what you would give up first if money were lost, how many more years you could work, what you did in past falls, your tax situation, and anything you do not want to own. Your goals come from your [financial plan](financial-plan-sop.md).
 
 **What you receive:** a document that states
 
 - the return your goals need, and how it was worked out;
-- the largest fall you said you could accept, and how your mix would have done in the worst fall of the past;
+- your loss limit in dollars, how it was calculated, and how your mix would have done in the worst fall of the past;
 - your target mix, how far it may move, and when it is brought back;
 - the benchmark your results are measured against;
 - what the firm may not do without asking you.
@@ -35,7 +35,7 @@ Nothing takes effect until you approve it in writing. The firm checks your portf
 | Question | Where the answer comes from |
 |---|---|
 | **Ability:** how much loss could your finances absorb? | Your financial plan: the largest loss that still leaves your core goals paid for, and how steady your income is |
-| **Willingness:** how much loss could you live through without changing course? | What you say, what you did in past falls, and a short questionnaire |
+| **Willingness:** would you stay the course in a fall? | What you did in past falls, what you say, and a short questionnaire |
 | **Need:** how much risk do your goals require? | The return that would pay for them |
 
 The lower of ability and willingness is your **risk tolerance**, and it is the ceiling. Need is a different kind of limit. If your goals can be paid for with less risk than you could tolerate, the firm shows you that choice first. Taking more is allowed. It should be a decision, with its reason written down.
@@ -44,7 +44,11 @@ If the goals need more risk than you can tolerate, the IPS does not stretch the 
 
 ### Risk stated in dollars
 
-People find it hard to say how they feel about "12% volatility". They can say how they would feel about losing 250,000. The firm therefore asks for the largest fall in dollars, and compares it with what each mix would have lost in the worst fall in its price history.
+Few people know how large a loss in dollars they could live with. Most have never had a reason to work it out, and an answer made up on the spot should not decide how their money is invested.
+
+You do know other things: what you would give up first, and whether you could work a year or two longer. The firm asks you those. It then calculates your **loss limit** from your financial plan: the largest loss, never recovered, after which your core goals are still paid for in each setback the plan tests. "Core goals" are your needs and the wants already in your economic balance sheet.
+
+The firm compares the limit with what each mix would have lost in the worst fall in its price history. It also shows what each fall would mean for you: the earliest year you could stop work, and how long past falls took to recover.
 
 That history includes 2007 to 2009. A future fall could be larger. The comparison tests the mix against something that has happened. It does not promise a floor.
 
@@ -52,11 +56,17 @@ That history includes 2007 to 2009. A future fall could be larger. The compariso
 
 The firm sets three figures beside each other, all in dollars:
 
-- **The loss you accept:** what you say you could live with.
-- **The loss your goals can absorb:** calculated from your financial plan, as if the money never came back. There are two answers: one if everything else goes to plan, and a smaller one if the hardest setback the plan tests happens too, such as having to stop work early. "Core goals" are your needs and the wants already in your economic balance sheet.
+- **Your loss limit:** the calculation above, with the extra years of work you said you would accept. The firm counts no more than two.
+- **The loss your goals can absorb, with no extra work:** two answers, one if everything else goes to plan, and a smaller one in the hardest setback the plan tests.
 - **The mix's worst past fall.**
 
-The mix's fall must be no larger than the loss you accept, and no larger than the first of the two answers. If it is larger than the second, the firm explains what that means, and you decide.
+The mix's fall must be no larger than your loss limit, and no larger than the first of the two answers. If it is larger than the second, the firm explains what that means, and you decide.
+
+**Having to stop work early** is shown apart, because a person who cannot work cannot work longer. If your goals would fail then even without a loss, no mix can fix it. Insurance or a change of goals can.
+
+**If you sold in a past fall,** the most you may hold in stocks is 5 points lower. What people did is a better guide than what they say.
+
+**You may always choose less risk.** You may choose more than the limit only by giving your reason in writing, and only if the chief compliance officer agrees.
 
 ### What the questionnaire is for
 
@@ -66,9 +76,9 @@ Two of the questions come from the Federal Reserve's survey of US households, wh
 
 ### An example
 
-This is the invented household from the [financial plan SOP](financial-plan-sop.md#an-example), with 960 thousand invested. To retire early and buy the cabin, their investments must grow by 2.1% a year after costs, tax and inflation. They said they could live with a fall of 270 thousand without changing course.
+This is the invented household from the [financial plan SOP](financial-plan-sop.md#an-example), with 960 thousand invested. To retire early and buy the cabin, their investments must grow by 2.1% a year after costs, tax and inflation. They said that they would each work one more year if they had to, and neither had sold in a past fall. From that, the firm calculated a loss limit of 273 thousand. Lower pay is the setback that sets it.
 
-| Mix: stocks, bonds, cash | Estimated growth a year | Would have fallen, 2007 to 2009 | In thousands of dollars | Reaches 2.1%? | Within 270? |
+| Mix: stocks, bonds, cash | Estimated growth a year | Would have fallen, 2007 to 2009 | In thousands of dollars | Reaches 2.1%? | Within 273? |
 |---|---:|---:|---:|---|---|
 | 40, 55, 5 | 2.9% | 21% | 203 | Yes | Yes |
 | 50, 45, 5 | 3.2% | 27% | 259 | Yes | Yes |
@@ -109,7 +119,7 @@ The IPS is the third link in the [chain of advice](README.md#how-the-processes-f
 | P3 | The IPS must rest on a client-confirmed financial plan and use its goals, cash flows, inflation and costs. It must be approved within 90 days of the plan's as-of date, or the plan's balances are refreshed first. | Firm policy |
 | P4 | The **required return** must be calculated for the goals the client chose to keep. The IPS must show beside it the return the needs alone require. It is never lowered to fit a mix. | Firm policy |
 | P5 | Risk tolerance must be the lower of ability and willingness, each with its evidence. Where they differ, the IPS must say so. | CFA Program, Level III; firm policy |
-| P6 | The client must state the largest fall they could live with, in dollars. The SAA's worst fall in price history that includes 2007 to 2009 must not be larger. | Firm policy |
+| P6 | The client's **loss limit** must be calculated from the plan. The client must not be asked to state it in dollars. It is the largest lasting loss after which the core goals are still paid for in every setback the plan tests, after the extra years of work the client said they would accept, and no more than two. A forced early stop does not set it, and P24 covers that. The SAA's worst fall in price history that includes 2007 to 2009 must not be larger than the limit. If an owner sold in a past fall, the most in stocks that the limit allows is lowered by 5 percentage points. | CFA Institute Research Foundation, on questionnaires; firm policy. The two years and the 5 points are the firm's judgment. |
 | P7 | The client must be shown at least three mixes, including the least risky one tested that reaches the required return. If they choose a riskier one, the IPS must record their reason. | IA-5248 (best interest, given the client's objectives); firm policy |
 | P8 | Expected returns must come from the firm's own capital market assumptions, in the version the owner has approved, after the same costs as the plan. If none is approved, the IPS must say on its first page that the return was not tested. It is then tested within 30 days of the first approval. | Standard V(A); firm policy |
 | P9 | Every risk limit must state what is measured, how, over what period, and what happens if it is breached. Every IPS must have at least a volatility limit, a limit on losses in a bad month, and a limit on the actual fall from a high. | [ADR 0007](../adr/0007-investment-policy-skill.md); firm policy |
@@ -127,7 +137,8 @@ The IPS is the third link in the [chain of advice](README.md#how-the-processes-f
 | P21 | An IPS, its estimates or its comparisons of mixes must not be shown to a prospective client as evidence of results without the CCO's written approval. | Advisers Act Rule 206(4)-1 (hypothetical performance) |
 | P22 | The firm must accept reasonable restrictions the client sets on their account. At least once a quarter it must ask the client in writing to say if their finances, their objectives or those restrictions have changed, and how to reach the firm. | Investment Company Act Rule 3a-4 (a safe harbor for discretionary programs, not a requirement); firm policy |
 | P23 | Each owner must be asked to answer the firm's risk questionnaire before seeing any mix. It measures willingness only. It must not set a mix, and a high score alone must not raise the risk tolerance. A score that disagrees with the client's words or past behavior, and answers that disagree with each other, must be discussed, and the outcome recorded. The firm must not call the questionnaire validated until its reliability is measured at 0.70 or more. An owner may decline. | CFA Institute Research Foundation, on questionnaires; firm policy |
-| P24 | The loss the core goals can absorb must be calculated from the plan, after the firm's fee and fund costs, and must not be taken from a questionnaire. The SAA's worst fall must not be larger than that loss with everything else going to plan. If it is larger than that loss in the hardest scenario, the client must decide with the figures in view, and the IPS must record it. | Firm policy |
+| P24 | The loss the core goals can absorb must be calculated from the plan, after the firm's fee and fund costs, and must not be taken from a questionnaire. The SAA's worst fall must not be larger than that loss with everything else going to plan. If it is larger than that loss in the hardest scenario, the client must decide with the figures in view, and the IPS must record it. If the core goals fail in a forced early stop before any loss, the IPS must say so, and what closes the gap. | Firm policy |
+| P25 | A client may choose more risk than P6 allows only if they give their reason in writing and the CCO approves it, both before the IPS takes effect. The exception must state the largest loss it covers, which must not be above the loss in P24 with everything else going to plan. It ends with that version of the IPS. Whoever prepared the IPS must not approve it. | Firm policy |
 
 ## 4. Process at a glance
 
@@ -148,12 +159,12 @@ flowchart LR
 
 | Role | Responsible for |
 |---|---|
-| Client | The loss they can accept, constraints and preferences, the choice of mix, and written approval |
+| Client | What they would give up and how much longer they could work, constraints and preferences, the choice of mix, and written approval |
 | Adviser | The interview, the judgments and the client meeting. Accountable for the IPS. |
 | Portfolio manager | The candidate mixes, the measurements, and correcting breaches |
 | Operator | The IPS file, the calculations, the book of record and the records. May use an agent. |
 | Reviewer | The independent check. Not the preparer, unless P14's later-day review applies. |
-| CCO | Extensions under P18, approvals under P21, and the exception log |
+| CCO | Extensions under P18, approvals under P21 and P25, and the exception log |
 | COO | The quarterly measures |
 
 ### Preconditions
@@ -243,8 +254,9 @@ Ask before showing any mix or return:
 
 | Ask | Record |
 |---|---|
-| In a bad year, how large a loss could you live with without changing course? In dollars. | The amount, and as a share of the portfolio |
-| What did you do in 2008, 2020 and 2022? | What they did, not how they felt |
+| If some of this money were lost for good, what would you give up first? | Their order, set beside the plan's order of goals |
+| If you had to, how many more years could you each work? | A number of years for each person, and why |
+| What did you do in 2008, 2020 and 2022? | What they did, not how they felt, checked against statements where there are any |
 | Would you rather have a steadier path or a higher expected end? | Their words |
 | What would make you call us and ask to sell? | Their words |
 
@@ -258,12 +270,14 @@ Then ask each owner to answer the firm's 12-question risk questionnaire, alone. 
 
 The tool works out the score from the answers and lists any that disagree with each other or with the score. Discuss each one. The questionnaire is not yet tested, so read a score as good to about 10 points either way, and never call it validated.
 
-If two people own the money, ask each one. Use the smaller loss unless they agree another figure. Where words and past behavior disagree, behavior weighs more.
+If two people own the money, ask each one. Use the smaller number of years unless they agree another. Where words and past behavior disagree, behavior weighs more.
+
+**Do not ask how large a loss they could live with.** Calculate the loss limit from their answers, with at most two extra years of work. If either owner sold because prices fell, take 5 points off the most in stocks that the limit allows. If the client says a smaller loss would make them sell, use a mix with less risk, and record their words.
 
 - **Who:** Adviser, with the operator
-- **With:** `ips_tool.py questionnaire` for the form, and `ips_tool.py score` for the result
-- **Check:** The loss is an amount in dollars, in the client's words, with the date. Each owner's answers are in the IPS file, or a note that they declined. If the tool lists something to discuss, or a score's band is not the willingness recorded, the notes say what was said. The tolerance is the lower of ability and willingness.
-- **If not:** Do not choose for them. Ask again with an example in dollars.
+- **With:** `plan_tool.py capacity --extra-years` for the limit; `ips_tool.py questionnaire` for the form, and `ips_tool.py score` for the result
+- **Check:** The IPS file holds the limit, the setback that sets it, the years of work and the date of the answer, and what each owner did in past falls. Each owner's answers are in the IPS file, or a note that they declined. If the tool lists something to discuss, or a score's band is not the willingness recorded, the notes say what was said. The tolerance is the lower of ability and willingness.
+- **If not:** If a setback other than a forced early stop fails before any loss, the limit is zero. Return to the plan.
 - **Meets:** P5, P6, P23
 
 #### B4. Prepare the candidate mixes
@@ -271,19 +285,19 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. For each, find the estimated growth, volatility and worst fall, at the same weights and costs. The estimated growth comes from the set in use ([capital market assumptions SOP](capital-market-assumptions-sop.md)).
 
 - **Who:** Portfolio manager
-- **With:** `ips_tool.py expected` for the returns, after the plan's costs; `ips_tool.py mixes`, whose script `measure.sh` runs `po frontier` and `plan_tool.py fall` for each mix; `ips_tool.py compare` to set them side by side
+- **With:** `ips_tool.py expected` for the returns, after the plan's costs; `ips_tool.py mixes`, whose script `measure.sh` runs `po frontier` and `plan_tool.py fall` for each mix; `plan_tool.py capacity --fall` for the earliest year they could stop work after each fall; `ips_tool.py compare` to set them side by side
 - **Check:** Every mix has all three figures from the same date and funds. The least risky mix that reaches the required return is among them.
 - **If not:** If no set is in use, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
 - **Meets:** P6, P7, P8
 
 #### B5. Choose the mix with the client [Critical]
 
-Show the mixes side by side, the worst fall in dollars first. Say which is the least risky that reaches the required return. The client chooses.
+Show the mixes side by side, the worst fall in dollars first. Beside each, show the earliest year they could stop work after that fall, with nothing else going wrong and in the setback that sets the limit, and how long the fall took to recover. Say which mix is the least risky that reaches the required return. The client chooses.
 
 - **Who:** Adviser
-- **Check:** The chosen mix's worst fall is no larger than the loss from step B3, or than the first loss from step B2. If it is larger than the second, the client's decision is written down. If it is riskier than needed, the client's reason is written down.
-- **If not:** Choose again, or return to step B3 if the client has reconsidered with the figures in view. Record both answers.
-- **Meets:** P6, P7, P24
+- **Check:** The chosen mix is within the loss limit and the most in stocks from step B3, and its worst fall is no larger than the first loss from step B2. If it is larger than the second, the client's decision is written down. If it is riskier than needed, the client's reason is written down.
+- **If not:** Choose again. If the client still wants more risk than the limit, X8.
+- **Meets:** P6, P7, P24, P25
 
 #### B6. Set limits, ranges and guidelines
 
@@ -291,7 +305,7 @@ Show the mixes side by side, the worst fall in dollars first. Say which is the l
 |---|---|
 | Volatility limit, one year ahead | The chosen mix's figure, plus room for the range |
 | Average loss in the worst months | The same, at 95% confidence, monthly |
-| Fall from a high, as measured | The loss from step B3 |
+| Fall from a high, as measured | The loss limit from step B3, or the amount of the exception |
 | Corridor and range for each class | P10 |
 | Largest single security | P11 |
 | Cash and dated needs | The plan's reserve, and amounts needed within three years |
@@ -466,7 +480,7 @@ The **periodic** review repeats everything after the plan is updated. An **event
 Ask before reading out last year's answers.
 
 - **Who:** Adviser
-- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the acceptable loss, or of 15 points or more in a questionnaire score, has a reason. A smaller change in score may be chance. If the questionnaire has a new version, compare answers and not scores.
+- **Check:** This year's answers are recorded beside last year's. A change of more than a quarter in the loss limit, or of 15 points or more in a questionnaire score, has a reason. A smaller change in score may be chance. If the questionnaire has a new version, compare answers and not scores.
 - **If not:** Ask what changed.
 - **Meets:** P5, P6, P19
 
@@ -500,6 +514,7 @@ Repeat stages C and D.
 | X5 | The client gives an instruction the IPS does not allow | Explain the conflict in writing. Carry out a sale if they confirm it. Do not carry out a purchase outside the IPS until a new version is approved. | Client, on the adviser's advice | Client file |
 | X6 | A review is late, and was not extended under P18 | Review now. Make no tactical change until it is done. | Adviser, with an entry for the CCO | Exception log |
 | X7 | An error is found in an approved IPS | Tell the client. Issue a corrected version for approval, and check every trade made under the wrong one. | Adviser, with an entry for the CCO | Both versions; exception log |
+| X8 | A client wants more risk than the loss limit allows | Show what the larger loss would cost: which goals, and how many years of work. If they still want it, take their reason in writing, with the largest loss it covers, and send it to the CCO before the IPS is signed. If the CCO refuses, the mix stays within the limit. | CCO | IPS file; exception log |
 
 ## 7. Records
 
@@ -508,7 +523,7 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 | Record | Shows | Home | Kept by |
 |---|---|---|---|
 | Risk interview notes, with each owner's questionnaire answers | What the client said about loss, in their words, and when | `ips/<version>/` | Adviser |
-| Capacity for loss | What the core goals can absorb, and the plan it came from | `ips/<version>/` | Operator |
+| Loss limit and capacity for loss | What the core goals can absorb, the setback that sets the limit, and the plan it came from | `ips/<version>/` | Operator |
 | Candidate mixes, with their measurements | The client had a real choice, and what it rested on | `ips/<version>/` | Portfolio manager |
 | `ips.toml`, its rendered copies and evidence | The policy, and that it can be reproduced | `ips/<version>/` | Operator |
 | Repeat of the plan's test with the chosen mix | The plan and the policy agree | `ips/<version>/` | Operator |
@@ -532,7 +547,7 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 |---|---|---|---|---|
 | A2 | `pt`, read-only | Aligned | | None needed |
 | B1 | `financial-plan` `handover`; `investment-policy` `required-return` | Aligned | `handover` writes the goals, value, inflation and plan entry to paste. `validate` refuses a date, value, inflation or cost that is not the plan's. | None needed |
-| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `validate` compares the three losses and scores the answers. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
+| B2, B3 | `financial-plan` `capacity`; `investment-policy`, its interview, `questionnaire` and `score` | Partial | `capacity --extra-years` gives the loss limit, and `--fall` the earliest year they could stop work after each fall. `validate` holds the mix to the limit, the step for a past sale and any exception, and scores the answers. Copy the years from `--fall`, and the months to recover, by hand. It refuses a final IPS without the losses, or without the answers or a note that the client declined. Copy the client's answers from the form by hand. | [alpha-tango#40](https://github.com/rtrimble13/alpha-tango/issues/40) |
 | B4, B5 | `investment-policy` `mixes` and `compare`; `po frontier`; `plan_tool.py fall` | Aligned | `mixes` writes a script that builds and measures each mix. `compare` then sets the mixes side by side, and `validate` asks for the client's reason when P7 needs one. | None needed |
 | B4, B9 | `duk forecast cma`; `investment-policy` `expected` | Partial | On 2026-12-23 fafnir held no approved assumptions, so follow P8. Once it does, save its answer, and `expected` takes off the plan's costs. A class with no forecast borrows the closest class's, and the IPS marks it. | [fafnir#371](https://github.com/rtrimble13/fafnir/issues/371), [alpha-tango#16](https://github.com/rtrimble13/alpha-tango/issues/16) |
 | B6, B8, B9 | `investment-policy`, phases 3 to 6; `bmk` | Aligned | The skill leaves ranges, corridors and the single-security limit to the client. Start from P10 and P11. | None needed |
@@ -576,3 +591,4 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | 1.1 | 2026-12-27 | Claude, for the owner | Step B4 points to the asset allocation SOP for how a mix is divided, and uses the skill's script to measure each one. No policy changes. |
 | 1.2 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP for the plan and the trades. Step B4 drops a sentence that applied while the asset allocation SOP was a draft. No policy changes. |
 | 1.3 | 2026-12-30 | Claude, for the owner | Step B4 takes the estimated growth from the set in use, under the capital market assumptions SOP. No policy changes. |
+| 2.0 | 2026-12-30 | Claude, for the owner | The owner decided that a client is no longer asked for the largest loss they could live with, in dollars. The firm calculates the loss limit from the plan and the extra years of work they would accept (P6, B3), shows a forced early stop apart (P24), and takes 5 points of stocks off after a past sale. A client may go above the limit only with a written reason and the CCO's approval (P25, X8). Steps B3 to B6 and F2, the roles and the example follow. |

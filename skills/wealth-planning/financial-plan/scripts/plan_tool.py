@@ -35,7 +35,9 @@ except ModuleNotFoundError:  # pragma: no cover
 
 SCHEMA = "plan/1.0"
 OUTPUT_SCHEMA = "plan-results/1.0"
-CAPACITY_SCHEMA = "plan-capacity/1.0"
+CAPACITY_SCHEMA = "plan-capacity/1.1"
+MOST_EXTRA_YEARS = 2  # the most extra years of work the firm counts on (IPS SOP, P6)
+SEARCH_YEARS = 15  # how long after the planned stop `capacity --fall` looks for a year that works
 EXIT_OK, EXIT_USAGE, EXIT_VALIDATION = 0, 2, 4
 D0, D1 = Decimal(0), Decimal(1)
 CENT = Decimal("0.01")
@@ -976,7 +978,12 @@ def worst_fall(mix: list[tuple[dict[str, Decimal], Decimal]]) -> dict[str, Any]:
     }
 
 
-def capacity(doc: dict[str, Any], level_number: int = 2) -> dict[str, Any]:
+def capacity(
+    doc: dict[str, Any],
+    level_number: int = 2,
+    extra_years: int | None = None,
+    falls: tuple[Decimal, ...] = (),
+) -> dict[str, Any]:
     """The largest loss today that leaves a goal level paid for, in the base case and each scenario.
 
     The money earns the cautious return, and the loss is never recovered (M.11). Restricted and
@@ -999,7 +1006,7 @@ def capacity(doc: dict[str, Any], level_number: int = 2) -> dict[str, Any]:
         invested = base.start_usable + sum((a for _, a in base.buckets), D0)
         losses = {name: _largest_loss(case, rate, invested) for name, case in cases.items()}
     hardest = min(losses, key=lambda n: losses[n]["amount"])
-    return {
+    out = {
         "level": level["name"],
         "invested": invested,
         "rate": rate,
@@ -1007,19 +1014,83 @@ def capacity(doc: dict[str, Any], level_number: int = 2) -> dict[str, Any]:
         "hardest": {"scenario": hardest, **losses[hardest]},
         "cases": losses,
     }
+    if extra_years is not None:
+        out["limit"] = loss_limit(doc, level_number, extra_years)
+    if falls:
+        out["falls"] = [earliest_stop(doc, level_number, fall, invested) for fall in falls]
+    return out
+
+
+def working_until(doc: dict[str, Any], years: int) -> dict[str, Any]:
+    """The plan with everyone's work ending `years` later (or sooner, when negative)."""
+    moved = copy.deepcopy(doc)
+    moved["dates"]["stop"] = add_months(moved["dates"]["stop"], 12 * years)
+    return moved
+
+
+def loss_limit(doc: dict[str, Any], level_number: int, extra_years: int) -> dict[str, Any]:
+    """The client's loss limit: the least capacity over the cases, after the extra years of work (M.11).
+
+    A forced early stop never sets it, because a person who cannot work cannot work longer.
+    """
+    if not 0 <= extra_years <= MOST_EXTRA_YEARS:
+        raise PlanError(f"--extra-years must be from 0 to {MOST_EXTRA_YEARS}")
+    if extra_years and "stop" not in doc.get("dates", {}):
+        raise PlanError("--extra-years: nobody in this plan is working, so use 0")
+    got = capacity(working_until(doc, extra_years) if extra_years else doc, level_number)
+    cases = {name: x for name, x in got["cases"].items() if name != SCENARIOS["earlier_years"]}
+    sets = min(cases, key=lambda n: cases[n]["amount"])
+    out = {"extra_years": extra_years, "set_by": sets, **cases[sets], "cases": cases}
+    if SCENARIOS["earlier_years"] in got["cases"]:
+        out["forced_stop"] = capacity(doc, level_number)["cases"][SCENARIOS["earlier_years"]]
+    return out
+
+
+def earliest_stop(doc: dict[str, Any], level_number: int, fall: Decimal, invested: Decimal) -> dict[str, Any]:
+    """The first year they could stop work, at the plan's month, after losing `fall` for good."""
+    if not D0 <= fall < D1:
+        raise PlanError("--fall: a fraction from 0 to below 1, such as 0.27")
+    amount, out = fall * invested, {}
+    if "stop" not in doc.get("dates", {}):
+        return {"fall": fall, "amount": amount, "earliest_stop": None}
+    stop, as_of = doc["dates"]["stop"], doc["document"]["as_of"]
+    rate = cautious_return(doc)
+    with localcontext() as ctx:
+        ctx.prec = 28
+        ctx.rounding = ROUND_HALF_EVEN
+        for key, name in {"": "Base case", **SCENARIOS}.items():
+            if key == "earlier_years" or key == "poor_start_fall" or (key and key not in doc["scenarios"]):
+                continue
+            value = doc["scenarios"].get(key)
+            change = {key: value if key.endswith("_years") else dec(value)} if key else {}
+            out[name] = None
+            for later in range(as_of.year - stop.year, SEARCH_YEARS + 1):
+                moved = working_until(doc, later)
+                if moved["dates"]["stop"] <= as_of:
+                    continue
+                case = Case(moved, levels(moved)[level_number - 1], **change)
+                if _paid_after(case, rate, amount, invested):
+                    out[name] = moved["dates"]["stop"]
+                    break
+    return {"fall": fall, "amount": amount, "earliest_stop": out}
+
+
+def _paid_after(case: Case, rate: Decimal, loss: Decimal, invested: Decimal) -> bool:
+    """Whether the goals are paid for when usable and restricted money lose the same share today."""
+    usable, buckets = case.start_usable, case.buckets
+    keep = D1 - loss / invested if invested else D1
+    case.start_usable, case.buckets = usable * keep, [(k, a * keep) for k, a in buckets]
+    try:
+        return bool(case.project(rate)["paid"])
+    finally:
+        case.start_usable, case.buckets = usable, buckets
 
 
 def _largest_loss(case: Case, rate: Decimal, invested: Decimal) -> dict[str, Any]:
     """Rounded down to the thousand. Zero, with `paid` false, when the goals fail before any loss."""
-    usable, buckets = case.start_usable, case.buckets
 
     def paid(loss: Decimal) -> bool:
-        keep = D1 - loss / invested if invested else D1
-        case.start_usable, case.buckets = usable * keep, [(k, a * keep) for k, a in buckets]
-        try:
-            return bool(case.project(rate)["paid"])
-        finally:
-            case.start_usable, case.buckets = usable, buckets
+        return _paid_after(case, rate, loss, invested)
 
     if not paid(D0):
         return {"amount": D0, "share": D0, "paid": False}
@@ -1721,7 +1792,11 @@ def cmd_project(args: argparse.Namespace) -> None:
 def cmd_capacity(args: argparse.Namespace) -> None:
     doc, sha = load_valid(args.plan)
     head = {"schema": CAPACITY_SCHEMA, "plan_sha256": sha, "as_of": str(doc["document"]["as_of"])}
-    print(json.dumps({**head, **to_json(capacity(doc, args.level))}, indent=2))
+    print(
+        json.dumps(
+            {**head, **to_json(capacity(doc, args.level, args.extra_years, tuple(args.fall)))}, indent=2
+        )
+    )
 
 
 def cmd_reconcile(args: argparse.Namespace) -> None:
@@ -1761,6 +1836,13 @@ def cmd_render(args: argparse.Namespace) -> None:
         print(f"wrote {target}")
 
 
+def _fall_fraction(text: str) -> Decimal:
+    try:
+        return Decimal(text)
+    except ArithmeticError as e:
+        raise argparse.ArgumentTypeError(f"{text} is not a number") from e
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check, project and render a financial plan (plan/1.0).")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1783,6 +1865,20 @@ def main(argv: list[str] | None = None) -> int:
         if name == "capacity":
             s.add_argument(
                 "--level", type=int, default=2, help="the goal level to protect, from 1 (default 2)"
+            )
+            s.add_argument(
+                "--extra-years",
+                type=int,
+                metavar="N",
+                help=f"also give the loss limit, if they would work N years longer (0 to {MOST_EXTRA_YEARS})",
+            )
+            s.add_argument(
+                "--fall",
+                type=_fall_fraction,
+                action="append",
+                default=[],
+                metavar="0.27",
+                help="also give the earliest year they could stop work after this lasting fall; repeat it",
             )
         if name == "project":
             s.add_argument("--csv", type=Path, help="also write year-end balances here")

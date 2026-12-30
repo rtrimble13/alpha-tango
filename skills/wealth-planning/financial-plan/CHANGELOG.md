@@ -4,6 +4,19 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+A plan file that was valid for 0.4.0 still is.
+
+### Added
+
+- `capacity --extra-years N`: the client's loss limit, the largest lasting loss after which the core goals are paid for in every scenario when they work up to two years longer. A forced early stop is shown apart. Section M.11.
+- `capacity --fall`: the earliest year they could stop work after a given lasting fall, in the base case and each scenario.
+
+### Changed
+
+- `capacity` writes `plan-capacity/1.1`. The fields of 1.0 are unchanged.
+
 ## [0.4.0] - 2026-12-28
 
 A plan file that was valid for 0.3.0 still is. The new field is optional.

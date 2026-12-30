@@ -6,7 +6,7 @@ Develops the investment policy statement (IPS) for a portfolio kept in [portable
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md), [ADR 0007](../../../docs/adr/0007-investment-policy-skill.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **IPS schema** | `ips/1.2` ([assets/ips-1.2.schema.json](assets/ips-1.2.schema.json)). A 1.0 or 1.1 file still reads |
+| **IPS schema** | `ips/1.3` ([assets/ips-1.3.schema.json](assets/ips-1.3.schema.json)). A 1.0, 1.1 or 1.2 file still reads |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.11 or later, and portable 0.34.0 or later |
 | **License** | MIT |
 
@@ -39,6 +39,8 @@ The skill acts as an adviser who holds the CFA charter. It interviews you, propo
 **The IPS is one file, `ips.toml`.** The Markdown, HTML and PDF are rendered from it, never edited by hand. `ips.json` is the same content for other skills to read.
 
 **The SAA is measured, not asserted.** The skill builds the policy benchmark as a custom `.bmk` at the SAA's weights and has `po frontier`, `risky vol` and `risky var` measure it. The IPS then sets the SAA's expected return and risk beside its return objective and each risk limit (T-12): **Meets** or **Falls short**, **Within** or **Breaches**. A shortfall is put to you as a decision.
+
+**You are not asked how large a loss you could live with.** The loss limit is calculated from your financial plan, and from how many more years you would work if you had to. A mix that once fell further is refused, unless you give your reason in writing and the firm's chief compliance officer approves it.
 
 **It computes one figure itself:** the required return (D1), in `Decimal`, from your spending or your dated goals and flows, on the basis you state (before or after tax, real or nominal, net or gross of fees).
 
@@ -164,7 +166,7 @@ investment-policy/
 ├── assets/
 │   ├── ips-template.toml            The blank IPS
 │   ├── building-blocks-template.toml  The blank list of a firm's asset classes
-│   ├── ips-1.2.schema.json          Its JSON Schema
+│   ├── ips-1.3.schema.json          Its JSON Schema
 │   ├── risk-questionnaire-1.0.json  The firm's risk questions, points, bands and flags
 │   └── ips.css                      The print stylesheet
 ├── README.md                        This guide (not shipped in release packages)
@@ -175,7 +177,7 @@ The tests run on a synthetic household IPS and real `po` and `risky` output for 
 
 ## Versions
 
-The skill version is in `metadata.version` in SKILL.md. The IPS file's schema is versioned separately, `ips/1.2`; a new major is a change for every skill that reads it. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+The skill version is in `metadata.version` in SKILL.md. The IPS file's schema is versioned separately, `ips/1.3`; a new major is a change for every skill that reads it. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

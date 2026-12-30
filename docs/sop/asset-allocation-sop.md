@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.2 |
+| **Version** | 1.3 |
 | **Effective date** | 2026-12-28 |
 | **Owner** | Portfolio manager |
 | **Approved by** | COO, on 2026-12-30, as version 1.2. CCO, on 2026-12-28, as version 0.6. |
@@ -16,7 +16,7 @@ Asset allocation is how your money is divided among stocks, bonds and cash. It d
 
 The firm keeps one short list of the kinds of investment it uses, reviewed every year. For you, it builds several mixes from that list, using its own forecasts of return and risk, and shows you how each would have done in the worst fall of the past. You choose one when you approve your [investment policy statement](investment-policy-statement-sop.md) (IPS). It then becomes your long-term target.
 
-**What you provide:** the loss you could live with, the goals the money is for, and anything you do not want to own. You give these once, for your financial plan and IPS.
+**What you provide:** what you would give up first if money were lost, how many more years you could work, the goals the money is for, and anything you do not want to own. You give these once, for your financial plan and IPS.
 
 **What you receive:**
 
@@ -30,7 +30,7 @@ Markets move a portfolio away from its target. When it has moved too far, the fi
 
 ### The share in stocks comes first
 
-One number does more than any other to set how a portfolio behaves: the share in stocks. The firm sets it first, from two facts about you: the loss you can accept, and the return your goals need.
+One number does more than any other to set how a portfolio behaves: the share in stocks. The firm sets it first, from two facts about you: the largest loss your plan can take, and the return your goals need.
 
 How the stocks are divided comes second. It matters, but less.
 
@@ -60,16 +60,16 @@ The limits matter most for bonds. Without them, the optimizer in the example bel
 
 ### An example
 
-This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. They could live with a fall of 270 thousand. The forecasts are invented too. Every holding is rounded to a multiple of 5%.
+This is the invented household from the [IPS SOP](investment-policy-statement-sop.md#an-example), with 960 thousand invested. Their loss limit, calculated from their plan, is 273 thousand. The forecasts are invented too. Every holding is rounded to a multiple of 5%.
 
-| Stocks in total | US | Other developed | Emerging | Treasuries | Other bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 270? |
+| Stocks in total | US | Other developed | Emerging | Treasuries | Other bonds | Cash | Would have fallen, 2007 to 2009 | In thousands of dollars | Within 273? |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 40% | 20% | 15% | 5% | 30% | 25% | 5% | 21% | 206 | Yes |
 | 45% | 25% | 15% | 5% | 25% | 25% | 5% | 25% | 238 | Yes |
 | 50% | 25% | 20% | 5% | 25% | 20% | 5% | 28% | 269 | Only just |
 | 60% | 30% | 25% | 5% | 20% | 15% | 5% | 34% | 328 | **No** |
 
-The falls are measured from the month-end prices of six funds. They are history, before fees and tax, and a future fall could be larger. The mix with half in stocks passes by less than 1 thousand, so the firm would say that it leaves no room.
+The falls are measured from the month-end prices of six funds. They are history, before fees and tax, and a future fall could be larger. The mix with half in stocks passes by only 4 thousand, so the firm would say that it leaves no room.
 
 The firm then lowered each of the five forecasts by half a point a year, one at a time. No stock holding in any of the four mixes changed after rounding. In one case, 5% of the portfolio moved from other bonds to Treasuries.
 
@@ -94,7 +94,7 @@ Your IPS sets a corridor around each target. The firm also watches stocks in tot
 
 ### Where it fits
 
-Asset allocation is the fourth link in the [chain of advice](README.md#how-the-processes-fit-together). It takes the loss you can accept and the return you need from the IPS, and gives back mixes to choose from. Buying and selling to reach the target comes after it.
+Asset allocation is the fourth link in the [chain of advice](README.md#how-the-processes-fit-together). It takes your loss limit and the return you need from the IPS, and gives back mixes to choose from. Buying and selling to reach the target comes after it.
 
 ### What it does not do
 
@@ -173,7 +173,7 @@ flowchart LR
 ### Preconditions
 
 - For stage A: the prices of each measuring fund are current in fafnir.
-- For stage B: the building blocks were approved in the last 12 months, and the client's required return and acceptable loss are known (IPS SOP, steps B1 to B3).
+- For stage B: the building blocks were approved in the last 12 months, and the client's required return and loss limit are known (IPS SOP, steps B1 to B3).
 - For stage C: P11 is met, and the advisory agreement lets the firm decide tilts, or the client has approved this one.
 - For stage D: the client's IPS is approved and in the book of record, and every holding has a class.
 
@@ -183,7 +183,7 @@ flowchart LR
 |---|---|---|
 | Month-end and daily prices of the measuring funds | fafnir | The nightly load |
 | Capital market assumptions (CMAs): return and volatility forecasts, with their model version and date | A dated file | fafnir |
-| Required return, acceptable loss, capacity for loss, limits and restrictions | `ips.toml`, in draft | [IPS SOP](investment-policy-statement-sop.md), steps B1 to B3 |
+| Required return, loss limit, capacity for loss, limits and restrictions | `ips.toml`, in draft | [IPS SOP](investment-policy-statement-sop.md), steps B1 to B3 |
 | The plan's costs and inflation | `plan.toml` | [Financial plan SOP](financial-plan-sop.md) |
 | Holdings, and the target in force | The client's `.port` file | Book of record |
 
@@ -329,7 +329,7 @@ These steps do the work of step B4 in the IPS SOP.
 
 #### B1. Choose the shares in stocks to test
 
-Take the acceptable loss and the capacity for loss from the draft IPS. Choose at least three shares in stocks, in steps of 5 or 10 points: one whose worst fall is well inside both, one near the smaller, and one just beyond it, so that the client sees where the limit is. Include the least risky share that reaches the required return.
+Take the loss limit, the most in stocks it allows and the capacity for loss from the draft IPS. Choose at least three shares in stocks, in steps of 5 or 10 points: one whose worst fall is well inside both, one near the smaller, and one just beyond it, so that the client sees where the limit is. Include the least risky share that reaches the required return.
 
 - **Who:** Portfolio manager
 - **Check:** The shares and the reason for each are in the notes.
@@ -590,3 +590,4 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
 | 1.0 | 2026-12-28 | Claude, for the owner | Approved. No policy, step or record changes from 0.6. |
 | 1.1 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP, which is now in force. No policy changes. |
 | 1.2 | 2026-12-30 | Claude, for the owner | Steps A4 and E1 use the set in use, under the capital market assumptions SOP, and read its files. No policy changes. |
+| 1.3 | 2026-12-30 | Claude, for the owner | The loss limit from version 2.0 of the IPS SOP takes the place of the loss the client stated (section 2, the preconditions, the inputs and step B1). No policy changes. |

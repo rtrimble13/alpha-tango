@@ -4,7 +4,7 @@ description: Builds or updates a household's comprehensive financial plan from a
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The balance sheet comes from beans 1.4.0 or later. The planning return and market history come from fafnir through duk; without approved capital market assumptions the plan still runs, and no goal can be called Secure. The tax estimate uses ouch.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   domain: wealth-planning
   summary: "Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS."
 ---
@@ -69,7 +69,8 @@ python scripts/plan_tool.py render plan.toml --out plan/ [--previous last-plan.t
 | The planning return | `cma.csv` of the firm's set in use, which `capital-market-assumptions` saves and releases. Without one, `duk forecast cma --date MONTH-END --horizon 10y --csv` | The 10-year `exp_return_geo` and `volatility` for each class, `inflation_assumption`, the model version and the run (M.2). If fafnir has none approved, leave `[rates.planning]` out. A set may be used to the end of the fourth month after its own |
 | Market history | `duk ph SPY --adj --close -f month -s 1999-01-01 -e MONTH-END --csv -o SPY.csv`, for a fund of each class | For `fall` (M.5). End on a complete month |
 | This year's tax, and a choice that changes it | `ouch estimate`, `ouch scenario compare` | Today's law, 2025 and 2026. For a later year, say so |
-| The client's capacity for loss, for the IPS | `plan_tool.py capacity` | Dollars, for the goals the client counts on (M.11) |
+| The client's loss limit and capacity for loss, for the IPS | `plan_tool.py capacity --extra-years N` | Dollars, for the goals the client counts on. N is how many more years they would work, 0 to 2 (M.11) |
+| What a mix's fall would mean for them | `plan_tool.py capacity --fall 0.27` | The earliest year they could stop work after it, in each case (M.11) |
 | The required return as the IPS computes it | `ips_tool.py required-return`, in `investment-policy` | Checks the hand-over (M.7) |
 
 ---
@@ -114,7 +115,7 @@ For each gap and each issue, test the present course and at least one alternativ
 1. Read Section R. `render`, then complete the checklist in R.4.
 2. Give the adviser: any need that is not Secure; anything not run or missing; the three actions that matter most; then the files.
 3. The plan stays a **draft** until someone who did not prepare it reviews it, or the preparer does on a later day (V13).
-4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity` for the IPS.
+4. After the client decides, record each decision and date, render again, and run `handover` for the goal level they kept, and `capacity --extra-years` for the IPS.
 5. When the IPS has a mix, run `project` with `--ips` and `--cma` (M.12). Tell the adviser of every goal level marked `worse` before the IPS is approved.
 
 ### Task 2: Update
