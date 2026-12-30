@@ -22,7 +22,7 @@ The taxonomy is meant to grow one domain at a time. A domain is created by the f
 | `factor-analysis` | Active | Six skills on fafnir's factor data: `factor-exposure-report`, `factor-performance-attribution`, `factor-risk-decomposition`, `factor-return-review`, `candidate-factor-evaluation`, `factor-model-health`. Decided in [ADR 0002](adr/0002-factor-analysis-domain.md); see the [proposal](#proposal-factor-analysis). |
 | `risk-and-forecasting` | Active | Four skills on fafnir's forecast platform: `capital-market-assumptions` 0.1.0 (built: the firm's quarterly set, saved, checked, explained, released and watched, under the [capital market assumptions SOP](sop/capital-market-assumptions-sop.md)), and `volatility-outlook`, `expected-return-review` and `forecast-model-health` (planned). Accepted in [ADR 0004](adr/0004-risk-and-forecasting-domain.md); see the [proposal](#proposal-risk-and-forecasting). |
 | `portfolio-management` | Active | `portfolio-analytics` 0.5.0: an attribution report, and a standardized performance report on portable's `pert`, with `pert chart`'s figures beside the tables, for the total portfolio and, in absolute terms, each account, and the portfolio against its IPS; holdings and concentration, and Brinson attribution once `pert` has it, are its planned tasks. `portfolio-optimization` 0.2.0: the optimization an IPS calls for, reading the IPS `investment-policy` keeps, on portable's `po`, the target allocation and the tax-aware trades to it; the `rebalancing` candidate became its Task 2. `investment-policy` 0.10.0: the IPS itself, written by interview as an `ips/1.0` file and rendered, its SAA measured by `po` and `risky` and applied to the `.port` by the owner, and the book checked against it. Accepted in [ADR 0005](adr/0005-portfolio-management-domain.md), [ADR 0006](adr/0006-portfolio-optimization-skill.md) and, for the IPS, [ADR 0007](adr/0007-investment-policy-skill.md); see the [proposal](#proposal-portfolio-management). |
-| `risk-management` | Candidate | `market-risk` (VaR, expected shortfall, stress tests; may call `factor-risk-decomposition` for the factor view); `liquidity-risk` |
+| `risk-management` | Active | `market-risk` 0.1.0: the standard risk report on a portfolio kept in portable, with charts: exposure, volatility, value at risk, stress tests, factors, bonds, options and the IPS's risk limits. Decided in [ADR 0010](adr/0010-risk-management-domain.md); see the [proposal](#proposal-risk-management). Candidate: `liquidity-risk` |
 | `wealth-planning` | Active | `financial-plan` 0.4.0: a household's goals tested month by month against its economic balance sheet, with cover, reserve, recommendations and the hand-over to the IPS, under the [financial plan SOP](sop/financial-plan-sop.md). Tax-aware withdrawals are a later task of it. `client-onboarding` 0.1.0: the record of taking on a client, from the folder and the disclosures to the check before the first trade, under the [client onboarding SOP](sop/client-onboarding-sop.md). Accepted in [ADR 0009](adr/0009-wealth-planning-domain.md). |
 
 When a new domain arrives, check that its skills' descriptions and the existing ones don't overlap. For example, `equity-valuation` 2.1.0 stopped listing curve work ahead of a `fixed-income` skill (item E5 below).
@@ -173,7 +173,7 @@ Every skill also uses the existing reads for prices, identity and the trading ca
 
 - `performance-attribution` (in `portfolio-management`) is Brinson attribution; factor attribution is requested here.
 - `equity-screening` ranks a universe on a factor; `candidate-factor-evaluation` judges whether a factor belongs in the model.
-- `market-risk` covers VaR, expected shortfall and stress tests; the factor view of risk is here.
+- `market-risk` covers a `.port`'s VaR, expected shortfall and stress tests, and its factor exposures and factor risk as portable reads them; the factor risk of fafnir's own model portfolios is here.
 - `technical-analysis` covers chart signals on one instrument and excludes factor returns.
 
 **Scope and limits.** U.S. common stocks with Sharadar statements, primary share class; funds, ETFs and secondary classes have no exposures in the first model. History starts in 1999. Delisting returns are imputed from the recorded reason, market cap steps at filing dates, and industries come from SEC-assigned SIC codes. Each skill repeats the limits that touch its output.
@@ -478,6 +478,28 @@ Decided in [ADR 0005](adr/0005-portfolio-management-domain.md), with optimizatio
 - Factor attribution and exposures: `factor-analysis`.
 - Forecasts and capital-market assumptions: `risk-and-forecasting`.
 - Forecasts for `po`'s expected returns: `risk-and-forecasting`, and portable once it reads fafnir's forecast platform (portable ADR 0063).
+
+### Proposal: risk-management
+
+Decided in [ADR 0010](adr/0010-risk-management-domain.md). Skills that say what a portfolio could lose. portable's `risky` computes every figure, from the holdings in a `.port` file.
+
+| Task (in `market-risk`) | Status | Reads |
+|---|---|---|
+| 1. Risk report: exposure and concentration, volatility and its sources, value at risk and expected shortfall with a backtest, drawdown and tail dependence, stress tests and replays, factors, bonds and options, the IPS's ex-ante limits; with risky's charts, as HTML and PDF | 0.1.0 | `risky exposure`, `vol`, `var`, `backtest`, `drawdown`, `tail`, `stress`, `factors`, `factor-risk`, `duration`, `greeks`; `pt info`, `holdings`, `instrument` |
+| 2. What changed: two risk reports of one portfolio side by side, and the holdings behind the difference | Candidate | two `report.json` files |
+
+**Depends on.** portable 0.51.0 or later; the output schemas `risky-exposure-1.2`, `risky-vol-1.1`, `risky-var-1.2`, `risky-backtest-1.2`, `risky-drawdown-1.1`, `risky-tail-1.1`, `risky-stress-1.2`, `risky-factors-1.1`, `risky-factor-risk-1.1`, `risky-duration-1.1` and `risky-greeks-1.1`. A new major of any of them is a skill update.
+
+**Possible requests to portable**, none needed for 0.1.0:
+
+- volatility and value at risk for a portfolio that holds options, by revaluing them over past days;
+- effective duration of a bond fund, as the owner states it from a source, so that a rate scenario moves it.
+
+**Not here.**
+
+- What a portfolio earned, and its realized risk: `portfolio-management`.
+- Factor risk of fafnir's own model portfolios: `factor-analysis`.
+- Stored forecasts for one series: `risk-and-forecasting`.
 
 ## Tooling strategy
 

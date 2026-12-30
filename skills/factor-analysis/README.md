@@ -21,5 +21,5 @@ Out of scope, and covered elsewhere:
 
 - screening securities on fundamental factors (`equity-research`, `equity-screening`);
 - Brinson attribution, rebalancing and portfolio analytics (`portfolio-management`, planned);
-- VaR, expected shortfall and stress tests (`risk-management`, planned);
+- VaR, expected shortfall and stress tests, and the factor risk of a portfolio kept in portable (`risk-management`);
 - operating the factor platform: adding or retiring a factor lives in fu, and the daily runs in fafnir.
