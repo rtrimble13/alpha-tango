@@ -4,7 +4,7 @@ description: Develops an investment policy statement (IPS) for a portfolio kept 
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The SAA's ex-ante figures need portable 0.34.0 or later (bmk, po and risky on PATH), and 0.37.0 for a volatility forecast and price history for the SAA's proxies; without portable the skill can draft, validate and render an IPS and says which figures are missing. PDF needs WeasyPrint, Chromium or Chrome.
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
   domain: portfolio-management
   summary: "Develops a CFA-standard investment policy statement as a structured ips.toml, rendered to Markdown and PDF, and translated for portable and the other portfolio skills."
 ---

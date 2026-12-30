@@ -1156,6 +1156,21 @@ def test_evidence_from_another_book_is_refused(doc):
         ips.read_evidence(doc, FIX)
 
 
+def test_t12_shows_no_return_when_the_frontier_was_historical(doc):
+    ev = ips.read_evidence(doc, FIX)
+    ev["po_frontier"]["source"] = "historical"
+    ret = ips.saa_checks(doc, ev)[0]
+    assert ret["check"] == "Expected return against the required return"
+    assert ret["saa"] == "not tested" and ret["verdict"] == "Not tested"
+    assert "arithmetic" not in ret["saa"]
+
+
+def test_t12_shows_no_return_when_the_ips_states_no_basis(doc):
+    del doc["implementation"]
+    ret = ips.saa_checks(doc, ips.read_evidence(doc, FIX))[0]
+    assert ret["saa"] == "not tested" and ret["verdict"] == "Not tested"
+
+
 def test_returns_on_different_bases_are_not_compared(doc):
     doc["implementation"]["expected_returns"]["basis"]["net_of_fees"] = False
     rows = ips.saa_checks(doc, ips.read_evidence(doc, FIX))

@@ -150,7 +150,7 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 |---|---|---|
 | D1 | The required return (M.3) | T-2, T-3, V9 |
 | D2 | Each limit compared with the SAA's figure from the cited run, when the run measures it in the limit's convention; otherwise "not measured" | T-12 |
-| D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |
+| D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis. No return is shown when that run's expected returns are historical, or when `[implementation]` does not state their basis | T-12 |
 | D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |
 | D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |
 | D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the three losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |

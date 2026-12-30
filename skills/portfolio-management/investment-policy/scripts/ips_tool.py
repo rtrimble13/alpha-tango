@@ -2221,13 +2221,24 @@ def saa_checks(doc: dict[str, Any], ev: dict[str, Any]) -> list[dict[str, str]]:
     if fr:
         arith, vol = dec(fr["expected_return"]), dec(fr["volatility"])
         geo = geometric(arith, vol)
-        verdict = returns_verdict(doc) or ("Meets" if geo >= dec(ro["required"]) else "Falls short")
+        # A historical frontier is run only to read volatility. Its average is not
+        # an expected return, and neither is a run whose basis the IPS does not state.
+        untested = fr.get("source") == "historical" or not doc.get("implementation", {}).get(
+            "expected_returns"
+        )
+        if untested:
+            saa, verdict = "not tested", "Not tested"
+        else:
+            saa = (
+                f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3). Over ten years, "
+                f"{ten_year_range(geo, vol)} a year nine times in ten (D12)"
+            )
+            verdict = returns_verdict(doc) or ("Meets" if geo >= dec(ro["required"]) else "Falls short")
         rows.append(
             {
                 "check": "Expected return against the required return",
                 "ips": f"{pct(ro['required'])} required (geometric)",
-                "saa": f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3). Over ten years, "
-                f"{ten_year_range(geo, vol)} a year nine times in ten (D12)",
+                "saa": saa,
                 "source": fr["file"],
                 "verdict": verdict,
             }

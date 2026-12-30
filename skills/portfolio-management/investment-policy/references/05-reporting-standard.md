@@ -35,7 +35,7 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). The rendered IP
 
 Table IDs are stable; T-1, T-6, T-7, T-8, T-9, T-18, T-19 and T-21 appear only when the IPS has their content. Rates render as percentages to two places (D1's steps to four); dollars to the cent; dates ISO. Every number is the TOML file's, D1's, or a cited run's.
 
-T-12's results: **Meets** or **Falls short** for the required return; **Within** or **Breaches** for a limit measured on the SAA; **Not measured** for an ex-ante limit no cited run measures in its convention; **Monitored** for an ex-post limit, which only the portfolio's own record can test; **Not compared** when the expected returns and the requirement are on different bases.
+T-12's results: **Meets** or **Falls short** for the required return; **Not tested** when the cited run's expected returns are historical, or when `[implementation]` does not state their basis; **Within** or **Breaches** for a limit measured on the SAA; **Not measured** for an ex-ante limit no cited run measures in its convention; **Monitored** for an ex-post limit, which only the portfolio's own record can test; **Not compared** when the expected returns and the requirement are on different bases.
 
 ### R.3 Language
 

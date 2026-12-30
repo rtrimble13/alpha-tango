@@ -4,6 +4,14 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
+The IPS and building-blocks schemas are unchanged, and so are the portable requirements.
+
+### Fixed
+
+- T-12 shows no expected return when the cited `po frontier` run used historical expected returns, or when `[implementation]` does not state their basis. A historical run is cited for volatility only. T-12 had printed that run's past average as the SAA's expected return.
+
 ## [0.10.0] - 2026-12-28
 
 The IPS and building-blocks schemas are unchanged, and so are the portable requirements.
