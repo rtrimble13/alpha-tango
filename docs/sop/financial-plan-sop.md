@@ -6,7 +6,7 @@
 | **Version** | 1.1 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending, for version 1.1; on 2026-12-23, as version 0.4 and the change in 0.5. CCO, on the pull request that made this version 1.0. |
+| **Approved by** | COO, on 2026-12-30, as version 1.1. CCO, on the pull request that made this version 1.0. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 

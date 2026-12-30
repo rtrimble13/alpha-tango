@@ -6,7 +6,7 @@
 | **Version** | 1.2 |
 | **Effective date** | 2026-12-28 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO: pending, for version 1.2; on 2026-12-29, as version 1.1. CCO, on 2026-12-28, as version 0.6. |
+| **Approved by** | COO, on 2026-12-30, as version 1.2. CCO, on 2026-12-28, as version 0.6. |
 | **Next review** | By 2027-12-28 |
 | **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
 
