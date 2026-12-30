@@ -459,8 +459,9 @@ def _html_table(rows: list[str], caption: str | None) -> str:
         return f"<tr{total}>{line('td', cells)}</tr>"
 
     top = f"<caption>{_inline(caption)}</caption>" if caption else ""
+    room = "" if short else '<div class="room"></div>'  # keeps the title and header with the first row
     return (
-        f"<table{size}>{top}<thead><tr>{line('th', head)}</tr></thead>"
+        f"{room}<table{size}>{top}<thead><tr>{line('th', head)}</tr></thead>"
         f"<tbody>{''.join(row(r) for r in body)}</tbody></table>"
     )
 

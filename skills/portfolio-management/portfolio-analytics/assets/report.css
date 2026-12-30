@@ -26,6 +26,7 @@ table.wide td:first-child { white-space: nowrap; }
 td.r { white-space: nowrap; }
 .day { white-space: nowrap; }
 tr, table.keep { break-inside: avoid; }
+.room { display: none; }
 tr.total td { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
 figure { margin: 1em 0 1.4em; break-inside: avoid; }
 figcaption { margin-bottom: 0.4em; font-size: 9pt; break-after: avoid; }
@@ -35,4 +36,4 @@ blockquote p { margin: 0.4em 0; }
 code { font: 0.88em Menlo, Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
 @media screen { body { font-size: 11pt; } main { max-width: 9in; } table { font-size: 9.5pt; } table.wide { font-size: 8.5pt; } }
 @media screen and (max-width: 700px) { table { display: block; overflow-x: auto; } }
-@media print { main { max-width: none; padding: 0; } figure img { max-height: 3.75in; object-fit: contain; object-position: left; } }
+@media print { .room { display: block; height: 1.3in; margin-bottom: -1.3in; break-inside: avoid; break-after: avoid; } main { max-width: none; padding: 0; } figure img { max-height: 3.75in; object-fit: contain; object-position: left; } }
