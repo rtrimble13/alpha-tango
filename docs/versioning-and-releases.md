@@ -86,7 +86,8 @@ make versions
 
 ```text
 PR with version bump ──► CI passes ──► merge to main ──► release workflow
-                                                          1. runs the tests and validator
+                                                          1. runs the tests, unless the pull request
+                                                             already tested exactly these files
                                                           2. finds every skill whose <name>-v<version> tag is missing
                                                           3. builds <name>-<version>.zip and .sha256
                                                           4. creates the tag and GitHub release, with the
