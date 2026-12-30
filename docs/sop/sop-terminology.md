@@ -145,7 +145,7 @@ The tools were written for one person managing their own money, so some of their
 | **Point in time** | Using only what was known on the as-of date. |
 | **Book of record** | The firm's own record of a client's accounts, holdings and transactions: the client's `.port` file. |
 | **Source file** | The one file a document is produced from. The IPS's is `ips.toml`; its PDF is a copy. |
-| **Client folder** | The private location that holds a client's files. It is never a repository, public or private, that holds code or SOPs. A [standard](client-folder.md) sets its layout. |
+| **Client folder** | The private location that holds a client's files. It is never a repository, public or private, that holds code or SOPs, except for [invented clients](client-folder.md#invented-clients). A [standard](client-folder.md) sets its layout. |
 | **Exception** | A result outside the policy, or a step that could not be completed as written. |
 | **Exception log** | The firm's dated list of exceptions, waivers and extensions, with who decided and why. Kept in the firm's private files. |
 

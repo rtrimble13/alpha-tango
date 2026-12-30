@@ -4,7 +4,13 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ## 2026-12-30
 
+### Added
+
+- [Specimen client documents](docs/sop/specimens/README.md) for a firm that does not exist: relationship summary, brochure, brochure supplement, privacy notice, advisory agreement, and the list of versions the `client-onboarding` skill reads. `scripts/specimens.py` prints them with "SPECIMEN" on every page. They are for testing on invented households only.
+
 ### Changed
+
+- [The client folder](docs/sop/client-folder.md#invented-clients): an exception to rule 3. Folders of invented clients, with codes from C901, may be kept in `portable/docs/case-studies/`.
 
 - [Capital market assumptions SOP](docs/sop/capital-market-assumptions-sop.md) 1.0 and [client onboarding SOP](docs/sop/client-onboarding-sop.md) 1.0, approved and in force. Nothing in their policies, steps or records changes from the approved drafts.
 - [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.1, [investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 1.3 and [asset allocation SOP](docs/sop/asset-allocation-sop.md) 1.2: the steps that use an expected return take it from the set in use, the one set the firm has released. No policy changes.

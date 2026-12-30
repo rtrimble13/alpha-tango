@@ -7,6 +7,7 @@ The commands, hooks and CI checks that keep the repository consistent. Everythin
 - [Setup](#setup)
 - [make targets](#make-targets)
 - [skillkit](#skillkit)
+- [specimens](#specimens)
 - [What validate checks](#what-validate-checks)
 - [Pre-commit hooks](#pre-commit-hooks)
 - [CI jobs](#ci-jobs)
@@ -75,6 +76,10 @@ python3 scripts/skillkit.py notes equity-valuation --version 1.0.0
 ```
 
 Inside GitHub Actions, findings print as `::error` and `::warning` annotations on the affected file and line.
+
+## specimens
+
+`scripts/specimens.py --out <folder>` prints the [specimen client documents](sop/specimens/README.md) as PDFs, with "SPECIMEN" on every page. It needs pandoc and Chrome or Chromium, which nothing else here does. It refuses a file that does not say it is a specimen.
 
 ## What validate checks
 
