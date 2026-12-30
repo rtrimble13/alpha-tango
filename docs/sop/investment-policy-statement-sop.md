@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.2 |
+| **Version** | 1.3 |
 | **Effective date** | 2026-12-27 |
 | **Owner** | Adviser |
-| **Approved by** | COO: pending, for version 1.2; on 2026-12-27, as version 1.1. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | COO: pending, for version 1.3; on 2026-12-29, as version 1.2. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -268,12 +268,12 @@ If two people own the money, ask each one. Use the smaller loss unless they agre
 
 #### B4. Prepare the candidate mixes
 
-Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. For each, find the estimated growth, volatility and worst fall, at the same weights and costs.
+Choose at least three mixes across the range the tolerance allows. Stage B of the [asset allocation SOP](asset-allocation-sop.md#b-build-a-clients-mixes) says how to divide each one. For each, find the estimated growth, volatility and worst fall, at the same weights and costs. The estimated growth comes from the set in use ([capital market assumptions SOP](capital-market-assumptions-sop.md)).
 
 - **Who:** Portfolio manager
 - **With:** `ips_tool.py expected` for the returns, after the plan's costs; `ips_tool.py mixes`, whose script `measure.sh` runs `po frontier` and `plan_tool.py fall` for each mix; `ips_tool.py compare` to set them side by side
 - **Check:** Every mix has all three figures from the same date and funds. The least risky mix that reaches the required return is among them.
-- **If not:** If fafnir has no approved assumptions, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
+- **If not:** If no set is in use, leave out the growth column, and follow P8. If no mix within tolerance reaches the required return, X3.
 - **Meets:** P6, P7, P8
 
 #### B5. Choose the mix with the client [Critical]
@@ -562,7 +562,7 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
   - alpha-tango: [ADR 0007](../adr/0007-investment-policy-skill.md), the IPS file and what computes each figure; [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), the required return, limits and corridors; [interview](../../skills/portfolio-management/investment-policy/references/02-interview.md), the ability rubric
   - portable: [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the allocation policy and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), how a benchmark is built, assigned from a date and disclosed when it changes
   - fafnir: [`duk forecast cma`](https://github.com/rtrimble13/fafnir/blob/main/doc/duk.md)
-- **Related SOPs:** [Financial plan SOP](financial-plan-sop.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); [asset allocation SOP](asset-allocation-sop.md)
+- **Related SOPs:** [Financial plan SOP](financial-plan-sop.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); [asset allocation SOP](asset-allocation-sop.md); [capital market assumptions SOP](capital-market-assumptions-sop.md)
 
 ## 10. Revision history
 
@@ -575,3 +575,4 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | 1.0 | 2026-12-27 | Claude, for the owner | Approved. No policy, step or record changes from 0.4. |
 | 1.1 | 2026-12-27 | Claude, for the owner | Step B4 points to the asset allocation SOP for how a mix is divided, and uses the skill's script to measure each one. No policy changes. |
 | 1.2 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP for the plan and the trades. Step B4 drops a sentence that applied while the asset allocation SOP was a draft. No policy changes. |
+| 1.3 | 2026-12-30 | Claude, for the owner | Step B4 takes the estimated growth from the set in use, under the capital market assumptions SOP. No policy changes. |

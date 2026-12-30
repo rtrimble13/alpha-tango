@@ -1,15 +1,13 @@
 # Client onboarding SOP
 
-> **Draft: not in force.**
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.2 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-30 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-29, as version 0.2. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-29, as version 0.2. CCO, on 2026-12-30, as version 0.2. |
+| **Next review** | By 2027-12-30 |
 | **Runs when** | Someone asks about becoming a client; a client adds an account, a service or a decision-maker, or thinks of moving a retirement account |
 
 ## 1. Summary
@@ -597,7 +595,7 @@ An agent may prepare a list, a summary or a comparison for the operator. It neve
 - **Professional standards:** CFA Institute Standards of Professional Conduct III(A) Loyalty, Prudence, and Care; III(C) Suitability; III(E) Preservation of Confidentiality; V(B) Communication with Clients and Prospective Clients; VI(A) Avoid or Disclose Conflicts; VI(C) Referral Fees
 - **Good practice:** SEC, NASAA and FINRA bulletin on [adding a trusted contact](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-trusted-contact). It is written for brokerage accounts. No rule was found that requires an adviser to ask.
 - **Methods in the codebases:** portable: [importing from a custodian](https://github.com/rtrimble13/portable/blob/main/docs/broker-import.md); [ADR 0015](https://github.com/rtrimble13/portable/blob/main/docs/adr/0015-in-kind-transfers-and-opening-positions.md), in-kind transfers and opening positions
-- **Related documents:** [The client folder](client-folder.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); [financial plan SOP](financial-plan-sop.md); [investment policy statement SOP](investment-policy-statement-sop.md); [portfolio implementation SOP](portfolio-implementation-sop.md), a draft; `client-review-sop.md`, `fees-and-billing-sop.md`, `book-of-record-sop.md`, `client-privacy-and-incident-response-sop.md`, `compliance-program-sop.md` and `books-and-records-sop.md`, planned
+- **Related documents:** [The client folder](client-folder.md); [economic balance sheet SOP](economic-balance-sheet-sop.md); [financial plan SOP](financial-plan-sop.md); [investment policy statement SOP](investment-policy-statement-sop.md); [portfolio implementation SOP](portfolio-implementation-sop.md); `client-review-sop.md`, `fees-and-billing-sop.md`, `book-of-record-sop.md`, `client-privacy-and-incident-response-sop.md`, `compliance-program-sop.md` and `books-and-records-sop.md`, planned
 
 ## 10. Revision history
 
@@ -605,3 +603,4 @@ An agent may prepare a list, a summary or a comparison for the operator. It neve
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Claude, for the owner | First draft. The owner chose the start of the asset-based fee (P9). |
 | 0.2 | 2026-12-29 | Claude, for the owner | Uses the new `client-onboarding` skill in stages A, B, C and E. The agreement summary, the delivery record and the identity record are files a program can read. No policy changes. |
+| 1.0 | 2026-12-30 | Claude, for the owner | Approved. No policy, step or record changes from 0.2. |

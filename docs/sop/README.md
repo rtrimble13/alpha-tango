@@ -99,7 +99,7 @@ Two consequences:
 
 | Order | SOP file | Covers | Tools and skills | Tool support | Status |
 |---|---|---|---|---|---|
-| 7 | [`client-onboarding-sop.md`](client-onboarding-sop.md) | Accepting a client, disclosures, the agreement and its authority, fact-finding, moving accounts, opening the client's files | `client-onboarding`, `pt` | Partial | Draft |
+| 7 | [`client-onboarding-sop.md`](client-onboarding-sop.md) | Accepting a client, disclosures, the agreement and its authority, fact-finding, moving accounts, opening the client's files | `client-onboarding`, `pt` | Partial | In force |
 | Later | `client-review-sop.md` | The scheduled review, life events, updating each document in order | The skills of the SOPs it calls | Partial | Planned |
 | Later | `fees-and-billing-sop.md` | Calculating, checking and recording advisory fees | `pt` records fees paid; it does not calculate them | Manual | Planned |
 
@@ -109,7 +109,7 @@ Two consequences:
 |---|---|---|---|---|---|
 | Later | `book-of-record-sop.md` | Importing custodian data, reconciling, pricing and valuing | `pt`, portable's `broker-import` | Good | Planned |
 | Later | `market-data-operations-sop.md` | The nightly load, data-quality review, recovery | fafnir, dorq, `fafnir-dba`, `fafnir-stand-to` | Good | Planned |
-| 6 | [`capital-market-assumptions-sop.md`](capital-market-assumptions-sop.md) | Approving the method behind the firm's expected returns, volatilities and correlations; releasing, checking and correcting each quarter's figures | norn, `duk forecast cma` | Partial | Draft |
+| 6 | [`capital-market-assumptions-sop.md`](capital-market-assumptions-sop.md) | Approving the method behind the firm's expected returns, volatilities and correlations; releasing, checking and correcting each quarter's figures | `capital-market-assumptions`, norn, `duk forecast cma` | Partial | In force |
 | Later | `model-governance-sop.md` | Approving, monitoring and retiring factor and forecast models | fu, norn, `factor-model-health`, `fafnir-factors`, `fafnir-forecasts` | Partial | Planned |
 
 ### Compliance and resilience
@@ -132,7 +132,7 @@ These limits shape the procedures. Each SOP says what a person does instead.
 - **One household at a time.** A beans ledger and a `.port` file each hold one household. Nothing adds up assets, exceptions or trades across clients.
 - **Planning stops at the numbers.** The `financial-plan` skill tests goals and sizes insurance cover, and `ouch` estimates this year's tax. People review policies and estate documents, and refer the client to a specialist ([financial plan SOP](financial-plan-sop.md#8-skills-and-tools)). Retirement-spending support is planned as [Operation Longevity Planning](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-longevity-master-roadmap.md), whose build has not started.
 - **No order entry.** `po` proposes trades. People place them with the custodian, then record them in the `.port` file.
-- **Capital market assumptions are not in use yet.** The operator saves them from fafnir (`duk forecast cma`), and the `investment-policy` skill reads the file. None is approved yet. The model's first version is to cover the nine classes on the firm's list. The [asset allocation SOP](asset-allocation-sop.md#a4-set-the-forecasts) says what is used until then.
+- **Capital market assumptions are not in use yet.** The `capital-market-assumptions` skill saves them from fafnir, and the `financial-plan` and `investment-policy` skills read its files. No set has been released yet. The model's first version is to cover the nine classes on the firm's list. The [asset allocation SOP](asset-allocation-sop.md#a4-set-the-forecasts) says what is used until then.
 - **No claim of GIPS compliance.** portable's methods are modelled on the GIPS standards, and it says that no compliance is claimed. Presenting reports to other readers is outside [its scope](https://github.com/rtrimble13/portable/blob/main/docs/adr/0064-the-standard-binds-what-changes-a-number.md), so client reports need the firm's own review.
 - **No client-relationship, billing, document-signing or records-archive system.**
 

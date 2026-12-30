@@ -1,6 +1,6 @@
 # The client folder
 
-- Status: **Approved** by the owner, 2026-12-28, and in force.
+- Status: **Approved** by the owner, 2026-12-28, and in force. Homes added on 2026-12-30 from the client onboarding and capital market assumptions SOPs.
 
 How one client's files are named and arranged, so that a person or a program can find any of them without being told where it is. The SOPs say what each record is and who keeps it. This page says where the records sit together, and gives a home to those the SOPs leave open.
 
@@ -32,6 +32,8 @@ It supports the SOPs and is not a procedure. Where it differs from an approved S
 <client code>/
   client.toml                 who this is, and where the live books are
   agreement/                  advisory agreement and disclosures, as signed
+    transfers/<date>/         comparison and reasons for moving an account
+    custodian/                the custodian's forms
   journal/<year>/             contact notes, with their attachments
   ebs/<as-of date>/           economic balance sheet
     sources/                  statements and the document checklist
@@ -46,7 +48,7 @@ It supports the SOPs and is not a procedure. Where it differs from an approved S
   books/<date>/               closed copies of the .port file and the ledger
 ```
 
-The file names inside `ebs/`, `plan/`, `ips/` and `trades/` are those in the *Outputs* and *Records* sections of the [EBS](economic-balance-sheet-sop.md#outputs), [financial plan](financial-plan-sop.md#outputs), [IPS](investment-policy-statement-sop.md#outputs), [asset allocation](asset-allocation-sop.md#outputs) and [portfolio implementation](portfolio-implementation-sop.md#outputs) SOPs.
+The file names inside `agreement/` are those in the *Records* section of the [client onboarding SOP](client-onboarding-sop.md#7-records). The file names inside `ebs/`, `plan/`, `ips/` and `trades/` are those in the *Outputs* and *Records* sections of the [EBS](economic-balance-sheet-sop.md#outputs), [financial plan](financial-plan-sop.md#outputs), [IPS](investment-policy-statement-sop.md#outputs), [asset allocation](asset-allocation-sop.md#outputs) and [portfolio implementation](portfolio-implementation-sop.md#outputs) SOPs.
 
 ## Homes for the open records
 
@@ -55,6 +57,7 @@ The SOPs ask for these records and say only "client folder" or "client file", or
 | Record | Asked for by | Home |
 |---|---|---|
 | Advisory agreement and disclosures | Preconditions of the financial plan, IPS and portfolio implementation SOPs | `agreement/` |
+| What the agreement allows: scope, authority, fee, who decides | Client onboarding SOP, step B6 | `agreement/summary-<date>.toml` |
 | Contact notes, with the answer to "has anything changed?" | EBS, financial plan and IPS SOPs, stage E | `journal/<year>/` |
 | Advice declined, and requests outside the firm's scope | Financial plan SOP, section 6; IPS SOP, section 6 | `journal/<year>/` |
 | Insurance policies, estate documents, benefit booklets, tax return | Financial plan SOP, inputs | `plan/<date>/sources/` |
@@ -140,4 +143,4 @@ The live files need a backup of their own. The copies in the client folder are a
 
 ## The firm's private files
 
-These follow the same rules on dates and privacy, in one folder of their own. Their homes are already set: `allocation/` by the [asset allocation SOP](asset-allocation-sop.md#7-records), `trades/` by the [portfolio implementation SOP](portfolio-implementation-sop.md#7-records), and the exception log by the [guidelines](sop-guidelines.md#when-one-person-holds-the-senior-roles).
+These follow the same rules on dates and privacy, in one folder of their own. Their homes are already set: `assumptions/` by the [capital market assumptions SOP](capital-market-assumptions-sop.md#7-records), `allocation/` by the [asset allocation SOP](asset-allocation-sop.md#7-records), `trades/` by the [portfolio implementation SOP](portfolio-implementation-sop.md#7-records), and the exception log by the [guidelines](sop-guidelines.md#when-one-person-holds-the-senior-roles).

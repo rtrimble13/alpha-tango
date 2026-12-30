@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Effective date** | 2026-12-28 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO: pending, for version 1.1; on 2026-12-27, as version 0.6. CCO, on 2026-12-28, as version 0.6. |
+| **Approved by** | COO: pending, for version 1.2; on 2026-12-29, as version 1.1. CCO, on 2026-12-28, as version 0.6. |
 | **Next review** | By 2027-12-28 |
 | **Runs when** | The firm sets its building blocks, every 12 months; a client's investment policy statement is written or reviewed; every month, for drift; and when new estimates are approved |
 
@@ -284,13 +284,13 @@ A change to the reference mix or a setting changes the mix of every future clien
 
 #### A4. Set the forecasts
 
-Save the approved CMAs, with their model version and date. They hold a return and a volatility forecast for each class. Save the model's correlations from the same run too: they say how far the classes move together.
+Start from the set in use: the one set of CMAs the firm has released for every client ([capital market assumptions SOP](capital-market-assumptions-sop.md)). In this SOP, approved CMAs means that set. It holds a return and a volatility forecast for each class, and the correlations from the same run, which say how far the classes move together.
 
 The optimizer sets one class's forecast against another's, so all the stock forecasts must be made the same way. The model can allow for how expensive the market is, but only for US stocks. The optimizer is therefore given forecasts without that allowance, for all three stock classes. The file names them, and the skill refuses any other:
 
 | Class | Forecast given to the optimizer |
 |---|---|
-| US stocks | `ac_cma_building_block_exval`, saved as a second file |
+| US stocks | `ac_cma_building_block_exval`, in a second file of the set |
 | Other developed and emerging stocks | `ac_cma_payout_growth` |
 
 This choice only divides the stocks. What a whole mix may earn, in step B4, uses the main US forecast, which does allow for the price of the market. When US stocks are expensive, the client therefore sees the lower figure.
@@ -308,9 +308,9 @@ The expected return of a whole mix needs a figure for every class. For a class t
 The model now covers all nine classes ([norn#95](https://github.com/rtrimble13/norn/issues/95)), and its first version waits for approval. From then on a class uses its own figure, and the skill stops borrowing for it.
 
 - **Who:** Portfolio manager
-- **With:** `duk forecast cma`, once for every class and once for the second US forecast, as the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer) shows; `duk forecast covariance --correlation`; then `ips_tool.py assumptions`
+- **With:** `cma.csv`, `cma-optimizer.csv` and `correlation.json` in the set's folder, used as the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md#m12-dividing-a-mix-with-the-optimizer) shows; then `ips_tool.py assumptions`
 - **Check:** Every class has a return, its source, and a mark if it is borrowed. No figure is a past average, which the skill refuses. Every file has the same date, model and run.
-- **If not:** If no CMAs are approved, or the second US forecast is missing, record "no forecasts". Mixes are then built without them (X2).
+- **If not:** If no set is in use, or the second US forecast is missing, record "no forecasts". Mixes are then built without them (X2).
 - **Meets:** P3, P4
 
 #### A5. Review and approve the building blocks [Critical]
@@ -474,7 +474,7 @@ Use cash coming in or going out first, then sales that cost the least tax. Go ba
 
 - **Who:** Operator, reviewed by the portfolio manager
 - **With:** `ips_tool.py assumptions` and `expected`, then `po frontier`
-- **Check:** Within 30 days of new CMAs being approved, each client's mix has a new expected return beside its required return. The optimizer's new answer may be recorded beside it, but P10 does not let it change the mix.
+- **Check:** Within 30 days of a new set's release, each client's mix has a new expected return beside its required return. The optimizer's new answer may be recorded beside it, but P10 does not let it change the mix.
 - **If not:** Record the late ones in the exception log.
 - **Meets:** P10
 
@@ -575,7 +575,7 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
   - alpha-tango: [ADR 0006](../adr/0006-portfolio-optimization-skill.md) and [ADR 0007](../adr/0007-investment-policy-skill.md); the [optimization method](../../skills/portfolio-management/portfolio-optimization/references/03-method-selection.md), sections S.3 and S.10, on choosing and reading an optimizer; the [IPS method](../../skills/portfolio-management/investment-policy/references/03-ips-method.md), section M.8, on ranges, corridors and tilts, sections M.11 and M.12, on the building-blocks file and the optimizer
   - portable: [ADR 0061](https://github.com/rtrimble13/portable/blob/main/docs/adr/0061-po-from-first-principles.md), the optimizer, Black-Litterman and the robust objective; [ADR 0063](https://github.com/rtrimble13/portable/blob/main/docs/adr/0063-forecasts-are-read-through-duk.md), forecasts; [ADR 0048](https://github.com/rtrimble13/portable/blob/main/docs/adr/0048-policy-allocation-and-drift.md), the target in force and drift; [ADR 0050](https://github.com/rtrimble13/portable/blob/main/docs/adr/0050-benchmark-construction.md), benchmarks
   - norn: [methodology](https://github.com/rtrimble13/norn/blob/main/docs/methodology.md), section 8: which classes have an expected return, and how it is made
-- **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); [portfolio implementation SOP](portfolio-implementation-sop.md); [capital market assumptions SOP](capital-market-assumptions-sop.md), a draft
+- **Related SOPs:** [Investment policy statement SOP](investment-policy-statement-sop.md); [financial plan SOP](financial-plan-sop.md); [portfolio implementation SOP](portfolio-implementation-sop.md); [capital market assumptions SOP](capital-market-assumptions-sop.md)
 
 ## 10. Revision history
 
@@ -589,3 +589,4 @@ Checked on 2026-12-27 with portable 0.34.0 except where it says otherwise, `inve
 | 0.6 | 2026-12-27 | Claude, for the owner | Steps A4 and B2: the optimizer reads the firm's volatility forecast in place of past volatility, as P3 asks once it can, using `investment-policy` 0.9.0 and portable 0.37.0. No policy changes. |
 | 1.0 | 2026-12-28 | Claude, for the owner | Approved. No policy, step or record changes from 0.6. |
 | 1.1 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP, which is now in force. No policy changes. |
+| 1.2 | 2026-12-30 | Claude, for the owner | Steps A4 and E1 use the set in use, under the capital market assumptions SOP, and read its files. No policy changes. |

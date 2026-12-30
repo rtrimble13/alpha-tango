@@ -1,15 +1,13 @@
 # Capital market assumptions SOP
 
-> **Draft: not in force.**
-
 | | |
 |---|---|
-| **Status** | Draft |
-| **Version** | 0.3 |
-| **Effective date** | Not yet in force |
+| **Status** | Approved |
+| **Version** | 1.0 |
+| **Effective date** | 2026-12-30 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-29, as version 0.3. CCO: pending, on a later day. |
-| **Next review** | Within 12 months of approval |
+| **Approved by** | COO, on 2026-12-29, as version 0.3. CCO, on 2026-12-30, as version 0.3. |
+| **Next review** | By 2027-12-30 |
 | **Runs when** | Every quarter, to release new figures; every month, to check the figures in use; every 12 months, to review the method; and when a stated assumption changes or an error is found |
 
 ## 1. Summary
@@ -441,13 +439,13 @@ Checked on 2026-12-28 with fafnir 3.88.0, norn 0.39.1, `capital-market-assumptio
 | A4, A6 | None | Manual | People do these. | None needed |
 | A5, A7 | `norn model new`, `norn model publish`; `fafnir forecast promote` | Partial | norn's own guide for these steps is not written yet. Follow fafnir's operations guide. | [norn's roadmap](https://github.com/rtrimble13/norn/blob/main/ROADMAP.md), VM-A12 |
 | A1, A2, A6 | `capital-market-assumptions`: `method` | Good | It holds the list and the approval, and refuses a past average, an assumption without a source, and a review on the day of the work by the same person. People do the review. | None needed |
-| B1 | `capital-market-assumptions`: `save` | Good | It names each calculation, because fafnir's default would be the past average after version 1 is published. | [norn#107](https://github.com/rtrimble13/norn/issues/107) |
+| B1 | `capital-market-assumptions`: `save` | Good | It names each calculation, so the answer never depends on fafnir's default. | None needed |
 | B2 to B4, D1 | `capital-market-assumptions`: `check`, `release`, `watch` | Good | It counts weekdays, not trading days, when it says a release is late. | None needed |
 | C1 | `financial-plan`; `investment-policy`: `optimize`, `expected` | Good | Both accept a set to the end of the fourth month after its own. | None needed |
 | A1 | norn | Partial | There is no 20-year figure. A plan carries the 10-year one forward, and says so. | [norn#108](https://github.com/rtrimble13/norn/issues/108) |
 | C2 | `financial-plan`, `investment-policy` | Good | Each shows a range beside the return of the whole mix. The plan's is a little too wide, because it takes every class to fall at once. | None needed |
 
-When this SOP is approved, three others need small changes, so that they name the set in use: step B3 of the [financial plan SOP](financial-plan-sop.md), which takes the latest month-end; step B4 of the [IPS SOP](investment-policy-statement-sop.md); and steps A4 and E1 of the [asset allocation SOP](asset-allocation-sop.md), where "approved CMAs" will mean a released set.
+Three other SOPs name the set in use where they take a figure from it: step B3 of the [financial plan SOP](financial-plan-sop.md), step B4 of the [IPS SOP](investment-policy-statement-sop.md), and steps A4 and E1 of the [asset allocation SOP](asset-allocation-sop.md).
 
 ## 9. References
 
@@ -471,3 +469,4 @@ When this SOP is approved, three others need small changes, so that they name th
 | 0.1 | 2026-12-28 | Claude, for the owner | First draft |
 | 0.2 | 2026-12-28 | Claude, for the owner | The owner agreed that a set is released every quarter (P10). The use of each horizon is stated (P4, section 2, A1). |
 | 0.3 | 2026-12-28 | Claude, for the owner | Stages B and D run on the `capital-market-assumptions` skill (B1 to B4, D1). *Two returns agree* is now *Returns agree*, and tests the parts of each figure too. *One source* tests the stated assumptions (B2). A move is measured on both returns (P11). Plans and policies accept a set for as long as P10 allows, and show a range (section 8). |
+| 1.0 | 2026-12-30 | Claude, for the owner | Approved. No policy, step or record changes from 0.3. Section 8 says that three other SOPs now name the set in use, and that fafnir's default is no longer the past average (norn 0.40.0). |
