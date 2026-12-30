@@ -1,0 +1,20 @@
+# SPECIMEN. The disclosures in use at Example Advisers LLC, a firm that does not exist. For invented clients only.
+# The `client-onboarding` skill reads this file. Every version date is invented.
+schema = "firm-documents/1.0"
+
+[[document]]
+document = "relationship_summary"
+version = 2026-03-31
+
+[[document]]
+document = "brochure"
+version = 2026-03-31
+
+[[document]]
+document = "supplement"
+about = "Adviser One"
+version = 2026-03-31
+
+[[document]]
+document = "privacy_notice"
+version = 2026-03-31

@@ -1,6 +1,6 @@
 # The client folder
 
-- Status: **Approved** by the owner, 2026-12-28, and in force. Homes added on 2026-12-30 from the client onboarding and capital market assumptions SOPs.
+- Status: **Approved** by the owner, 2026-12-28, and in force. Homes added on 2026-12-30 from the client onboarding and capital market assumptions SOPs. The exception for [invented clients](#invented-clients) added on 2026-12-30.
 
 How one client's files are named and arranged, so that a person or a program can find any of them without being told where it is. The SOPs say what each record is and who keeps it. This page says where the records sit together, and gives a home to those the SOPs leave open.
 
@@ -16,12 +16,13 @@ It supports the SOPs and is not a procedure. Where it differs from an approved S
 - [Filing a folder](#filing-a-folder)
 - [Live books and closed copies](#live-books-and-closed-copies)
 - [The firm's private files](#the-firms-private-files)
+- [Invented clients](#invented-clients)
 
 ## Rules
 
 1. **One client, one folder.** Nothing about one client is kept in another's folder. A record that covers several clients goes in the firm's private files.
 2. **The folder is named by a code, not a name.** The code is short, such as `C001`, says nothing about the client, and is never used again for someone else. It is the client's file label in the exception log.
-3. **The folder is private.** It is never a repository, public or private, that holds code or SOPs, and it is never placed inside one.
+3. **The folder is private.** It is never a repository, public or private, that holds code or SOPs, and it is never placed inside one. The one exception is for [invented clients](#invented-clients).
 4. **Dates are `YYYY-MM-DD`**, months `YYYY-MM` and quarters `YYYY-Qn`. A dated folder takes the as-of date of its document, not the day it was made. `trades/` takes the date of the trade plan.
 5. **A folder is made when it is first needed.** An empty one means nothing, so a missing one is not an error.
 6. **Nothing is destroyed** until `books-and-records-sop.md` sets the firm's period. A replaced document stays where it is.
@@ -144,3 +145,19 @@ The live files need a backup of their own. The copies in the client folder are a
 ## The firm's private files
 
 These follow the same rules on dates and privacy, in one folder of their own. Their homes are already set: `assumptions/` by the [capital market assumptions SOP](capital-market-assumptions-sop.md#7-records), `allocation/` by the [asset allocation SOP](asset-allocation-sop.md#7-records), `trades/` by the [portfolio implementation SOP](portfolio-implementation-sop.md#7-records), and the exception log by the [guidelines](sop-guidelines.md#when-one-person-holds-the-senior-roles).
+
+## Invented clients
+
+**The exception to rule 3.** The folder of an invented client may be kept in a repository, in `portable/docs/case-studies/` and nowhere else. The owner decided this on 2026-12-30, so that the SOPs can be tested on cases that others can check ([Operation Proving Ground](https://github.com/rtrimble13/fafnir/blob/main/doc/plans/operation-proving-ground-roadmap.md)). Every other rule on this page still applies, except where this section says otherwise.
+
+It holds only while all of these are true:
+
+1. **Everything in the folder is invented.** No person, account, balance or event is taken from a real one, the owner included, and none is a real one with the details changed.
+2. **The code runs from `C901` to `C999`.** Real clients never get a code in that range.
+3. **It says so.** The case's first page says that the household is invented, and every signature and approval is marked as simulated. The disclosures and the agreement come from the [specimens](specimens/README.md).
+4. **It holds no database and no vendor's prices.** The live `.port` file and ledger stay outside, as for any client, and so do their closed copies. In place of `books/<date>/`, the folder keeps the entries and commands that rebuild them.
+5. **It is worked on outside the repository**, and copied in when a stage is finished. The skills refuse to open a client folder inside a repository. That refusal protects real clients, and is not switched off.
+
+Keep invented folders in a place of their own, never beside real ones. The `client-onboarding` skill gives the next free code, so an empty folder named `C900` there makes the first one `C901`.
+
+If anything real is found in one of these folders, stop work on it and tell the CCO the same day. Deleting the file is not enough, because the repository's history keeps it. If the repository is ever to be made public, the owner decides first whether the cases stay in it.
