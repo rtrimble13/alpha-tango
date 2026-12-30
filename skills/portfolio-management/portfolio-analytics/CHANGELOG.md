@@ -4,6 +4,22 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+Task 3, the attribution report, which requires portable 0.50.0. The performance report's requirement is unchanged (0.30.0), and so are its Markdown and JSON.
+
+### Added
+
+- **The attribution report** ("run portfolio attribution report"), `scripts/attribution_report.py` and Section A: why the portfolio beat or trailed its benchmark, by Brinson and Fachler's allocation, selection and interaction and by fees, over each standard period and fiscal year, by asset class and by sector; how the active return built up month by month; what each holding contributed to the return, for the portfolio and each account; and trading activity. Tables T-1 to T-13, up to 11 charts, and the JSON summary `portfolio-attribution-report/1.0`.
+- Its figures are `pert attribution`'s and `pert contribution`'s, and the script computes none. `build` refuses the report when they differ from `pert periods`, from each other, or from their own totals, and leaves out a chart whose file or values are not pert's.
+- `render`, in both scripts: the finished `report.md` as one HTML file with its charts inside it, and a PDF (R.9). It refuses while the commentary is not written.
+- `scripts/report_kit.py` and `assets/report.css`: what the reports share, for other portfolio reports to carry too.
+
+### Changed
+
+- Rule 12 and R.8 cover the charts that `pert attribution` and `pert contribution` draw of their own results.
+- The description names the two reports by the words that ask for them.
+
 ## [0.4.0] - 2026-12-14
 
 Sets the portfolio against an IPS kept with `investment-policy` (any `ips/1.x`). portable requirements unchanged (0.30.0). Before 1.0.0 a breaking change is a MINOR bump: the report's sections from 12 on are renumbered.

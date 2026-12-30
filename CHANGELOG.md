@@ -6,6 +6,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 
 ### Added
 
+- `portfolio-analytics` 0.5.0 ([changelog](skills/portfolio-management/portfolio-analytics/CHANGELOG.md)): the attribution report, why a portfolio beat or trailed its benchmark and what each holding contributed, on portable 0.50.0; and both its reports as one HTML file and a PDF.
 - [Specimen client documents](docs/sop/specimens/README.md) for a firm that does not exist: relationship summary, brochure, brochure supplement, privacy notice, advisory agreement, and the list of versions the `client-onboarding` skill reads. `scripts/specimens.py` prints them with "SPECIMEN" on every page. They are for testing on invented households only.
 
 ### Changed

@@ -1,6 +1,6 @@
 # Portfolio analytics: Section R (reporting standard)
 
-Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbers (R.1 to R.8), table IDs (T-1 to T-25) and figure IDs (F-1 to F-n) are stable, so reports, reviews and changelogs can cite them.
+Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbers (R.1 to R.9), table IDs (T-1 to T-25) and figure IDs (F-1 to F-n) are stable, so reports, reviews and changelogs can cite them. R.1 to R.5 are the performance report's; the attribution report has its own in Section A. R.6 to R.9 bind both.
 
 ## Contents
 
@@ -12,6 +12,7 @@ Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Section numbe
 - [R.5 QA checklist](#r5-qa-checklist)
 - [R.6 Disclaimer](#r6-disclaimer)
 - [R.7 Language](#r7-language)
+- [R.9 The rendered report](#r9-the-rendered-report)
 
 Principles:
 
@@ -97,7 +98,7 @@ The analyst replaces the commentary placeholder in §1. It covers, in this order
 Rules:
 
 - Every figure in the commentary is one already in a table, written as the table writes it, with the table cited: "Year to date the portfolio returned 1.51% net of fees against the benchmark's 14.36% (T-2)."
-- **No causes.** "The portfolio lagged because of its cash weight" is an attribution claim that pert has not measured. Say what is shown, for example "cash was 38.67% against a 35.00% target (T-9)", and leave the cause unstated.
+- **No causes.** "The portfolio lagged because of its cash weight" is an attribution claim, which this report does not measure. Say what is shown, for example "cash was 38.67% against a 35.00% target (T-9)", and leave the cause to the attribution report, naming it if the reader has it.
 - **No forecasts, no recommendations.** Do not suggest rebalancing.
 - **A figure (F-n) is cited for what it shows at a glance, never for a number.** The number is quoted from its table: "the drawdown from the December 2021 peak (F-5) was 12.4% (T-8)".
 - **Accounts are never compared with the benchmark.**
@@ -141,7 +142,8 @@ Complete before delivering:
 - [ ] Every figure is pert's chart: T-20 says the charts agree with the tables, and a chart not drawn is listed in its place with its reason. No chart was drawn, edited or re-styled outside `pert chart`.
 - [ ] The commentary placeholder is gone. The commentary follows R.3, and every figure in it cites its table.
 - [ ] pert's disclaimer and tax disclaimer are reproduced verbatim (R.6). No prohibited phrase appears (R.7).
-- [ ] The package is complete: `report.md`, `report.json` and the collect folder, whose `charts/` the report's figures link to.
+- [ ] Every page of the rendered report was looked at (R.9).
+- [ ] The package is complete: `report.html`, `report.pdf`, `report.md`, `report.json` and the collect folder, whose `charts/` the report's figures link to.
 
 ### R.6 Disclaimer
 
@@ -185,3 +187,13 @@ Rules:
 - **A chart pert did not draw keeps its place** with pert's reason, and its refusal is in T-19.
 - **No chart is drawn when estimates are allowed** (`--estimate`): pert draws measured figures only, and a chart beside estimated tables would disagree with them.
 - **A chart rounds for the eye**: one decimal place, two under 1%. The table carries the figure; quote it from there.
+
+### R.9 The rendered report
+
+`render` turns the finished `report.md` into `report.html`, and into `report.pdf` when asked. Both scripts share it, with one stylesheet (`assets/report.css`), so the two reports look alike.
+
+- **It changes no figure and no chart.** The page holds the Markdown's own text and tables, and each SVG byte for byte, inside the file. Nothing is fetched when it is opened.
+- **It waits for the commentary.** With the placeholder still in §1 it refuses, unless `--draft`, which says on the page that the commentary is not written.
+- **The PDF** is printed by WeasyPrint, Chrome or Chromium, whichever is installed (`REPORT_CHROME` names a browser that is not on `PATH`). Without one, any browser prints the HTML.
+- **Look at every page:** a table cut off, a label over another, a chart that says something its table does not.
+- **Rates in the attribution report** are percentages to two places even under 1%, because a reader adds them up (A.2). The performance report keeps pert's basis points.
