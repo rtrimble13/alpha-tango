@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Effective date** | 2026-12-25 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-23, as version 0.4 and the change in 0.5. CCO, on the pull request that made this version 1.0. |
+| **Approved by** | COO, on 2026-12-30, as version 1.1. CCO, on the pull request that made this version 1.0. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -261,14 +261,14 @@ Start from the spending and obligations in the EBS. Split them into needs and wa
 
 #### B3. Set the planning return
 
-Take the 10-year compound return for each asset class from the latest month-end set on or before the as-of date. Weight them by the client's current or proposed mix. Take off the firm's fee, fund costs and tax, then the inflation the assumptions state.
+Take the 10-year compound return for each asset class from the set in use on the date of the plan. That is the one set the firm has released for every client ([capital market assumptions SOP](capital-market-assumptions-sop.md)). Weight them by the client's current or proposed mix. Take off the firm's fee, fund costs and tax, then the inflation the assumptions state.
 
 The weighted average is slightly low, because it leaves out the benefit of diversification. The estimate covers 10 years and the plan runs longer, so the plan says so.
 
 - **Who:** Operator, checked by the adviser
-- **With:** `duk forecast cma --horizon 10y`
-- **Check:** The model version, run, date, mix and each deduction are in the notes.
-- **If not:** Go on without it. A goal that is not paid for at the cautious return is then Not funded, and the poor-start scenario is named as not run, so no goal can be called Secure.
+- **With:** `cma.csv` in the set's folder
+- **Check:** The set's month-end, the method's version, the mix and each deduction are in the notes.
+- **If not:** If no set is in use, go on without a planning return. A goal that is not paid for at the cautious return is then Not funded, and the poor-start scenario is named as not run, so no goal can be called Secure.
 - **Meets:** P5
 
 #### B4. Build the worksheet [Critical]
@@ -574,7 +574,7 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
   - fafnir: [`duk forecast cma`](https://github.com/rtrimble13/fafnir/blob/main/doc/duk.md), its horizons, inflation assumption and bands
   - ouch: [manual](https://github.com/rtrimble13/ouch/blob/main/docs/MANUAL.md), section 16, accuracy and known limits
   - beans: [manual](https://github.com/rtrimble13/beans/blob/main/docs/MANUAL.md), "`economic`: economic balance sheet"
-- **Related SOPs:** [Economic balance sheet](economic-balance-sheet-sop.md); [investment policy statement](investment-policy-statement-sop.md), a draft; `client-review-sop.md` and `books-and-records-sop.md`, planned
+- **Related SOPs:** [Economic balance sheet](economic-balance-sheet-sop.md); [investment policy statement](investment-policy-statement-sop.md); [capital market assumptions](capital-market-assumptions-sop.md); `client-review-sop.md` and `books-and-records-sop.md`, planned
 
 ## 10. Revision history
 
@@ -586,3 +586,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.4 | 2026-12-23 | Claude, for the owner | The `financial-plan` skill is built, and replaces the spreadsheet (B4, section 8). P6 separates a need that fails a scenario from one that could not be tested. B6 says the planning return applies before and after the fall. D2 passes debt payments on with the needs. Approved by the COO. |
 | 0.5 | 2026-12-23 | Claude, for the owner | The test for Secure takes off the firm's fee and fund costs (P4, section 2, B3, B4, B6, B7). It used the full bond yield before, which was slightly generous. No result in the example changes. The owner agreed the change. |
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
+| 1.1 | 2026-12-30 | Claude, for the owner | Step B3 takes the planning return from the set in use, under the capital market assumptions SOP, and not from the latest month-end. No policy changes. |
