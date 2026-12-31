@@ -18,6 +18,6 @@ Out of scope:
 
 - making, loading or promoting a forecast, which belongs to norn and fafnir;
 - choosing a mix or optimizing a portfolio, which belongs to `portfolio-management` and portable;
-- a portfolio's value at risk and stress tests, which belong to the planned `risk-management`;
+- a portfolio's value at risk and stress tests, which belong to `risk-management`;
 - factor exposures and factor risk, which belong to `factor-analysis`;
 - economic data, which belongs to `macro-research`.

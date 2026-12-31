@@ -13,5 +13,6 @@ Decisions that shape this repository or a domain in it, each with its context, t
 | [0007](0007-investment-policy-skill.md) | An `investment-policy` skill that writes the IPS as an `ips/1.0` TOML file, renders it as Markdown, HTML and PDF, measures its SAA with portable and leaves every figure but the required return to portable (accepted) |
 | [0008](0008-standard-operating-procedures.md) | Standard operating procedures live in `docs/sop/`, set policy, sequence and approvals, and the skills follow them (accepted) |
 | [0009](0009-wealth-planning-domain.md) | A `wealth-planning` domain and a `financial-plan` skill, which computes its own projection until beans can, checked against beans and the IPS skill (accepted) |
+| [0010](0010-risk-management-domain.md) | A `risk-management` domain and a `market-risk` skill: portable's `risky` figures as a standard report, stand-ins named by the owner, and options left out of volatility and value at risk (proposed) |
 
 The format, the numbering and what belongs here are set by [ADR 0001](0001-record-architecture-decisions.md).

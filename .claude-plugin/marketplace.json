@@ -112,6 +112,15 @@
       "skills": [
         "./skills/risk-and-forecasting/capital-market-assumptions"
       ]
+    },
+    {
+      "name": "risk-management",
+      "description": "What an investor's own portfolio could lose, and why: a standard risk report with charts, with every figure computed by portable from its book of record.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/risk-management/market-risk"
+      ]
     }
   ]
 }
