@@ -108,15 +108,17 @@ It warns when:
 - a holding's price, the factor model or the yield curve is of another day;
 - a scenario moves rates and leaves a fund unchanged (rule 6);
 - a holding has no asset class;
+- some commands read fafnir through its API and others through its database;
 - the IPS is a draft, or a limit is breached.
 
 ### R.5 The JSON summary
 
-`build --json` writes `portfolio-risk-report/1.0`:
+`build --json` writes `portfolio-risk-report/1.1`:
 
 | Key | Holds |
 |---|---|
 | `schema`, `generator`, `portfolio`, `as_of`, `quick`, `sampled`, `portable_version` | What the report is. `sampled` is false when T-6 uses `risky`'s default covariance (K.4) |
+| `fafnir_routes` | How portable read fafnir, `api` or `database`, with the commands that did. Empty when none did, or with a portable before 0.52.0, which does not say |
 | `stated`, `history` | T-21: everything the owner stated; the price history's file name and SHA-256 |
 | `types` | What each holding is |
 | `exposure`, `vol`, `var`, `backtest`, `drawdown`, `tail`, `stress`, `factors`, `factor_risk`, `duration`, `greeks` | Each command's own answer, or null when it was refused or not run |

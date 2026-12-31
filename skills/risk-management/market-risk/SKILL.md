@@ -4,7 +4,7 @@ description: Writes the standard risk report on a portfolio kept in portable (a 
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.51.0 or later (pt, bmk and risky on PATH), a .port file with prices on the report date, and fafnir's duk for price history, the yield curve and the factor model. The PDF needs WeasyPrint, Chrome or Chromium. Without portable the skill can only explain what is missing.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: risk-management
   summary: "A standard risk report, with charts, for a portfolio kept in portable: volatility, value at risk, stress tests, factors, bonds and options."
 ---
@@ -24,7 +24,7 @@ The performance and attribution reports, which say what happened and why, are `p
 | Section | Covers | File | Read it in full |
 |---|---|---|---|
 | K | The method: each `risky` command, how it is asked, its defaults and refusals; the price history; stand-ins; scenarios; the derivations D1 and D2 | [references/02-risk-method.md](references/02-risk-method.md) | Before Phase 1 |
-| R | Reporting standard: the template, tables T-1 to T-24, commentary rules, the checks, the JSON summary `portfolio-risk-report/1.0`, the QA checklist, the disclaimer and language | [references/03-reporting-standard.md](references/03-reporting-standard.md) | Before Phase 3 |
+| R | Reporting standard: the template, tables T-1 to T-24, commentary rules, the checks, the JSON summary `portfolio-risk-report/1.1`, the QA checklist, the disclaimer and language | [references/03-reporting-standard.md](references/03-reporting-standard.md) | Before Phase 3 |
 
 `scripts/risk_report.py` has four steps. `prepare` reads what is held, keeps a price history for it and lists what the owner must state. `collect` runs every `pt` and `risky` command as of one date and saves each answer with the charts `risky` draws. `build` checks the answers against the pinned schemas, against each other and against the charts, and writes the tables, figures and JSON summary. `render` turns the finished `report.md` into one HTML file and a PDF, styled by `assets/report.css`. `scripts/report_kit.py` is what it is built on, and is not run by itself. Run the script; never redo its work in prose or in a new script.
 
@@ -126,7 +126,8 @@ Deliver `report.pdf` and `report.html` to read, with `report.md`, `report.json` 
 2. **An option.** Volatility, value at risk, drawdown and tail dependence are not measured for the whole portfolio. Stress tests revalue the option, and section 9 gives its Greeks. Say in the summary what is missing.
 3. **A holding younger than a replay's window.** That scenario is refused by itself and the rest run. The owner may name a stand-in for the replays alone (`--stress-stand-in`).
 4. **A short history.** Volatility is measured over the months every holding shares, down to 24, and on `risky`'s shrunk estimate when there are more holdings than months (K.4); the backtest over 100 sessions in place of 250. T-22 says which.
-5. **No factor model** for the date, or no `duk`: section 7 says so. `--no-factors` leaves it out when fafnir cannot be reached.
+5. **How fafnir was read.** Section 7 and T-23 say whether portable went through fafnir's HTTP API, its default, or a database connection, with portable 0.52.0 or later. They speak for the commands `collect` ran, not for the price history, which was read earlier.
+6. **No factor model** for the date, or no `duk`: section 7 says so. `--no-factors` leaves it out when fafnir cannot be reached.
 
 **Stop and report** when:
 

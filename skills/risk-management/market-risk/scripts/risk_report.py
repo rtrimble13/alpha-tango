@@ -7,7 +7,7 @@ Part of the market-risk skill. Four subcommands:
            index for it from fafnir, save the day's Treasury curve, and list what the owner must state
   collect  run pt and every risky command as of that date, saving each JSON answer and risky's charts
   build    check those answers against the pinned schemas and against each other, and write the JSON
-           summary (portfolio-risk-report/1.0) and the Markdown report, with each chart by its table
+           summary (portfolio-risk-report/1.1) and the Markdown report, with each chart by its table
   render   turn the finished report.md into one HTML file, and a PDF (report_kit.py)
 
 Every risk figure is risky's. This script selects, compares and formats, sums risky's shares of risk
@@ -62,7 +62,7 @@ from report_kit import (  # noqa: E402 - the kit is beside this script, wherever
     version_tuple,
 )
 
-REPORT_SCHEMA = "portfolio-risk-report/1.0"
+REPORT_SCHEMA = "portfolio-risk-report/1.1"
 INPUTS_SCHEMA = "portfolio-risk-inputs/1.0"
 COMMENTARY_MARKER = "<!-- COMMENTARY: replace this comment with the analyst's commentary (Section R.3). -->"
 MIN_PORTABLE = (0, 51, 0)  # the first whose risky draws its charts and takes stand-ins
@@ -92,6 +92,7 @@ SELF_VALUED = ("bond", "option")  # revalued by risky from their own terms, neve
 TOLERANCE = Decimal("1e-20")
 SHOWN_PAIRS = 10
 SHOWN_HOLDINGS = 15
+FAFNIR_ROUTES = {"api": "HTTP API", "database": "database connection"}
 IPS_SCHEMA_MAJOR = "ips/1."
 IPS_VOL = "ips-volatility/vol"
 HORIZON_FREQUENCY = {"1D": "daily", "1M": "monthly"}
@@ -816,6 +817,26 @@ def _check_contracts(manifest: dict, docs: dict, checks: Checks) -> None:
         pin(command, doc.get("$schema"), checks, meta["id"], PINNED)
 
 
+def fafnir_routes(docs: dict[str, dict]) -> dict[str, list[str]]:
+    """How each command read fafnir, as portable states it: route to command ids.
+
+    portable says so from 0.52.0, and null where a command read nothing from fafnir. Empty before
+    that, or when nothing in the folder read it: the report then makes no claim.
+    """
+    routes: dict[str, list[str]] = {}
+    for name in sorted(docs):
+        route = (docs[name] or {}).get("fafnir_route")
+        if route:
+            routes.setdefault(route, []).append(name)
+    return dict(sorted(routes.items()))
+
+
+def _check_routes(routes: dict[str, list[str]], checks: Checks) -> None:
+    if routes:
+        told = (f"{FAFNIR_ROUTES.get(r, r)}: {', '.join(names)}" for r, names in routes.items())
+        checks.add("fafnir was read one way", "warn" if len(routes) > 1 else "ok", "; ".join(told))
+
+
 def _check_book(data: dict[str, dict], holdings: dict, checks: Checks) -> None:
     """Every answer is about the one book `pt holdings` values."""
     whole = holdings["total_market_value"]
@@ -1036,6 +1057,8 @@ def build_summary(manifest: dict, docs: dict, checks: Checks, ips_path: Path | N
     types = held_types(holdings, docs["instruments"]["data"])
     data = {name: (docs.get(name) or {}).get("data") for name in PINNED}
     _check_book(data, holdings, checks)
+    routes = fafnir_routes(docs)
+    _check_routes(routes, checks)
     _check_sums(data, checks)
     _check_inputs(manifest, data, holdings, types, checks)
     charts = {name: charts_of(name, docs.get(name), run, checks) for name in PINNED if data[name]}
@@ -1108,6 +1131,7 @@ def build_summary(manifest: dict, docs: dict, checks: Checks, ips_path: Path | N
         "quick": manifest["quick"],
         "sampled": any(c["id"] == "vol" and "sample" in c["argv"] for c in manifest["commands"]),
         "portable_version": docs["info"].get("portable_version"),
+        "fafnir_routes": routes,
         "stated": manifest["stated"],
         "history": {"file": Path(manifest["history"]["file"]).name, "sha256": manifest["history"]["sha256"]},
         "types": types,
@@ -1719,6 +1743,9 @@ class Report:
             "in this section says anything about the rest, and what is not covered is not counted as zero.",
             "",
         )
+        ways = [FAFNIR_ROUTES.get(r, r) for r, ids in self.s["fafnir_routes"].items() if "factors" in ids]
+        if ways:
+            self.add(f"The model was read through fafnir's {ways[0]}.", "")
         styles = sorted(
             (x for x in f["factors"] if x["role"] == "style"),
             key=lambda x: (-abs(dec(x["covered_exposure"] or 0)), x["code"]),

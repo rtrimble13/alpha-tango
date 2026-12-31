@@ -4,6 +4,12 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- **How fafnir was read.** With portable 0.52.0 or later, section 7 and T-23 say whether the factor model came through fafnir's HTTP API, portable's default, or a database connection, and T-23 warns when a report used both. The JSON summary is `portfolio-risk-report/1.1`, with `fafnir_routes`. An older portable does not say, and neither does the report.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
