@@ -6,7 +6,7 @@ A standard risk report on a portfolio kept in [portable](https://github.com/rtri
 |---|---|
 | **Domain / plugin** | `risk-management` ([ADR 0010](../../../docs/adr/0010-risk-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-risk-report/1.0` (R.5) |
+| **Report schema** | `portfolio-risk-report/1.1` (R.5) |
 | **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.51.0 or later |
 | **License** | MIT |
 
@@ -95,7 +95,7 @@ The first run reads several years of prices for each holding and keeps them in a
 |---|---|
 | `report.pdf`, `report.html` | The report to read. The HTML is one file, its charts inside it |
 | `report.md` | The same report as Markdown: 13 sections in a fixed order, with tables T-1 to T-24, its charts and the commentary |
-| `report.json` | The JSON summary, `portfolio-risk-report/1.0`: portable's exact figures, every refusal, every check and every command |
+| `report.json` | The JSON summary, `portfolio-risk-report/1.1`: portable's exact figures, every refusal, every check and every command |
 | The collect folder | Each `pt` and `risky` answer and the charts, so the report can be rebuilt and checked |
 
 An excerpt, for an invented household on 2025-12-31:

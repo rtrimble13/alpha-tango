@@ -119,6 +119,30 @@ def test_the_sections_tables_and_figures_are_the_standards(run, tmp_path):
     assert "GIPS-compliant" not in md
 
 
+def test_the_report_says_how_fafnir_was_read(run, tmp_path):
+    # The fixture is portable 0.51.0's, which does not say: the report makes no claim.
+    _, s, md = _build(run, tmp_path)
+    assert s["fafnir_routes"] == {}
+    assert "The model was read through" not in md and "fafnir was read one way" not in md
+
+    _rewrite(run, "exposure", lambda d: d.update(fafnir_route=None))
+    for name in ("factors", "factor-risk"):
+        _rewrite(run, name, lambda d: d.update(fafnir_route="api"))
+    _, s, md = _build(run, tmp_path)
+    assert s["fafnir_routes"] == {"api": ["factor-risk", "factors"]}
+    assert "The model was read through fafnir's HTTP API." in md
+    assert _check(s, "fafnir was read one way")["status"] == "ok"
+
+    _rewrite(run, "factors", lambda d: d.update(fafnir_route="database"))
+    _, s, md = _build(run, tmp_path)
+    assert "The model was read through fafnir's database connection." in md
+    assert _check(s, "fafnir was read one way") == {
+        "check": "fafnir was read one way",
+        "status": "warn",
+        "detail": "HTTP API: factor-risk; database connection: factors",
+    }
+
+
 def test_risk_by_class_sums_riskys_shares(run, tmp_path):
     _, s, md = _build(run, tmp_path)
     shares = {a["asset"]: D(a["share"]) for a in _raw(run, "vol")["data"]["assets"]}
