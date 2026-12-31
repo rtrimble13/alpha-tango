@@ -1,6 +1,6 @@
 # Portfolio analytics: Section M (report method)
 
-Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Which of pert's figures each part of the report shows, and why. `scripts/performance_report.py` implements every rule here. Section P describes the commands and the JSON.
+Part of the `portfolio-analytics` skill ([SKILL.md](../SKILL.md)). Which of pert's figures each part of the performance report shows, and why. `scripts/performance_report.py` implements every rule here. Section P describes the commands and the JSON.
 
 ## Contents
 
@@ -131,7 +131,7 @@ pert's definitions, repeated in its notes, which the report carries in §14:
 
 ### M.10 What the report does not contain
 
-- **No cause of the result.** There is no attribution until pert has it (P.8). Commentary says what happened, not why.
+- **No cause of the result.** The attribution report (Section A) says why. Commentary here says what happened.
 - **No risk statistic pert does not compute:** no volatility over a window other than pert's 36 months (12 or 60 months, or since inception), which portable ADR 0065 deferred, and no other ratio (Omega, Sterling, Ulcer index). The skill never computes one itself (rule 1).
 - **No holdings tables.** Holdings and concentration are Task 2, planned.
 - **No forecast, target or recommendation.**
