@@ -4,10 +4,11 @@
 Part of the portfolio-analytics skill. Three subcommands:
 
   collect  run pt and pert as of one date: attribution by asset class over each standard period
-           and fiscal year, by sector over the headline period, and what each holding contributed,
-           for the portfolio and each account. Saves every JSON answer and pert's charts
+           and fiscal year, by sector over the headline period, what each holding contributed, for
+           the portfolio and each account, and the stocks' part by factor, from fafnir's model.
+           Saves every JSON answer and pert's charts
   build    check those answers against the pinned schemas, against pert periods and against each
-           other, and write the JSON summary (portfolio-attribution-report/1.0) and the Markdown
+           other, and write the JSON summary (portfolio-attribution-report/1.1) and the Markdown
            report, with pert's charts beside the tables they draw
   render   turn the finished report.md into one HTML file, and a PDF (report_kit.py)
 
@@ -27,6 +28,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal, localcontext
@@ -59,13 +61,16 @@ from report_kit import (  # noqa: E402 - the kit is beside this script, wherever
     version_tuple,
 )
 
-REPORT_SCHEMA = "portfolio-attribution-report/1.0"
+REPORT_SCHEMA = "portfolio-attribution-report/1.1"
 COMMENTARY_MARKER = "<!-- COMMENTARY: replace this comment with the analyst's commentary (Section A.5). -->"
 MIN_PORTABLE = (0, 50, 0)  # the first whose attribution and contribution draw their charts
+# The first with pert factor-attribution. An older one gives the report without its factor section.
+MIN_FACTORS = (0, 58, 0)
 PINNED = {
     "periods": ("periods", 2, 0),
     "attribution": ("attribution", 1, 1),
     "contribution": ("contribution", 1, 1),
+    "factor-attribution": ("factor-attribution", 1, 0),
 }
 REQUIRED = ("info", "accounts")
 # The periods a headline can be, by the id collect gives them. --from names any other first day.
@@ -73,11 +78,18 @@ HEADLINES = ("quarter_to_date", "year_to_date", "trailing_1y", "since_inception"
 EFFECTS = ("allocation", "selection", "interaction", "costs")
 ATTRIBUTION_CHARTS = ("active", "effects", "weights", "returns", "path")
 CONTRIBUTION_CHARTS = ("contributors", "gain")
+FACTORS = "portfolio/factor-attribution"
+FACTOR_PARTS = ("market", "industries", "styles", "specific", "trading")
+# pert's refusal of a portfolio that holds no stock the model covers: there is no section to write.
+NO_STOCKS = "PT-E-FACTOR-NOT-COVERED"
+# Trading and timing below this share of the stocks' average weight looks like missing dividends.
+MISSING_DIVIDENDS = Decimal("-0.005")
 # pert periods and pert attribution link the same days in the same order. This is far below any
 # digit shown.
 TOLERANCE = Decimal("1e-20")
 TOP = 10  # contributors shown at each end, for the portfolio
 ACCOUNT_TOP = 5  # and for an account
+NOT_MEASURED_ROWS = 20  # holdings the factor model does not measure, the largest weights
 # The path is a row a month up to this many, and a row a quarter past it.
 PATH_ROWS = 24
 
@@ -235,6 +247,17 @@ def collect(args: argparse.Namespace) -> int:
         None,
         [*pert, "contribution", *days, "--top", str(TOP), "--charts-dir", str(folder)],
     )
+    skipped = None
+    if args.no_factors:
+        skipped = "it was not asked for (--no-factors)"
+    elif version_tuple(versions["pert"]) < MIN_FACTORS:
+        skipped = f"it needs portable {'.'.join(map(str, MIN_FACTORS))} or later"
+    else:
+        drawn = ["--top", str(TOP), "--charts-dir", str(out / "charts" / "factors")]
+        try:
+            step(FACTORS, None, [*pert, "--source", "fafnir", "factor-attribution", *days, *drawn])
+        except subprocess.TimeoutExpired:
+            skipped = f"fafnir did not answer within {args.timeout} seconds"
     for a in accounts:
         step(
             f"account-{a['account_id']}/contribution",
@@ -252,6 +275,7 @@ def collect(args: argparse.Namespace) -> int:
         "versions": versions,
         "accounts": [{"account_id": a["account_id"], "name": a["name"]} for a in accounts],
         "headline": headline,
+        "factors_skipped": skipped,
         "spans": spans,
         "commands": commands,
     }
@@ -337,6 +361,46 @@ def contribution_view(doc: dict | None) -> dict:
     }
 
 
+def factor_view(doc: dict | None, skipped: str | None) -> dict:
+    """The fields of `pert factor-attribution` the report shows. `rows` is pert's own table by source.
+
+    `left_out` is why the report has no factor section at all: no stock the model covers was held.
+    """
+    if skipped:
+        return {"left_out": None, "refusal": {"code": None, "message": skipped, "remedy": None}}
+    if not doc or doc.get("data") is None:
+        refusal = _error_of(doc)
+        left_out = refusal["message"] if refusal["code"] == NO_STOCKS else None
+        return {"left_out": left_out, "refusal": refusal}
+    d = doc["data"]
+    return {
+        "left_out": None,
+        "refusal": None,
+        "from": d["period"]["start"],
+        "to": d["period"]["end"],
+        "return": value_of(d["return"]),
+        "measured_weight": d["measured_weight"],
+        **{
+            k: d[k]
+            for k in (
+                "model",
+                "rows",
+                "stocks_effects",
+                "standard_errors",
+                "not_measured_contribution",
+                "cash",
+                "costs",
+                "factors",
+                "stocks",
+                "not_measured",
+                "path",
+                "tolerance",
+            )
+        },
+        "disclosures": d.get("disclosures") or {},
+    }
+
+
 # --------------------------------------------------------------------------- #
 # build: checks and charts
 # --------------------------------------------------------------------------- #
@@ -361,6 +425,37 @@ def _against_periods(label: str, view: dict, row: dict | None) -> list[str]:
         ("active", view["active_return"], value_of(mine.get("active_cumulative"))),
     )
     return [f"{label} {name}: {a} against {b}" for name, a, b in pairs if _far(a, b)]
+
+
+def _factor_faults(f: dict, portfolio_return: str) -> list[str]:
+    """Where the split by factor is not of the report's own return, or its parts miss their totals."""
+    whole, tolerance = f["stocks_effects"], dec(f["tolerance"])
+
+    def total(values: Any) -> Decimal:
+        with localcontext(CTX):
+            return sum((dec(v) for v in values), Decimal(0))
+
+    pairs = [
+        ("the return", f["return"], portfolio_return),
+        (
+            "the parts",
+            total([whole["total"], f["not_measured_contribution"], f["cash"], f["costs"]]),
+            f["return"],
+        ),
+        ("the holdings not measured", total(n["contribution"] for n in f["not_measured"]),
+         f["not_measured_contribution"]),
+        ("the last month", f["path"][-1]["stocks"]["total"], whole["total"]),
+    ]  # fmt: skip
+    for effects, what in ((whole, "the stocks"), *((s["effects"], s["symbol"]) for s in f["stocks"])):
+        pairs.append((f"{what} by source", total(effects[k] for k in FACTOR_PARTS), effects["total"]))
+    pairs += [
+        (f"the stocks' {k}", total(s["effects"][k] for s in f["stocks"]), whole[k]) for k in FACTOR_PARTS
+    ]
+    pairs += [
+        (f"the {k}", total(x["contribution"] for x in f["factors"] if x["role"] == role), whole[k])
+        for role, k in (("market", "market"), ("industry", "industries"), ("style", "styles"))
+    ]
+    return [f"{what}: {a} against {b}" for what, a, b in pairs if _far(a, b, tolerance)]
 
 
 def _chart_disagreements(kind: str, data: dict, view: dict) -> list[str]:
@@ -411,12 +506,35 @@ def _chart_disagreements(kind: str, data: dict, view: dict) -> list[str]:
     elif kind == "gain":
         for key in ("income", "realized", "unrealized", "costs", "gain"):
             same(key, data[key], view["total"][key])
+    elif kind == "factor-sources":
+        for key in FACTOR_PARTS:
+            same(key, data[key], view["stocks_effects"][key])
+        same("not measured", data["not_measured"], view["not_measured_contribution"])
+        same("return", data["portfolio_return"], view["return"])
+    elif kind == "factor-styles":
+        styles = {x["code"]: x for x in view["factors"] if x["role"] == "style"}
+        if {row["code"] for row in data["rows"]} != set(styles):
+            wrong.append("factor-styles: the bars are not the table's rows")
+        else:
+            for row in data["rows"]:
+                for key in ("contribution", "standard_error"):
+                    same(f"{row['code']} {key}", row[key], styles[row["code"]][key])
+    elif kind == "factor-stocks":
+        stocks = {x["symbol"]: x["effects"] for x in view["stocks"]}
+        for row in data["rows"]:
+            for key in (*FACTOR_PARTS[1:], "beyond_market"):
+                same(f"{row['symbol']} {key}", row[key], stocks.get(row["symbol"], {}).get(key))
+    elif kind == "factor-path":
+        points = {p["date"]: p["stocks"] for p in view["path"]}
+        for point in data["points"][1:]:
+            for key in (*FACTOR_PARTS[1:], "beyond_market"):
+                same(f"{point['date']} {key}", point[key], points.get(point["date"], {}).get(key))
     return wrong
 
 
 def charts_of(name: str, folder: str, doc: dict | None, view: dict, run: Path, checks: Checks) -> dict:
     """pert's charts beside one answer: each embedded only when its file is the one pert wrote and
-    every value it plots is the one its table shows. Anything else is left out, and T-12 says so."""
+    every value it plots is the one its table shows. Anything else is left out, and T-17 says so."""
     out: dict[str, dict] = {}
     if view["refusal"]:
         return out
@@ -525,6 +643,28 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
             contribution["total"]["contribution"], contribution["return"]
         )
         checks.add("the contributions sum to the portfolio's return", "fail" if apart else "ok")
+    factor_doc = docs.get(FACTORS)
+    factors = factor_view(factor_doc, manifest.get("factors_skipped"))
+    if not factors["left_out"]:
+        refused(f"{head['label']}, by factor", "factor-attribution", factors["refusal"])
+    if not factors["refusal"]:
+        wrong = _factor_faults(factors, by_class["portfolio_return"])
+        checks.add(
+            "the parts by factor sum to the portfolio's return", "fail" if wrong else "ok", "; ".join(wrong)
+        )
+        trading, weight = dec(factors["stocks_effects"]["trading"]), dec(factors["measured_weight"])
+        if trading < MISSING_DIVIDENDS * weight:
+            checks.add(
+                "the stocks' dividends are recorded",
+                "warn",
+                f"trading and timing is {fmt_percent(trading)} on stocks that were {fmt_percent(weight)} of "
+                "the portfolio, about what dividends missing from the ledger would leave: check them, "
+                "and list them with `pt ca sync`",
+            )
+        if factors["model"]["status"] != "production":
+            checks.add(
+                "a production factor model", "warn", f"the model's status is {factors['model']['status']}"
+            )
     if by_class["cash"]:
         checks.add(
             "a benchmark on every day",
@@ -558,6 +698,7 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
         "contribution": charts_of(
             "contribution", "contribution", contribution_doc, contribution, run, checks
         ),
+        "factors": charts_of("by factor", "factors", factor_doc, factors, run, checks),
         "since-inception": {},
     }
     if whole and whole is not by_class:
@@ -576,11 +717,13 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
         accounts.append({"account_id": a["account_id"], "account": a["name"], **view})
 
     notes: list[str] = []
-    for view in (by_class, by_sector, contribution):
+    for view in (by_class, by_sector, contribution, factors):
         for text in (view.get("disclosures") or {}).get("notes") or []:
-            # What one period's rounding left is in T-12, for every period.
+            # What one period's rounding left is in T-17, for every period.
             if text not in notes and not text.startswith("The effects sum to the active return"):
                 notes.append(text)
+    if factors["left_out"]:
+        notes.append(f"The report has no section by factor: {factors['left_out']}")
     for text in ((docs.get("benchmark") or {}).get("data") or {}).get("disclosures") or []:
         if text not in notes:
             notes.append(text)
@@ -611,6 +754,7 @@ def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
         "by_sector": by_sector,
         "periods": spans,
         "contribution": contribution,
+        "factors": factors,
         "accounts": accounts,
         "charts": charts,
         "notes": notes,
@@ -777,6 +921,153 @@ def _activity_rows(a: dict) -> list[list[str]]:
     ]
 
 
+FACTOR_HEAD = ["Factor", "Average exposure", "Contribution", "Standard error", "Over twice its error"]
+WHY_NOT_MEASURED = {
+    "fund": "A fund: what it holds is not in the portfolio's file",
+    "not_equity": "Not a stock",
+    "option": "An option",
+    "not_identified": "Not identified in fafnir",
+    "not_covered": "Not covered by the model",
+    "days_not_covered": "Its days before or after the model covered it",
+}
+
+
+def _factor_name(code: str) -> str:
+    """A factor as pert's charts write it."""
+    return _name(code.removeprefix("ind_")).capitalize()
+
+
+def _ratio(value: Any) -> str:
+    x = dec(value)
+    return NULL if x is None else f"{x.quantize(Decimal('0.01')) + 0:.2f}"
+
+
+def _source_table(f: dict) -> list[str]:
+    """pert's own rows. The part beyond the US market is known as closely as the market's part is."""
+    body = []
+    for row in f["rows"]:
+        name, error = row["source"], row["standard_error"]
+        cells = [
+            name.strip(" =").replace("of it", "Of it"),
+            fmt_percent(row["average_weight"]),
+            fmt_percent(row["contribution"]),
+            fmt_percent(error),
+        ]
+        body.append(_bold(cells) if name.startswith(("=", "Total")) else cells)
+    return table(["Source", "Average weight", "Contribution", "Standard error"], body)
+
+
+def _factor_rows(f: dict, role: str) -> list[list[str]]:
+    rows = sorted(
+        (x for x in f["factors"] if x["role"] == role), key=lambda x: (-dec(x["contribution"]), x["code"])
+    )
+    return [
+        [
+            _factor_name(x["code"]),
+            fmt_percent(x["exposure"]) if role == "industry" else _ratio(x["exposure"]),
+            fmt_percent(x["contribution"]),
+            fmt_percent(x["standard_error"]),
+            "yes" if abs(dec(x["contribution"])) > 2 * dec(x["standard_error"]) else "no",
+        ]
+        for x in rows
+    ]
+
+
+def _stock_table(f: dict) -> list[str]:
+    head = ["Stock", "Average weight", "US market", "Industry", "Styles", "Company-specific"]
+    head += ["Trading and timing", "Contribution"]
+    stocks = f["stocks"]
+    shown = stocks if len(stocks) <= 2 * TOP else [*stocks[:TOP], *stocks[-TOP:]]
+
+    def cells(name: str, weight: str, effects: dict) -> list[str]:
+        return [name, fmt_percent(weight), *(fmt_percent(effects[k]) for k in (*FACTOR_PARTS, "total"))]
+
+    body = [cells(x["symbol"], x["average_weight"], x["effects"]) for x in shown]
+    whole = "Total" if len(shown) == len(stocks) else f"Total, all {len(stocks)}"
+    return table(head, [*body, _bold(cells(whole, f["measured_weight"], f["stocks_effects"]))])
+
+
+def _factor_section(s: dict, span: str, figure: Any) -> list[str]:
+    f = s["factors"]
+    L = [f"## The stocks held directly, by factor: {s['headline']['label'].lower()}", ""]
+    if f["refusal"]:
+        return [*L, f"Not presented: {f['refusal']['message'].rstrip('.')}.", ""]
+    model, beyond = f["model"], f["stocks_effects"]["beyond_market"]
+    styles, industries = _factor_rows(f, "style"), _factor_rows(f, "industry")
+    others = sorted(f["not_measured"], key=lambda n: (-dec(n["average_weight"]), n["symbol"]))
+    L += [
+        f"This section takes the US stocks held directly, {fmt_percent(f['measured_weight'])} of the "
+        "portfolio on average, and divides what they added to its return into the US market, their "
+        "industries, their styles and the companies' own part. **It compares them with the US market, not "
+        "with the portfolio's benchmark,** so no figure here is a part of the active return.",
+        "",
+        f"**T-9 The portfolio's return by source, {span}**",
+        "",
+        *_source_table(f),
+        "",
+        f"The stocks added {fmt_percent(beyond)} beyond what the US market would have. That figure is as "
+        f"uncertain as the US market's part, {fmt_percent(f['standard_errors']['market'])}. Every part of "
+        "the stocks' contribution is an estimate, and the contribution itself is not. The true figure is "
+        "within one standard error about two times in three, and within two about nineteen times in "
+        "twenty. " + ROUNDED,
+        "",
+        *figure("factors", "factor-sources"),
+        *figure("factors", "factor-path"),
+        f"**T-10 Styles, {span}**",
+        "",
+        *table(FACTOR_HEAD, styles),
+        "",
+        "An exposure is in standard deviations from the US market's average: 0 is the market's, and 1 is "
+        "well above it. A contribution that is not over twice its error may be nothing at all.",
+        "",
+        *figure("factors", "factor-styles"),
+        f"**T-11 Industries, {span}**",
+        "",
+        *table(FACTOR_HEAD, industries),
+        "",
+        "An exposure is the industry's share of these stocks, and its contribution is what the industry "
+        "returned beyond the US market.",
+        "",
+        f"**T-12 Each stock's contribution by source, {span}**"
+        + (f" (the {TOP} largest and {TOP} smallest)" if len(f["stocks"]) > 2 * TOP else ""),
+        "",
+        *_stock_table(f),
+        "",
+        "Trading and timing is what the model's returns from close to close leave out: a trade inside the "
+        "day, or a dividend dated another day. " + ROUNDED,
+        "",
+        *figure("factors", "factor-stocks"),
+    ]
+    if others:
+        cut = (
+            f" (the {NOT_MEASURED_ROWS} largest of {len(others)})" if len(others) > NOT_MEASURED_ROWS else ""
+        )
+        L += [
+            f"**T-13 Holdings the factor model does not measure, {span}**{cut}",
+            "",
+            *table(
+                ["Holding", "Why", "Average weight", "Contribution"],
+                [
+                    [
+                        n["symbol"],
+                        WHY_NOT_MEASURED.get(n["kind"], _name(n["kind"])),
+                        fmt_percent(n["average_weight"]),
+                        fmt_percent(n["contribution"]),
+                    ]
+                    for n in others[:NOT_MEASURED_ROWS]
+                ],
+                ["l", "l", "r", "r"],
+            ),
+            "",
+        ]
+    L += [
+        f"Model {model['name']} version {model['version']}, read from fafnir for {model['sessions']} "
+        f"sessions. Its US market returned {fmt_percent(model['market_return'])} over them.",
+        "",
+    ]
+    return L
+
+
 def _key_figures(s: dict) -> list[str]:
     v, c = s["by_asset_class"], s["contribution"]
     e = v["effects"]
@@ -803,6 +1094,16 @@ def _key_figures(s: dict) -> list[str]:
         rows.append(["Largest contributor", f"{first['name']} {fmt_percent(first['contribution'])}"])
         rows.append(["Smallest contributor", f"{last['name']} {fmt_percent(last['contribution'])}"])
         rows.append(["Gain", f"{fmt_money(c['total']['gain'])} {s['portfolio'].get('base_currency') or ''}"])
+    f = s["factors"]
+    if not f["refusal"]:
+        rows.append(
+            [
+                "US stocks held directly / of it, beyond the US market",
+                f"{fmt_percent(f['stocks_effects']['total'])} / "
+                f"{fmt_percent(f['stocks_effects']['beyond_market'])} "
+                f"(standard error {fmt_percent(f['standard_errors']['market'])})",
+            ]
+        )
     rows.append(["Refusals (periods or figures not measured)", str(len(s["refusals"]))])
     return table(["Figure", "Value"], rows, ["l", "r"])
 
@@ -817,7 +1118,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         item = charts[group].get(kind)
         if item is None:
             return []
-        why = (item["refusal"] or {}).get("message") or "the file or its figures do not match pert's (T-12)"
+        why = (item["refusal"] or {}).get("message") or "the file or its figures do not match pert's (T-17)"
         return figures.place(title or item["title"], item["path"], why)
 
     span = f"{v['from']} to {v['to']}"
@@ -833,7 +1134,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
     if port.get("description"):
         L += [f"*{port['description']}*", ""]
     L += [
-        "## 1. Summary",
+        "## Summary",
         "",
         "**T-1 Key figures**",
         "",
@@ -843,7 +1144,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         *figure("asset-class", "active"),
         COMMENTARY_MARKER,
         "",
-        "## 2. Active return by period",
+        "## Active return by period",
         "",
         SUPPLEMENTAL + " For annualized returns, see the performance report.",
         "",
@@ -861,7 +1162,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         "They are linked over each period, so the effects of two periods do not add to those of the period "
         "that holds both. " + ROUNDED,
         "",
-        f"## 3. By asset class: {s['headline']['label'].lower()}",
+        f"## By asset class: {s['headline']['label'].lower()}",
         "",
         f"**T-4 Weights, returns and effects by asset class, {span}**",
         "",
@@ -875,7 +1176,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         *figure("asset-class", "effects"),
         *figure("asset-class", "weights"),
         *figure("asset-class", "returns"),
-        f"## 4. By sector: {s['headline']['label'].lower()}",
+        f"## By sector: {s['headline']['label'].lower()}",
         "",
     ]
     if sector["refusal"]:
@@ -898,7 +1199,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             L += figure("sector", kind)
     path, every = _path_table(v)
     L += [
-        "## 5. How the active return built up",
+        "## How the active return built up",
         "",
         f"**T-6 From {v['from']} through the end of each {every}: returns and effects**",
         "",
@@ -909,7 +1210,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         "",
         *figure("asset-class", "path", f"Attribution effects, {s['headline']['label'].lower()}"),
         *figure("since-inception", "path", "Attribution effects since inception"),
-        "## 6. What earned the return",
+        "## What earned the return",
         "",
     ]
     if c["refusal"]:
@@ -934,14 +1235,16 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             *table(["Figure", "Value"], _activity_rows(c["activity"]), ["l", "r"]),
             "",
         ]
+    if not s["factors"]["left_out"]:
+        L += _factor_section(s, span, figure)
     L += [
-        "## 7. Accounts",
+        "## Accounts",
         "",
         "Each account in absolute terms: pert assigns a benchmark to the portfolio, not to an account, so an "
         "account has contributions and no attribution. An account's contributions sum to that account's "
         "return, and are not parts of the portfolio's.",
         "",
-        f"**T-9 Contribution to each account's return by holding, {span}**",
+        f"**T-14 Contribution to each account's return by holding, {span}**",
         "",
     ]
     rows = []
@@ -960,9 +1263,9 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             ["l", "l", "r", "r", "r", "l"],
         ),
         "",
-        "## 8. Data quality, refusals and checks",
+        "## Data quality, refusals and checks",
         "",
-        "**T-10 Data disclosures**",
+        "**T-15 Data disclosures**",
         "",
     ]
     since = next((x["attribution"] for x in s["periods"] if x["id"] == "since_inception"), None)
@@ -997,7 +1300,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             ["l"] + ["r"] * 5 + ["l"],
         ),
         "",
-        "**T-11 Refusals** (what pert would not measure, and why)",
+        "**T-16 Refusals** (what pert would not measure, and why)",
         "",
         *table(
             ["Level", "Source", "Item", "Code", "Reason"],
@@ -1014,7 +1317,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             ["l"] * 5,
         ),
         "",
-        "**T-12 Checks**",
+        "**T-17 Checks**",
         "",
         *table(
             ["Check", "Status", "Detail"],
@@ -1022,7 +1325,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
             ["l", "l", "l"],
         ),
         "",
-        "## 9. Methodology and disclosures",
+        "## Methodology and disclosures",
         "",
         *[f"- {text}" for text in s["notes"]],
     ]
@@ -1030,13 +1333,13 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         L.append(f"- Benchmark constituents read from `{i['file']}`, SHA-256 `{i['sha256']}`.")
     L += [
         "",
-        "## 10. Command register",
+        "## Command register",
         "",
-        "**T-13 Every pt and pert command behind this report**",
+        "**T-18 Every pt and pert command behind this report**",
         "",
         *table(["Id", "Exit", "Schema", "Command"], register_rows(s["commands"]), ["l", "r", "l", "l"]),
         "",
-        "## 11. Disclaimer",
+        "## Disclaimer",
         "",
         f"> {s.get('disclaimer') or NULL}",
         "",
@@ -1044,7 +1347,18 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         "and not a recommendation to buy or sell any security.",
         "",
     ]
-    return "\n".join(L)
+    return "\n".join(_numbered(L))
+
+
+def _numbered(lines: list[str]) -> list[str]:
+    """The sections, numbered as they come: a report without the factor section has one fewer."""
+    out, n = [], 0
+    for line in lines:
+        if line.startswith("## "):
+            n += 1
+            line = f"## {n}. {line[3:]}"
+        out.append(line)
+    return out
 
 
 def build(args: argparse.Namespace) -> int:
@@ -1094,6 +1408,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--account", action="append", help="limit to these accounts (repeatable); default all")
     c.add_argument("--pt", default="pt")
     c.add_argument("--pert", default="pert")
+    c.add_argument(
+        "--no-factors", action="store_true", help="do not ask fafnir for the stocks' part by factor"
+    )
     c.add_argument("--timeout", type=int, default=900, help="seconds per command")
     c.set_defaults(func=collect)
     b = sub.add_parser("build", help="check the answers and write the summary and the report")

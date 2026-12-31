@@ -4,6 +4,22 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+Did the stocks held directly beat the US market, and was it their industries, their styles or the companies? The attribution report answers it with portable 0.58.0. With an older one, or without fafnir, the rest of the report is as before.
+
+### Added
+
+- **§7 of the attribution report, "The stocks held directly, by factor"**: what US stocks held directly added to the return, divided into the US market, their industries, their styles, the companies' own part, and trading and timing, by fafnir's factor model (`pert factor-attribution`). Tables T-9 to T-13 and four charts, every estimate with its standard error.
+- It compares with the US market, not with the benchmark, and says so. Funds, bonds and stocks the model does not cover are named with their weights and contributions.
+- A portfolio with no stock the model covers has no such section, and the methodology says why.
+- `build` refuses the report when the split is not of the report's own return or misses its totals, and warns when dividends look missing from the ledger.
+- `collect --no-factors` leaves the split out. The JSON summary is `portfolio-attribution-report/1.1`, with `factors` added.
+
+### Changed
+
+- In the attribution report, the tables after T-8 are renumbered: T-9 to T-13 are now T-14 to T-18.
+
 ## [0.5.1] - 2026-12-31
 
 ### Fixed
