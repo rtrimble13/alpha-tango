@@ -8,7 +8,9 @@ expires = 2035-06-30
 seen_by = "Operator"
 seen_on = 2030-04-08
 searched_on = 2030-04-08
-result = "clear"  # clear; someone_else, with a reason; or possible, which goes to the CCO
+searched_in = "US Treasury sanctions list search, updated 2030-04-05"  # which list, and its date
+result = "clear"  # clear; someone_else, with a reason; possible, which goes to the CCO; or not_searched
+note = ""  # anything a reader of the result must know; the check prints it
 
 [[person]]
 name = "Sam Example"
@@ -17,5 +19,6 @@ expires = 2032-02-11
 seen_by = "Operator"
 seen_on = 2030-04-08
 searched_on = 2030-04-08
+searched_in = "US Treasury sanctions list search, updated 2030-04-05"
 result = "someone_else"
 reason = "The entry has another birth date and country."

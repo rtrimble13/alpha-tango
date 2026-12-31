@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
-| **Effective date** | 2026-12-30 |
+| **Version** | 1.1 |
+| **Effective date** | 2026-12-31 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-29, as version 0.2. CCO, on 2026-12-30, as version 0.2. |
+| **Approved by** | Version 1.0: COO, on 2026-12-29, and CCO, on 2026-12-30, both as version 0.2. Version 1.1, which changes steps, exceptions and tools only: COO, on the pull request that made it. |
 | **Next review** | By 2027-12-30 |
 | **Runs when** | Someone asks about becoming a client; a client adds an account, a service or a decision-maker, or thinks of moving a retirement account |
 
@@ -193,13 +193,13 @@ Kept in the [client folder](client-folder.md).
 
 #### A1. Hold the first conversation
 
-Ask what made them call, what they hope for, who else decides, and roughly what they have. Give them the relationship summary now, so that they can compare the firm with others. Say what the firm does not do.
+Ask what made them call, what they hope for, who else decides, and roughly what they have. Give them the relationship summary now, so that they can compare the firm with others. If you are not in the same room, ask first whether they accept documents electronically, and get their yes in writing. An email from them is enough. Otherwise post it. Say what the firm does not do.
 
 If they ask what to do with their money, say that this waits for an agreement, and why: advice without the facts is a guess.
 
 - **Who:** Adviser
 - **With:** The current relationship summary
-- **Check:** A contact note records their words, who must decide, how they found the firm, and the date they were given the summary. It contains no advice.
+- **Check:** A contact note records their words, who must decide, how they found the firm, and the date they were given the summary, and how. If it went electronically, their consent is dated no later. It contains no advice.
 - **If not:** X2 if advice was asked for or given.
 - **Meets:** P2, P3, P13
 
@@ -257,7 +257,7 @@ Fill in the approved form. Change none of its wording. It must say:
 |---|---|
 | Who | Every decision-maker, and whose word is enough for which instruction |
 | Services | Which of the [eight planning subjects](financial-plan-sop.md#b2-review-each-planning-subject) are included, whether investments are managed, and what is left out |
-| Accounts | Each account in scope, by the end of its number, and any the client wants left alone |
+| Accounts | Each account in scope, by its owner, its kind and where it is held, and any the client wants left alone. The firm does not ask for a number. The client writes in the last four characters when they sign, if two accounts could be confused. |
 | Authority | For each account: discretion or not, fee deduction or not, and any transfer between the client's own accounts |
 | Tactical tilts | Whether the firm may decide them within the IPS, or must ask each time |
 | Voting | Who votes on the client's shares |
@@ -395,12 +395,18 @@ Write the reasons for the recommendation, or say that the account should stay. F
 
 #### D2. Open the accounts, or add the firm to them [Critical]
 
-The client completes the custodian's own application, and gives the custodian their Social Security number directly. Read the custodian's form before the client signs it: some forms give an adviser more power than the agreement does.
+The client completes the custodian's own application, and gives the custodian their Social Security number directly. Read the custodian's form before the client signs it: some forms give an adviser more power than the agreement does. Three things need care:
+
+- **A box left empty.** On many forms it means yes. Read what the form says about it, and have the client answer every question.
+- **The day trading authority starts.** The agreement gives discretion only under an IPS in force, and a form usually gives it on the day it is processed. Have the start written on the form, or have the custodian confirm in writing that it holds the firm's trading until the firm tells it that the IPS is in force.
+- **Fee deduction joined to another power,** such as changing the client's address. X14.
+
+Once the client has signed, compare each form with the summary again, line by line, and only then send it. When the custodian confirms the account, compare what it recorded with the form.
 
 - **Who:** Operator, with the client
 - **With:** The custodian's forms; the agreement summary
-- **Check:** For each account, the owner's name is right, and the authority on the custodian's form is no wider than the summary's. Nothing lets the firm send money to a third party.
-- **If not:** Have the form corrected. If it cannot be, X12.
+- **Check:** For each account, the owner's name is right, and the authority on the signed form is no wider than the summary's. No question is unanswered. Trading authority has a start in writing, or a hold. Nothing lets the firm send money to a third party, or pass its authority to someone else. The comparison is dated no later than the day the form was sent, and the custodian's confirmation agrees with it.
+- **If not:** Have the form corrected before it is sent. If it was sent, have the custodian correct it in writing. If it cannot be corrected, X12.
 - **Meets:** P10, P11, P19
 
 #### D3. Move investments in kind [Critical]
@@ -447,15 +453,17 @@ Load a price for every holding first, or the comparison reports each one as a br
 
 Take the signed agreement and the folder, not the operator's word.
 
+An account still in transfer does not hold up the others. If the firm has a statement for it less than 30 days old, the check covers the accounts that have arrived, and lists this one with the date it is expected. The IPS can then be approved for the whole household. No trade is made in that account until D2 to D6 are done for it, and items 4 to 7 have passed again with it included.
+
 1. Every decision-maker signed. The dates of the disclosures and signatures satisfy P3.
-2. Identity and sanctions records exist for every name.
+2. Identity and sanctions records exist for every name, and each says which list was searched and when. A result of "clear" with no search behind it fails.
 3. The agreement summary matches the agreement, line by line.
-4. The authority on the custodian's forms is no wider than the agreement's.
-5. The accounts in the book of record are the accounts in scope, no more and no fewer, and D6 passed.
+4. The authority on the custodian's forms is no wider than the agreement's. A form that gives trading authority from a written start, or under the custodian's hold (D2), passes before the IPS exists.
+5. The accounts in the book of record are the accounts in scope, no more and no fewer, and D6 passed. Accounts that the IPS counts and the firm does not manage are added after this check, because the IPS is tested on the same file. In a later check the reviewer names them.
 6. Holdings, purchase dates and cost match the last statement of the old firm. Every cost marked unknown is on a list for the client.
-7. Each account that moved has its written comparison, dated after the client confirmed the balance sheet and before the transfer.
+7. Each account that moved has its written comparison, dated after the client confirmed the balance sheet and before the transfer, or the record of X13.
 8. Every item on the request is marked.
-9. The folder holds no copy of an identity document, no password and no full account number outside a statement.
+9. The folder holds no copy of an identity document, no password and no full account number outside a statement. More than the last four characters counts as full.
 
 - **Who:** Reviewer, on a later day if they opened the files
 - **With:** `client-onboarding`, `check`. It reads items 1, 2, 5, 7 and 8, and part of 3 and 9. The reviewer judges 3, 4, 6 and 9.
@@ -525,6 +533,8 @@ Do this with the yearly update of the balance sheet, until `client-review-sop.md
 | X10 | Money must be handled before the IPS exists | Follow X1 of the [IPS SOP](investment-policy-statement-sop.md#6-exceptions): cash or a Treasury money market fund, and nothing sold without the client's written instruction. | Adviser, with the client | Contact note |
 | X11 | Someone may be unable to decide, or may be under another person's influence | Do not sign, move or sell anything. Speak to them alone. Tell the CCO the same day, who decides on calling the trusted contact, and on any report that state law asks for. | CCO | Contact note, facts only; exception log |
 | X12 | The firm finds that it has more power over a client's money than P11 allows | Do not use it. Have it removed in writing by the client and the custodian. The CCO decides, with a lawyer, whether the custody rule's yearly examination applies. | CCO | Exception log |
+| X13 | A comparison under D1 was given before the client confirmed the balance sheet | Do not change its date. If the transfer has not started, hold it. Once the balance sheet is confirmed, check the comparison against it, correct what changed, and give it to the client again. They confirm their decision, or change it, in writing. This departs from the timing in P17, so the CCO decides whether it is accepted. | CCO | The transfer's record; exception log |
+| X14 | A custodian joins fee deduction to a power the agreement does not give, such as changing the client's address | Leave fee deduction off that account, and take its share of the fee from a taxable account of the client's that allows it, or send the client a bill. Never take another account's fee from a retirement account. Ask the custodian for a form that separates the two. If the firm already has the power, X12. | CCO | `agreement/custodian/`; exception log |
 
 ## 7. Records
 
@@ -555,7 +565,7 @@ All are kept in the [client folder](client-folder.md), except the exception log.
 
 ## 8. Skills and tools
 
-The [`client-onboarding`](../../skills/wealth-planning/client-onboarding/README.md) skill, 0.1.0, keeps the record: it dates, counts and checks. People do the rest, and the portfolio tools open the books.
+The [`client-onboarding`](../../skills/wealth-planning/client-onboarding/README.md) skill, 0.2.0, keeps the record: it dates, counts and checks. People do the rest, and the portfolio tools open the books.
 
 Checked on 2026-12-29, on an invented household of two:
 
@@ -604,3 +614,4 @@ An agent may prepare a list, a summary or a comparison for the operator. It neve
 | 0.1 | 2026-12-29 | Claude, for the owner | First draft. The owner chose the start of the asset-based fee (P9). |
 | 0.2 | 2026-12-29 | Claude, for the owner | Uses the new `client-onboarding` skill in stages A, B, C and E. The agreement summary, the delivery record and the identity record are files a program can read. No policy changes. |
 | 1.0 | 2026-12-30 | Claude, for the owner | Approved. No policy, step or record changes from 0.2. |
+| 1.1 | 2026-12-31 | Claude, for the owner | From the pilot household. A1 asks for consent before sending anything electronically. B1 describes accounts without numbers. D2 compares each signed form before it is sent, and asks for a written start or a hold on trading authority. In E1, an account in transfer does not hold up the others, and accounts that are only counted are added afterwards. X13 and X14 are new. No policy changes. |

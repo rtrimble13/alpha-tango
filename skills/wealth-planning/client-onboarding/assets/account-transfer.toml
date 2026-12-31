@@ -16,3 +16,11 @@ fee = 0
 [move]
 costs = 240
 fee = 1920
+
+# Only if the comparison came before the client confirmed the balance sheet (X13). Leave the dates above as
+# they were, give the comparison again, and record it here.
+# [repeated]
+# given_on = 2030-06-20
+# confirmed_on = 2030-06-21  # the client's answer, in writing
+# accepted_by = "CCO"
+# accepted_on = 2030-06-23

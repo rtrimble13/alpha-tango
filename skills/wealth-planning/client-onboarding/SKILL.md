@@ -4,7 +4,7 @@ description: Keeps the record of taking on a new client of an advisory firm, fro
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.11 or later. The opening check needs portable 0.37.0 or later (pt on PATH) and the client's .port file. Runs on the computer that holds the private client folders.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   domain: wealth-planning
   summary: "Keeps the record of taking on a client: the folder, the disclosures and when the agreement may be signed, one document request, the promised dates, and the check before the first trade."
 ---
@@ -111,6 +111,9 @@ Hand the documents to `beans-economic` for the balance sheet, then to `financial
 |---|---|
 | The folder would be inside a repository | Ask for a private place |
 | A decision-maker has not signed, or signed too early | The procedure's X3 or X6. The firm does no work |
+| An account is still in transfer when the check is due | List it in the review under `[[on_its_way]]`. Say that nobody trades in it until the check is repeated |
+| The result says `clear`, and no list was searched | Say so. Set `not_searched`, and have the search made |
+| The comparison came before the confirmed balance sheet | Change no date. Tell the CCO, who decides under X13 |
 | A sanctions result is `possible` | Tell the CCO. Do not look for a reason to clear it |
 | An account in the book is not in the agreement | Do not trade in it. The client signs an amendment, or it is taken out |
 | Someone may be unable to decide, or under pressure | Tell the adviser and the CCO the same day (X11) |
