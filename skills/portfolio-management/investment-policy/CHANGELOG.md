@@ -4,6 +4,27 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
+The schema is still `ips/1.3`, with new optional fields. A file that was valid for 0.11.0 still is. portable requirements are unchanged (0.34.0 or later).
+
+### Added
+
+- `render --plain`: the policy in two or three pages of plain words, from the same file, with a line to sign for each of `document.owners` (R.7).
+- `[risk.total_stocks]`: a limit on all stocks together, in T-5 and K-7 (V26).
+- A drawdown limit in dollars, measured with D14.
+- `constraints.liquidity.set_aside`: an emergency fund or money for a dated goal, inside the mix or outside it (V27, D15, T-23).
+- For each account, who trades, its trading rules and its funds (V28, T-24). `derive` writes `rebalance-vehicles.txt` for `po rebalance`.
+- The costs that the cited plan says it does not count, beside the required return (T-22).
+
+### Changed
+
+- T-1 puts payments that differ only by the year in their name in one row.
+
+### Fixed
+
+- No return is shown in T-12 or T-21 when the `po` run used average past returns, or when the IPS does not state their basis. It says "Not tested". A client could have read the average of a few past years as the firm's estimate.
+
 ## [0.11.0] - 2026-12-30
 
 The IPS schema is `ips/1.3`. A 1.0, 1.1 or 1.2 file still reads, and is checked as before. portable requirements are unchanged (0.34.0 or later). The limit needs `financial-plan` 0.5.0.

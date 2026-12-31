@@ -4,6 +4,12 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
+### Fixed
+
+- A drawdown limit in dollars, which `investment-policy` 0.12.0 allows, is "Not measured" in T-24 and points to `ips_tool.py check`. It would have been compared with pert's fraction and always read "Within".
+
 ## [0.4.0] - 2026-12-14
 
 Sets the portfolio against an IPS kept with `investment-policy` (any `ips/1.x`). portable requirements unchanged (0.30.0). Before 1.0.0 a breaking change is a MINOR bump: the report's sections from 12 on are renumbered.

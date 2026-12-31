@@ -769,6 +769,19 @@ def test_ex_post_limits_use_perts_figures_and_ex_ante_ones_are_left_to_po_and_ri
     assert "**T-24" in md
 
 
+def test_a_drawdown_limit_in_dollars_is_never_set_beside_perts_fraction(run_bm, tmp_path):
+    path = _ips_for_sample_port(tmp_path)
+    ips = json.loads(path.read_text(encoding="utf-8"))
+    limit = next(x for x in ips["risk"]["limits"] if x["measure"] == "max_drawdown")
+    del limit["value"]
+    limit["amount"] = "300000"
+    path.write_text(json.dumps(ips), encoding="utf-8")
+    _, s, md = _build_ips(run_bm, tmp_path, path)
+    row = next(r for r in s["ips"]["limits"]["rows"] if r["measure"] == "max_drawdown")
+    assert row["result"] == "Not measured" and "ips_tool.py check" in row["reason"]
+    assert "$300,000.00" in md
+
+
 def test_returns_earned_are_set_beside_the_required_return_only_when_annualized(run_bm, tmp_path):
     _, s, md = _build_ips(run_bm, tmp_path, _ips_for_sample_port(tmp_path))
     ret = s["ips"]["return"]

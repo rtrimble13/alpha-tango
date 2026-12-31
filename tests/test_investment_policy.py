@@ -1314,6 +1314,199 @@ def test_diff_names_each_change(doc):
     assert any(path.startswith("risk.limits[4]") and kind == "added" for path, kind in changes)
 
 
+# ── what the pilot household found: untested returns, plain words, and four limits ───────────
+
+
+@pytest.mark.parametrize("how", ["the run", "the IPS", "no basis"])
+def test_an_untested_return_is_never_shown(mixes, how):
+    doc, base = mixes
+    if how == "the run":
+        for c in doc["allocation"]["candidates"]:
+            path = base / c["frontier"]["file"]
+            run = json.loads(path.read_text(encoding="utf-8"))
+            run["data"]["expected_returns"]["method"] = "historical"
+            path.write_text(json.dumps(run), encoding="utf-8")
+    elif how == "the IPS":
+        doc["implementation"]["expected_returns"]["source"] = "historical"
+    else:
+        del doc["implementation"], doc["provenance"]["implementation"]
+    rows = ips.candidate_rows(doc, ips.read_candidates(doc, base))
+    assert {(r[5], r[6]) for r in rows} == {("Not tested", "Not tested")}
+    ev = ips.read_evidence(doc, base)
+    if how == "the run":
+        ev["po_frontier"]["source"] = "historical"
+    row = ips.saa_checks(doc, ev)[0]
+    assert row["saa"] == "Not tested" and row["verdict"].startswith("Not tested")
+    assert ips.saa_checks(doc, ev)[1]["saa"] == "13.85%"  # the volatility of the same run is still used
+
+
+def _named(rows: list[tuple], *names: str) -> list[dict]:
+    return [
+        {"name": n, "amount": a, "frequency": f, "start": s, "basis": "real", "priority": "need", **e}
+        for n, (a, f, s, e) in zip(names, rows, strict=True)
+    ]
+
+
+def test_t1_groups_the_payments_that_differ_only_by_year():
+    d = ips.dt.date
+    goals = _named(
+        [
+            ("300", "once", d(2027, 6, 1), {}),
+            ("200", "once", d(2028, 6, 1), {}),
+            ("50", "annual", d(2027, 6, 1), {"end": d(2030, 6, 1)}),
+            ("20", "once", d(2031, 3, 1), {}),
+            ("70", "once", d(2031, 9, 1), {}),
+        ],
+        "Loan 2027", "Loan 2028", "Living", "Living 2031", "College 2031",
+    )  # fmt: skip
+    rows = ips.goal_rows(goals)
+    assert [r[0] for r in rows] == ["Loan", "Living", "College 2031"]
+    assert rows[0][1:3] == ["$200.00 to $300.00 each, $500.00 in all", "2 payments, 2027-06-01 to 2028-06-01"]
+    assert rows[1][1:3] == ["$50.00; then $20.00", "Yearly, 2027-06-01 to 2030-06-01; then 2031-03-01"]
+    assert ips.goal_rows(goals, plain=True)[1][1:3] == [
+        "$50; then $20",
+        "Yearly, 2027 to 2030; then March 2031",
+    ]
+
+
+def _policy(doc: dict) -> dict:
+    """The sample with everything the pilot household had no place for."""
+    _limit(doc)["document"]["owners"] = ["Owner A", "Owner B"]
+    doc["risk"]["total_stocks"] = {
+        "classes": ["us_equity"], "act_above": "0.62", "never_above": "0.65", "action": "Go back to 60%",
+    }  # fmt: skip
+    doc["risk"]["limits"][3] = {
+        "measure": "max_drawdown", "amount": "300000", "view": "ex_post", "tool": "pert",
+        "frequency": "monthly", "action": "Call both owners",
+    }  # fmt: skip
+    doc["constraints"]["liquidity"]["set_aside"] = [
+        {"name": "Six months of costs", "amount": "40000", "in_mix": True, "account": "Brokerage"},
+        {"name": "College", "amount": "30000", "in_mix": False, "until": ips.dt.date(2031, 9, 1)},
+    ]
+    doc["constraints"]["taxes"]["accounts"][1] |= {
+        "traded_by": "client", "trading_rules": ["No buying back within 30 days"],
+        "vehicles": {"us_bonds": ["BNDF"], "cash": ["BILF"]},
+    }  # fmt: skip
+    return doc
+
+
+def test_the_plain_page_says_what_the_file_says(doc):
+    _policy(doc)
+    assert problems(doc) == []
+    text = ips.to_markdown(ips.build_plain(doc, "0" * 64, FIX))
+    assert "**which is not enough**" in text  # T-12's "Falls short"
+    assert "**$270,000**" in text and "| Your loss limit | $300,000 |" in text
+    assert "| **All stocks together** | **60%** | up to 62%, never left above 65% |" in text
+    assert "If your investments fall $300,000 from their highest point: Call both owners." in text
+    assert "Set aside: $30,000 for College until 2031-09-01. It is outside this mix." in text
+    assert "You make the changes yourself, from our list, in: IRA." in text
+    for signer in ("Owner A", "Owner B", "For the firm"):
+        assert f"| {signer} |  |  |" in text
+    assert ips.DISCLAIMER in text and "ex ante, po" not in text and "T-1" not in text
+    doc["implementation"]["expected_returns"]["source"] = "historical"
+    assert "**We have not tested whether" in ips.to_markdown(ips.build_plain(doc, "0" * 64, FIX))
+
+
+def test_render_writes_the_plain_page_only_when_asked(tmp_path):
+    assert ips.main(["render", str(SAMPLE), "--out", str(tmp_path / "a")]) == 0
+    assert sorted(p.name for p in (tmp_path / "a").iterdir()) == ["ips.html", "ips.md"]
+    assert ips.main(["render", str(SAMPLE), "--out", str(tmp_path / "b"), "--plain"]) == 0
+    page = (tmp_path / "b" / "ips-plain.html").read_text(encoding="utf-8")
+    assert "<table>" in page and "<strong>" in page and "**" not in page
+
+
+def test_the_full_version_shows_the_new_fields(doc):
+    text = ips.to_markdown(ips.build_model(_policy(doc), "0" * 64, FIX, None))
+    assert "| 5 | Stocks in total | Act above 62.0%; never left above 65.0% |" in text
+    assert "**T-23. Money set aside**" in text and "| College | $30,000.00 | Outside the mix |" in text
+    assert "| IRA | The client | us_bonds: BNDF; cash: BILF | No buying back within 30 days |" in text
+
+
+def test_v26_stocks_in_total(doc):
+    x = _policy(doc)["risk"]["total_stocks"]
+    x["act_above"] = "0.60"  # equal is within
+    assert problems(doc) == []
+    x["act_above"] = "0.59"
+    assert has(problems(doc), "V26")
+    x |= {"act_above": "0.62", "never_above": "0.61"}
+    assert has(problems(doc), "V26")
+    x |= {"never_above": "0.65", "classes": ["us_equity", "gold"]}
+    assert sum(p.startswith("V26") for p in problems(doc)) == 2  # no such class, and not the loss's list
+
+
+def test_v27_money_set_aside(doc):
+    rows = _policy(doc)["constraints"]["liquidity"]["set_aside"]
+    rows[0]["amount"] = "80000"  # 5% and a corridor of 3% of 1,000,000
+    assert problems(doc) == []
+    rows[0]["amount"] = "80001"
+    assert has(problems(doc), "V27")
+    rows[0] |= {"amount": "1", "account": "The mattress"}
+    assert has(problems(doc), "V27")
+
+
+def test_v28_an_account_lists_approved_funds(doc):
+    a = _policy(doc)["constraints"]["taxes"]["accounts"][1]
+    a["vehicles"]["us_bonds"].append("XBND")
+    assert has(problems(doc), "V28")
+    a["vehicles"] = {"gold": ["GLDF"]}
+    assert has(problems(doc), "V28")
+
+
+def test_the_new_fields_need_schema_1_3(doc):
+    _policy(doc)["schema"] = "ips/1.2"
+    found = problems(doc)
+    assert has(found, "V26") and has(found, "V27") and has(found, "V28")
+
+
+def test_costs_the_plan_leaves_out_are_beside_the_required_return(planned):
+    doc, base = planned
+    assert ips.left_out_rows(doc, base) == []
+    with (base / "plan.toml").open("a", encoding="utf-8") as f:
+        f.write('\n[[left_out]]\nname = "Care in old age"\namount = "150000"\nwhy = "Not decided yet."\n')
+    doc["document"]["plan"]["sha256"] = ips.sha256_of(base / "plan.toml")
+    assert ips.left_out_rows(doc, base) == [["Care in old age", "$150,000.00", "Not decided yet."]]
+    assert "T-22" in ips.to_markdown(ips.build_model(doc, "0" * 64, base, None))
+    assert "Care in old age ($150,000): Not decided yet." in ips.to_markdown(
+        ips.build_plain(doc, "0" * 64, base)
+    )
+
+
+def test_derive_writes_what_po_may_buy_in_each_account(doc):
+    assert ips.rebalance_vehicles(doc) == ""
+    assert ips.rebalance_vehicles(_policy(doc)) == "--vehicle=IRA:us_bonds=BNDF\n"
+    book = ips.constraints_book(doc, "0" * 64)
+    assert "is NOT set" in book and tomllib.loads(book)["group"]
+
+
+def test_check_reads_the_new_limits(doc):
+    answers = {i: ips._answer(FIX / "check", i, []) for i in ("drift", "pert_risk")}
+    held = {r["asset_class"]: r for r in answers["drift"]["rows"]}
+    x = _policy(doc)["risk"]["total_stocks"]
+    assert ips._total_stocks(5, x, held)["result"] == "Breaches"  # 68.00% of the book
+    assert "never left at" in ips._total_stocks(5, x, held)["detail"]
+    assert ips._total_stocks(5, {**x, "classes": ["gold"]}, held)["result"] == "Not measured"
+    limit = doc["risk"]["limits"][3]
+    row = ips._book_limit(3, limit, answers, "2025-12-31")
+    depth = abs(Decimal(answers["pert_risk"]["since_inception"]["portfolio"]["depth"]))
+    assert Decimal(row["book"]) == ips.q(depth * Decimal("1359344") / (1 - depth), 2)  # D14
+    assert row["result"] == "Within"
+    limit["amount"] = row["book"]
+    assert ips._book_limit(3, limit, answers, "2025-12-31")["result"] == "Within"  # equal is within
+
+
+def test_d15_takes_money_set_aside_off_cash_and_off_the_total(doc):
+    held = {
+        "us_equity": {"value": "620"}, "us_bonds": {"value": "280"}, "cash": {"value": "100"},
+    }  # fmt: skip
+    out = ips._without(held, Decimal(50), doc)
+    assert {c: Decimal(r["weight"]).quantize(Decimal("0.0001")) for c, r in out.items()} == {
+        "us_equity": Decimal("0.6526"), "us_bonds": Decimal("0.2947"), "cash": Decimal("0.0526"),
+    }  # fmt: skip
+    assert [r["status"] for r in out.values()] == ["above", "below", "inside"]
+    with pytest.raises(ips.IpsError, match="holds only"):
+        ips._without(held, Decimal(101), doc)
+
+
 # ── collect and check (Task 3) ──────────────────────────────────────────────────────────────
 # check/ is real portable 0.34.0 output on a fictional household .port (make_check_fixture.py),
 # checked against ips-check.toml: the sample, approved and in force from 2025-12-01.

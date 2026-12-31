@@ -1168,6 +1168,7 @@ def ips_view(ips: dict, path: Path, portfolio: dict, as_of: str) -> dict:
             "view": lim["view"],
             "tool": lim["tool"],
             "bound": lim.get("value") or lim.get("amount"),
+            "in_dollars": "value" not in lim,
             "action": lim.get("action"),
             "value": None,
             "result": None,
@@ -1194,7 +1195,10 @@ def ips_view(ips: dict, path: Path, portfolio: dict, as_of: str) -> dict:
                 item["reason"] = ((rel.get("refusals") or {}).get("tracking_error") or {}).get("message")
         elif lim["measure"] == "max_drawdown":
             periodicity = risk.get("drawdown_periodicity")
-            if lim.get("frequency") and periodicity and lim["frequency"] != periodicity:
+            if "value" not in lim:  # a bound in dollars is never set beside pert's fraction
+                item["result"] = "Not measured"
+                item["reason"] = "the IPS states it in dollars: `ips_tool.py check` measures it"
+            elif lim.get("frequency") and periodicity and lim["frequency"] != periodicity:
                 item["result"] = "Not measured"
                 item["reason"] = (
                     f"the IPS states a {lim['frequency']} drawdown; pert measured it {periodicity}"
@@ -1319,7 +1323,7 @@ def _ips_section(v: dict | None) -> list[str]:
                     r["measure"].replace("_", " "),
                     r["view"].replace("_", " "),
                     r["tool"],
-                    fmt_rate(r["bound"]),
+                    fmt_rate(r["bound"]) if not r["in_dollars"] else f"${dec(r['bound']):,.2f}",
                     fmt_rate(r["value"]),
                     r["result"],
                     r["reason"] or "",

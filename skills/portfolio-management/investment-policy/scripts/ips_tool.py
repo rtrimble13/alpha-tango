@@ -4,7 +4,7 @@
 Part of the investment-policy skill. The IPS is one TOML file, schema `ips/1.3`; every other
 output is generated from it. Subcommands:
 
-  validate         check the file's structure and the cross-field rules V1 to V25 (Section M.9),
+  validate         check the file's structure and the cross-field rules V1 to V28 (Section M.9),
                    and write `ips.json`, the canonical copy other skills read and pin
   required-return  compute the required return from the goals and flows (derivation D1)
   blocks           check the firm's building blocks: its asset classes, funds and reference mix (M.11)
@@ -159,6 +159,7 @@ SPEC: dict[str, Any] = {
         of={
             "title": req("str"),
             "investor": req("str"),
+            "owners": opt("strlist", min=1),  # each person who signs
             "version": req("semver"),
             "status": req("enum", values=["draft", "final"]),
             "effective_from": req("date"),
@@ -261,6 +262,15 @@ SPEC: dict[str, Any] = {
                     "decision": opt("str"),
                 },
             ),
+            "total_stocks": opt(
+                "table",
+                of={
+                    "classes": req("strlist", min=1),
+                    "act_above": req("fraction"),
+                    "never_above": opt("fraction"),
+                    "action": req("str"),
+                },
+            ),
             "limits": req(
                 "array",
                 min=1,
@@ -307,6 +317,17 @@ SPEC: dict[str, Any] = {
                 of={
                     "narrative": req("str"),
                     "reserve": opt("amount"),
+                    "set_aside": opt(
+                        "array",
+                        of={
+                            "name": req("str"),
+                            "amount": req("amount"),
+                            "in_mix": req("bool"),
+                            "account": opt("str"),
+                            "until": opt("date"),
+                            "note": opt("str"),
+                        },
+                    ),
                     "withdrawals": opt("array", of=DATED),
                     "contributions": opt("array", of=DATED),
                 },
@@ -321,6 +342,9 @@ SPEC: dict[str, Any] = {
                             "name": req("str"),
                             "status": req("enum", values=["taxable", "tax_deferred", "tax_exempt"]),
                             "location": opt("str"),
+                            "traded_by": opt("enum", values=["firm", "client"]),
+                            "trading_rules": opt("strlist", min=1),
+                            "vehicles": opt("map", of=req("strlist", min=1)),
                         },
                     ),
                 },
@@ -517,7 +541,11 @@ LIMIT_RULES: dict[tuple[str, str, str], dict[str, Any]] = {
     ("tracking_error", "ex_ante", "po"): {"annualized": True},
     ("tracking_error", "ex_post", "pert"): {"annualized": True, "months": 36},
 }
-AMOUNT_ALLOWED = {("cvar", "ex_ante", "risky"), ("var", "ex_ante", "risky")}
+AMOUNT_ALLOWED = {
+    ("cvar", "ex_ante", "risky"),
+    ("var", "ex_ante", "risky"),
+    ("max_drawdown", "ex_post", "pert"),
+}
 
 
 class IpsError(Exception):
@@ -704,7 +732,7 @@ def strings(node: Any, where: str = "") -> list[tuple[str, str]]:
 
 
 def rules(doc: dict[str, Any], base: Path) -> list[str]:
-    """V1 to V25 (Section M.9). Run only on a structurally valid document."""
+    """V1 to V28 (Section M.9). Run only on a structurally valid document."""
     p: list[str] = []
     saa = doc["saa"]
     classes = [row["class"] for row in saa]
@@ -845,6 +873,9 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
     if doc["schema"] in SCHEMAS[:2]:
         p.extend(f"V23 allocation.{k}: needs schema ips/1.2" for k in ALLOCATION_1_2 if k in alloc)
         p.extend(f"V24 document.{k}: needs schema ips/1.2" for k in DOCUMENT_1_2 if k in d)
+    p.extend(total_stocks_problems(doc))
+    p.extend(set_aside_problems(doc))
+    p.extend(account_problems(doc))
     p.extend(questionnaire_problems(r, d["prepared_on"]))
     p.extend(loss_problems(doc))
     p.extend(review_problems(d))
@@ -860,6 +891,80 @@ def rules(doc: dict[str, Any], base: Path) -> list[str]:
 RISK_1_1 = ("questionnaires", "questionnaire_note", "loss")
 ALLOCATION_1_2 = ("candidates", "choice_reason")
 DOCUMENT_1_2 = ("prepared_by", "reviewed_by", "reviewed_on", "sop_version", "plan")
+
+
+def total_stocks_problems(doc: dict[str, Any]) -> list[str]:
+    """V26: the limit on stocks in total is about the SAA's classes, and the SAA is inside it."""
+    x = doc["risk"].get("total_stocks")
+    if x is None:
+        return []
+    where = "V26 risk.total_stocks"
+    if doc["schema"] != SCHEMA:
+        return [f"{where}: needs schema {SCHEMA}"]
+    p, targets = [], {row["class"]: dec(row["target"]) for row in doc["saa"]}
+    if strange := sorted(set(x["classes"]) - set(targets)):
+        p.append(f"{where}.classes: {', '.join(strange)} has no row in saa")
+    named = doc["risk"].get("loss", {}).get("stock_classes")
+    if named and set(named) != set(x["classes"]):
+        p.append(f"{where}.classes: is not the same list as risk.loss.stock_classes")
+    total = sum((targets.get(c, Decimal(0)) for c in set(x["classes"])), Decimal(0))
+    if total > dec(x["act_above"]):
+        p.append(f"{where}.act_above: the SAA already has {pct(total, 1)} in stocks")
+    if "never_above" in x and dec(x["never_above"]) < dec(x["act_above"]):
+        p.append(f"{where}.never_above: cannot be less than act_above")
+    return p
+
+
+def set_aside_problems(doc: dict[str, Any]) -> list[str]:
+    """V27: money set aside is in a known account, and cash in the mix is enough to hold what counts in it."""
+    rows = doc["constraints"]["liquidity"].get("set_aside", [])
+    if not rows:
+        return []
+    where = "V27 constraints.liquidity.set_aside"
+    if doc["schema"] != SCHEMA:
+        return [f"{where}: needs schema {SCHEMA}"]
+    p, accounts = [], {a["name"] for a in doc["constraints"]["taxes"].get("accounts", [])}
+    for i, row in enumerate(rows):
+        if accounts and "account" in row and row["account"] not in accounts:
+            p.append(f"{where}[{i}].account: {row['account']!r} is not in constraints.taxes.accounts")
+    value = dec(doc["return_objective"]["derivation"]["portfolio_value"])
+    cash = next((r for r in doc["saa"] if r["class"] == "cash"), None)
+    inside = sum((dec(r["amount"]) for r in rows if r["in_mix"]), Decimal(0))
+    most = (dec(cash["target"]) + dec(cash["corridor"])) * value if cash else Decimal(0)
+    if inside > most:
+        p.append(
+            f"{where}: {money(inside)} counts as cash in the mix, but the cash class holds at most "
+            f"{money(most)} before it is rebalanced; raise its target or corridor, or set in_mix = false"
+        )
+    if set_aside(doc) >= value:
+        p.append(f"{where}: the amounts outside the mix leave nothing to invest")
+    return p
+
+
+def set_aside(doc: dict[str, Any]) -> Decimal:
+    """The dollars set aside in cash outside the mix."""
+    rows = doc["constraints"]["liquidity"].get("set_aside", [])
+    return sum((dec(r["amount"]) for r in rows if not r["in_mix"]), Decimal(0))
+
+
+ACCOUNT_1_3 = ("traded_by", "trading_rules", "vehicles")
+
+
+def account_problems(doc: dict[str, Any]) -> list[str]:
+    """V28: what each account can buy is approved for the class it is listed under."""
+    p, classes = [], {row["class"] for row in doc["saa"]}
+    approved = doc["guidelines"].get("vehicles", {})
+    for a in doc["constraints"]["taxes"].get("accounts", []):
+        where = f"V28 constraints.taxes.accounts {a['name']}"
+        if doc["schema"] != SCHEMA:
+            p += [f"{where}.{k}: needs schema {SCHEMA}" for k in ACCOUNT_1_3 if k in a]
+            continue
+        for cls, symbols in a.get("vehicles", {}).items():
+            if cls not in classes:
+                p.append(f"{where}.vehicles.{cls}: not an SAA class")
+            elif other := sorted(set(symbols) - set(approved.get(cls, []))):
+                p.append(f"{where}.vehicles.{cls}: {', '.join(other)} is not in guidelines.vehicles.{cls}")
+    return p
 
 
 def review_problems(d: dict[str, Any]) -> list[str]:
@@ -916,7 +1021,18 @@ def read_plan(doc: dict[str, Any], base: Path) -> dict[str, Any]:
         "tax_drag": dec(rates["tax_drag"]) if "tax_drag" in rates else None,
         "origin": planning.get("origin"),
         "model": planning.get("model"),
+        "left_out": plan.get("left_out", []),
     }
+
+
+def left_out_rows(doc: dict[str, Any], base: Path) -> list[list[str]]:
+    """The costs that the cited plan says it does not count, so neither does the required return."""
+    if "plan" not in doc["document"]:
+        return []
+    return [
+        [r["name"], money(r["amount"]) if "amount" in r else "Not known", r["why"]]
+        for r in read_plan(doc, base)["left_out"]
+    ]
 
 
 def plan_problems(doc: dict[str, Any], base: Path) -> list[str]:
@@ -1952,7 +2068,7 @@ def limit_problems(i: int, lim: dict[str, Any]) -> list[str]:
     if has_value == has_amount:
         out.append(f"V8 {where}: state exactly one of value (a fraction) or amount (dollars)")
     if has_amount and key not in AMOUNT_ALLOWED:
-        out.append(f"V8 {where}: only risky's VaR and CVaR are reported in dollars")
+        out.append(f"V8 {where}: only risky's VaR and CVaR and pert's drawdown may be in dollars")
     for field, want in rule.items():
         if field not in lim:
             out.append(f"V8 {where}.{field}: required for {key[0]} by {key[2]} ({convention(key)})")
@@ -2184,11 +2300,14 @@ def read_evidence(doc: dict[str, Any], base: Path) -> dict[str, Any]:
     return out
 
 
-def returns_verdict(doc: dict[str, Any]) -> str | None:
-    """Why po's expected returns cannot be set beside the required return, or None when they can."""
+def returns_verdict(doc: dict[str, Any], method: str | None = None) -> str | None:
+    """Why a po run's expected return cannot be set beside the required return, or None when it can.
+    "Not tested" means that it is not an estimate the IPS stands behind, so it is not printed either."""
     exp = doc.get("implementation", {}).get("expected_returns")
     if not exp:
-        return "Not compared: the IPS does not state the expected returns' basis"
+        return "Not tested: the IPS does not state the expected returns' basis"
+    if "historical" in (method, exp["source"]):
+        return "Not tested: the run used average past returns, which are not an estimate"
     if {k: exp["basis"][k] for k in BASIS} != doc["return_objective"]["basis"]:
         return "Not compared: the expected returns and the required return are on different bases"
     return None
@@ -2214,7 +2333,6 @@ def read_candidates(doc: dict[str, Any], base: Path) -> list[dict[str, Any]]:
     """D6: each mix the owner was shown, from its own po run and `plan_tool.py fall` answer."""
     value = dec(doc["return_objective"]["derivation"]["portfolio_value"])
     required = dec(doc["return_objective"]["required"])
-    comparable = returns_verdict(doc) is None
     saa = {row["class"]: dec(row["target"]) for row in doc["saa"]}
     proxies = {row["proxy"]: row["class"] for row in doc["saa"]}
     out = []
@@ -2234,6 +2352,7 @@ def read_candidates(doc: dict[str, Any], base: Path) -> list[dict[str, Any]]:
         if data["expected_returns"].get("method") == "supplied" and set(given) <= set(proxies):
             implied = sum((weights.get(proxies[a], Decimal(0)) * v for a, v in given.items()), Decimal(0))
         growth = geometric(arithmetic, volatility)
+        comparable = returns_verdict(doc, data["expected_returns"].get("method")) is None
         out.append(
             {
                 "name": c["name"],
@@ -2358,12 +2477,16 @@ def saa_checks(doc: dict[str, Any], ev: dict[str, Any]) -> list[dict[str, str]]:
     if fr:
         arith, vol = dec(fr["expected_return"]), dec(fr["volatility"])
         geo = geometric(arith, vol)
-        verdict = returns_verdict(doc) or ("Meets" if geo >= dec(ro["required"]) else "Falls short")
+        verdict = returns_verdict(doc, fr["source"]) or (
+            "Meets" if geo >= dec(ro["required"]) else "Falls short"
+        )
         rows.append(
             {
                 "check": "Expected return against the required return",
                 "ips": f"{pct(ro['required'])} required (geometric)",
-                "saa": f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3). Over ten years, "
+                "saa": "Not tested"
+                if verdict.startswith("Not tested")
+                else f"{pct(arith)} arithmetic; about {pct(geo)} geometric (D3). Over ten years, "
                 f"{ten_year_range(geo, vol)} a year nine times in ten (D12)",
                 "source": fr["file"],
                 "verdict": verdict,
@@ -2470,6 +2593,40 @@ def basis_text(b: dict[str, Any]) -> str:
     )
 
 
+def goal_rows(goals: list[dict[str, Any]], plain: bool = False) -> list[list[str]]:
+    """T-1's rows. Payments that differ only by the year in their name, such as a loan's for each year or
+    the last part of a yearly cost, are one row. `plain` rounds to dollars and shortens the dates."""
+    show = dollars if plain else money
+    groups: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+    for goal in goals:
+        name = re.sub(r" (19|20|21)\d\d$", "", goal["name"])
+        groups.setdefault((name, goal["basis"], goal["priority"]), []).append(goal)
+
+    def span(first: dt.date, last: dt.date) -> str:
+        if not plain:
+            return f"{iso(first)} to {iso(last)}"
+        return str(first.year) if first.year == last.year else f"{first.year} to {last.year}"
+
+    rows = []
+    for (name, basis, priority), group in groups.items():
+        yearly = [g for g in group if g["frequency"] == "annual"]
+        once = [g for g in group if g["frequency"] == "once"]
+        parts = [(show(g["amount"]), f"Yearly, {span(g['start'], g['end'])}") for g in yearly]
+        if len(once) == 1:
+            on = once[0]["start"]
+            parts.append((show(once[0]["amount"]), f"{on:%B} {on.year}" if plain else iso(on)))
+        elif once:
+            amounts, dates = [dec(g["amount"]) for g in once], [g["start"] for g in once]
+            low, high, total = show(min(amounts)), show(max(amounts)), show(sum(amounts, Decimal(0)))
+            each = low if low == high else f"{low} to {high}"
+            parts.append(
+                (f"{each} each, {total} in all", f"{len(once)} payments, {span(min(dates), max(dates))}")
+            )
+        amount, when = ("; then ".join(p[i] for p in parts) for i in (0, 1))
+        rows.append([name if len(group) > 1 else group[0]["name"], amount, when, basis, priority])
+    return rows
+
+
 def build_model(
     doc: dict[str, Any], sha: str, base: Path, previous: dict[str, Any] | None
 ) -> list[tuple[Any, ...]]:
@@ -2523,14 +2680,7 @@ def build_model(
     if inv.get("circumstances"):
         m.append(("list", inv["circumstances"]))
     if doc.get("goals"):
-        rows = []
-        for goal in doc["goals"]:
-            when = (
-                iso(goal["start"])
-                if goal["frequency"] == "once"
-                else f"Yearly, {iso(goal['start'])} to {iso(goal['end'])}"
-            )
-            rows.append([goal["name"], money(goal["amount"]), when, goal["basis"], goal["priority"]])
+        rows = goal_rows(doc["goals"])
         m.append(("table", "T-1", "Goals", ["Goal", "Amount", "When", "Dollars", "Priority"], rows))
 
     m.append(("h", "3", "3. Return objective"))
@@ -2540,6 +2690,11 @@ def build_model(
     if "desired" in ro:
         rows.append(["Desired return", pct(ro["desired"]), f"Geometric; {basis_text(ro['basis'])}"])
     m.append(("table", "T-2", "Return objective", ["Objective", "Rate", "Basis"], rows))
+    if rows := left_out_rows(doc, base):
+        m.append(
+            ("p", "The financial plan does not count these costs, so the required return does not either.")
+        )
+        m.append(("table", "T-22", "Costs left out of the plan", ["Cost", "Amount", "Why"], rows))
     der = ro["derivation"]
     inputs = [["Method", lab(rr["method"])], ["Portfolio value", money(der["portfolio_value"])]]
     for key, fmt in (
@@ -2604,6 +2759,19 @@ def build_model(
                 lim["action"],
             ]
         )
+    if x := risk.get("total_stocks"):
+        never = f"; never left above {pct(x['never_above'], 1)}" if "never_above" in x else ""
+        rows.append(
+            [
+                str(len(rows) + 1),
+                "Stocks in total",
+                f"Act above {pct(x['act_above'], 1)}{never}",
+                "as held",
+                "the weights of " + ", ".join(f"`{c}`" for c in x["classes"]) + ", added",
+                "`pt`",
+                x["action"],
+            ]
+        )
     m.append(
         (
             "table",
@@ -2626,6 +2794,20 @@ def build_model(
     m += [("h3", "5.2 Liquidity"), ("p", liq["narrative"])]
     if "reserve" in liq:
         m.append(("p", f"Liquidity reserve: {money(liq['reserve'])}."))
+    if liq.get("set_aside"):
+        rows = [
+            [
+                x["name"],
+                money(x["amount"]),
+                "Counts as cash in the mix" if x["in_mix"] else "Outside the mix",
+                x.get("account", ""),
+                iso(x["until"]) if "until" in x else "Open",
+                x.get("note", ""),
+            ]
+            for x in liq["set_aside"]
+        ]
+        head = ["For", "Amount", "Counted", "Account", "Until", "Note"]
+        m.append(("table", "T-23", "Money set aside", head, rows))
     dated = [
         ["Withdrawal", money(w["amount"]), iso(w["date"]), w.get("account", "")]
         for w in liq.get("withdrawals", [])
@@ -2649,6 +2831,19 @@ def build_model(
                 rows,
             )
         )
+        rows = [
+            [
+                a["name"],
+                {"firm": "The firm", "client": "The client"}.get(a.get("traded_by", ""), "Not stated"),
+                "; ".join(f"{c}: {', '.join(v)}" for c, v in a.get("vehicles", {}).items()) or "Not listed",
+                "; ".join(a.get("trading_rules", [])) or "None recorded",
+            ]
+            for a in tx["accounts"]
+            if set(ACCOUNT_1_3) & set(a)
+        ]
+        if rows:
+            head = ["Account", "Who trades", "Funds for each class", "The account's own rules"]
+            m.append(("table", "T-24", "What each account can buy", head, rows))
     m += [("h3", "5.4 Legal and regulatory"), ("p", con["legal"]["narrative"])]
     un = con["unique"]
     m += [("h3", "5.5 Unique circumstances"), ("p", un["narrative"])]
@@ -2866,6 +3061,206 @@ def build_model(
     return m
 
 
+def dollars(value: Any) -> str:
+    """Whole dollars, for the page the client reads."""
+    return money(q(dec(value), 0)).removesuffix(".00")
+
+
+def share(value: Any) -> str:
+    """A percentage without a trailing .0."""
+    return pct(value, 2).rstrip("%").rstrip("0").rstrip(".") + "%"
+
+
+def _stop(text: str) -> str:
+    return text if text.endswith((".", "!", "?")) else text + "."
+
+
+def spoken(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _plain_loss(doc: dict[str, Any]) -> list[tuple[Any, ...]]:
+    x = doc["risk"].get("loss")
+    if x is None:
+        return [("p", "How much this mix has lost in the past has not been measured yet.")]
+    m: list[tuple[Any, ...]] = [("h", "loss", "How much you could lose")]
+    m.append(
+        (
+            "p",
+            f"In the worst fall in our price history ({x['fall_period']}), this mix would have lost "
+            f"{share(x['worst_fall'])}. On your money today that is **{dollars(loss_amount(doc))}**. It is "
+            "history, and the next fall can be larger.",
+        )
+    )
+    rows = []
+    if "limit" in x:
+        years = f"{x['extra_years']} more year{'' if x['extra_years'] == 1 else 's'} of work"
+        rows.append(
+            [
+                "Your loss limit",
+                dollars(x["limit"]),
+                "We worked it out from your plan: the most you could lose for good and still pay for your "
+                f"main goals in every setback we tested, with {years} if needed",
+            ]
+        )
+        rows.append(["Most in stocks", share(most_stocks(x)), "The most that keeps a fall within the limit"])
+    else:
+        rows.append(
+            [
+                "The largest loss you said you accept",
+                dollars(x["accepted"]),
+                f"You told us on {iso(x['accepted_on'])}",
+            ]
+        )
+    if exc := x.get("exception"):
+        rows.append(["The larger loss you chose to allow", dollars(exc["amount"]), exc["reason"]])
+    rows += [
+        ["What your main goals can absorb", dollars(x["capacity_base"]), "If nothing else goes wrong"],
+        ["The same, in the hardest setback", dollars(x["capacity_hardest"]), x["hardest_case"]],
+    ]
+    m.append(("table", "", "", ["", "Amount", "What it means"], rows))
+    if x.get("decision"):
+        m.append(("p", f"What you decided about it: {x['decision']}"))
+    return m
+
+
+def _plain_return(doc: dict[str, Any], base: Path) -> str:
+    """Whether the mix is estimated to earn what the goals need, or that nobody has tested it."""
+    ro = doc["return_objective"]
+    b = ro["basis"]
+    after = [w for w, on in (("tax", b["after_tax"]), ("our fee and fund costs", b["net_of_fees"])) if on]
+    need = f"To pay for these goals, your investments must earn {share(ro['required'])} a year"
+    need += " above rising prices" if b["real"] else ", rising prices included"
+    need += f", after {spoken(after)}. " if after else ", before tax and costs. "
+    row = next(
+        (r for r in saa_checks(doc, read_evidence(doc, base)) if r["check"].startswith("Expected")), None
+    )
+    if row and row["verdict"] in ("Meets", "Falls short"):
+        fr = read_evidence(doc, base)["po_frontier"]
+        vol = dec(fr["volatility"])
+        geo = geometric(dec(fr["expected_return"]), vol)
+        ends = "which is enough" if row["verdict"] == "Meets" else "**which is not enough**"
+        return (
+            f"{need}We estimate that this mix will earn about {pct(geo, 1)} a year, {ends}. Over ten years "
+            f"the result could be {ten_year_range(geo, vol)} a year, even if our estimate is right."
+        )
+    return f"{need}**We have not tested whether this mix will earn that.**"
+
+
+def build_plain(doc: dict[str, Any], sha: str, base: Path) -> list[tuple[Any, ...]]:
+    """The same IPS in plain words, for the client to read and sign (R.7)."""
+    d, risk, con = doc["document"], doc["risk"], doc["constraints"]
+    g, rb = doc["guidelines"], doc["rebalancing"]
+    final = d["status"] == "final"
+    m: list[tuple[Any, ...]] = [("title", f"Your investment policy in plain words: {d['investor']}")]
+    m.append(
+        (
+            "p",
+            f"Version {d['version']}, prepared {iso(d['prepared_on'])}. "
+            + ("" if final else "**Draft: not yet approved.** ")
+            + "The full version says the same in more detail, and it governs if the two differ. Both come "
+            f"from one file (SHA-256 {sha[:12]}).",
+        )
+    )
+    m += [("h", "goals", "What the money is for"), ("p", doc["investor"]["summary"])]
+    if doc.get("goals"):
+        rows = [[r[0], r[1], r[2], r[4].capitalize()] for r in goal_rows(doc["goals"], plain=True)]
+        m.append(("table", "", "", ["Goal", "Amount", "When", "How much it matters"], rows))
+    m.append(("p", _plain_return(doc, base)))
+    if rows := left_out_rows(doc, base):
+        m.append(("p", "Your plan does not count these costs, so that figure does not either:"))
+        m.append(("list", [f"{name} ({amount.removesuffix('.00')}): {why}" for name, amount, why in rows]))
+    m += _plain_loss(doc)
+
+    m.append(("h", "mix", "Your mix"))
+    funds = g.get("vehicles", {})
+    rows = []
+    for row in doc["saa"]:
+        t, c = dec(row["target"]), dec(row["corridor"])
+        act = f"{share(max(t - c, Decimal(0)))} to {share(t + c)}"
+        if t or c:
+            rows.append(
+                [row["description"], share(t), act, ", ".join(funds.get(row["class"], [])) or "None named"]
+            )
+    if x := risk.get("total_stocks"):
+        total = stocks_in({"stock_classes": x["classes"]}, {r["class"]: dec(r["target"]) for r in doc["saa"]})
+        act = f"up to {share(x['act_above'])}"
+        act += f", never left above {share(x['never_above'])}" if "never_above" in x else ""
+        rows.append(["**All stocks together**", f"**{share(total)}**", act, ""])
+    m.append(("table", "", "", ["Part", "Target", "We leave it alone within", "Funds we may use"], rows))
+    for x in con["liquidity"].get("set_aside", []):
+        how = "It counts as cash in this mix." if x["in_mix"] else "It is outside this mix."
+        until = f" until {iso(x['until'])}" if "until" in x else ""
+        m.append(("p", f"Set aside: {dollars(x['amount'])} for {x['name']}{until}. {how}"))
+
+    m.append(("h", "do", "What we will do"))
+    items = [
+        f"Look at the mix each {EACH[rb['review']]}, and bring a part that is outside its limits "
+        f"{lab(rb['rebalance_to'])}" + (", using new money first" if rb["cash_flows_first"] else "") + ".",
+        f"Report to you each {EACH[doc['monitoring']['reporting_frequency']]}.",
+    ]
+    for lim in risk["limits"]:
+        if lim["measure"] == "max_drawdown":
+            size = dollars(lim["amount"]) if "amount" in lim else share(lim["value"])
+            items.append(f"If your investments fall {size} from their highest point: {_stop(lim['action'])}")
+    if x := risk.get("total_stocks"):
+        items.append(f"If stocks together pass {share(x['act_above'])}: {_stop(x['action'])}")
+    m.append(("list", items))
+    yours = [a for a in con["taxes"].get("accounts", []) if a.get("traded_by") == "client"]
+    if yours:
+        m.append(
+            ("p", f"You make the changes yourself, from our list, in: {spoken([a['name'] for a in yours])}.")
+        )
+
+    m.append(("h", "not", "What we will not do or buy"))
+    items = [*g["prohibited"]]
+    if "max_single_security" in g:
+        items.append(f"Hold more than {share(g['max_single_security'])} in one company or issuer")
+    if ex := con["unique"].get("exclusions"):
+        items.append(f"Buy {spoken(ex)}, which you asked us to leave out")
+    items += [f"Sell {h['symbol']}: {h['reason']}" for h in con["unique"].get("hold", [])]
+    items.append("Change this policy without your approval in writing")
+    m.append(("list", items))
+    m.append(
+        (
+            "p",
+            f"We review this policy with you by {iso(d['next_review'])}, or sooner if one of these happens:",
+        )
+    )
+    m.append(("list", d["review_triggers"]))
+
+    m.append(("h", "sign", "Approval"))
+    m.append(
+        (
+            "p",
+            f"I have read this page and the full version. I approve version {d['version']} of the investment "
+            f"policy, in force from {iso(d['effective_from'])}.",
+        )
+    )
+    rows = [[name, "", ""] for name in d.get("owners", [d["investor"]])]
+    rows.append([f"For the firm{': ' + d['prepared_by'] if 'prepared_by' in d else ''}", "", ""])
+    if exc := risk.get("loss", {}).get("exception"):
+        rows.append(
+            [
+                f"For the larger loss, the CCO{': ' + exc['approved_by'] if 'approved_by' in exc else ''}",
+                "",
+                "",
+            ]
+        )
+    m.append(("table", "", "", ["Name", "Signature", "Date"], rows))
+    if "reviewed_on" in d:
+        m.append(
+            ("p", f"Reviewed on {iso(d['reviewed_on'])} by {d.get('reviewed_by', 'a reviewer not named')}.")
+        )
+    if final:
+        m.append(("p", f"Approval recorded on {iso(d['approved_on'])}."))
+    m.append(("p", DISCLAIMER))
+    return m
+
+
+EACH = {"monthly": "month", "quarterly": "quarter", "semiannual": "half-year", "annual": "year"}
+
+
 def _md_cell(text: Any) -> str:
     return str(text).replace("|", "\\|").replace("\n", " ")
 
@@ -2886,7 +3281,7 @@ def to_markdown(model: list[tuple[Any, ...]]) -> str:
             out.append("\n".join(f"- {item}" for item in block[1]))
         elif kind == "table":
             _, tid, caption, headers, rows = block
-            lines = [f"**{tid}. {caption}**", ""]
+            lines = [f"**{tid}. {caption}**", ""] if tid else []
             lines.append("| " + " | ".join(_md_cell(h) for h in headers) + " |")
             lines.append("|" + "---|" * len(headers))
             lines += ["| " + " | ".join(_md_cell(c) for c in row) + " |" for row in rows]
@@ -2895,8 +3290,8 @@ def to_markdown(model: list[tuple[Any, ...]]) -> str:
 
 
 def _inline(text: Any) -> str:
-    """Escape, then render `code` spans, the only inline markup the model uses."""
-    escaped = html.escape(str(text))
+    """Escape, then render `code` and **bold**, the only inline markup the models use."""
+    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", html.escape(str(text)))
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
 
 
@@ -2922,10 +3317,9 @@ def to_html(model: list[tuple[Any, ...]]) -> str:
             _, tid, caption, headers, rows = block
             head = "".join(f"<th>{_inline(h)}</th>" for h in headers)
             trs = "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in row) + "</tr>" for row in rows)
-            body.append(
-                f'<table id="{html.escape(tid)}"><caption>{html.escape(tid)}. {_inline(caption)}</caption>'
-                f"<thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table>"
-            )
+            name = f"<caption>{html.escape(tid)}. {_inline(caption)}</caption>" if tid else ""
+            attr = f' id="{html.escape(tid)}"' if tid else ""
+            body.append(f"<table{attr}>{name}<thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table>")
     return (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         f"<title>{html.escape(str(title))}</title>\n<style>\n{css}</style>\n</head>\n<body>\n"
@@ -3037,6 +3431,12 @@ def constraints_book(doc: dict[str, Any], sha: str) -> str:
             f"asset_class = {_toml_str(row['class'])}",
             f"min = {_num(lo)}",
             f"max = {_num(hi)}",
+        ]
+    if x := doc["risk"].get("total_stocks"):
+        lines += [
+            "",
+            f"# risk.total_stocks, at most {_num(x['act_above'])} in {' + '.join(x['classes'])}, is NOT set",
+            "# here: a group names one class. Check it on the answer, and with `ips_tool.py check`.",
         ]
     for sector, cap in sorted(g.get("sector_caps", {}).items()):
         lines += ["", "[[group]]  # guidelines.sector_caps", f"name = {_toml_str('sector: ' + sector)}"]
@@ -3157,6 +3557,17 @@ def optimization_limits(doc: dict[str, Any], sha: str, name: str) -> dict[str, A
             "basis": exp["basis"],
         }
     return out
+
+
+def rebalance_vehicles(doc: dict[str, Any]) -> str:
+    """One argument of `po rebalance` a line: the first fund each account lists for each class."""
+    lines = [
+        f"--vehicle={a['name']}:{cls}={symbols[0]}"
+        for a in doc["constraints"]["taxes"].get("accounts", [])
+        for cls, symbols in a.get("vehicles", {}).items()
+        if cls != "cash"  # cash is what is left, and po buys nothing for it
+    ]
+    return "".join(f"{x}\n" for x in lines)
 
 
 def plan_elements(doc: dict[str, Any]) -> dict[str, str]:
@@ -3379,7 +3790,7 @@ def json_schema() -> dict[str, Any]:
         "description": (
             "An investment policy statement, as the investment-policy skill writes it in TOML. "
             "Dates are TOML dates (strings in ips.json). The structure only: the cross-field "
-            "rules V1 to V25 are ips_tool.py validate's."
+            "rules V1 to V28 are ips_tool.py validate's."
         ),
         **root,
     }
@@ -3634,16 +4045,18 @@ def cmd_render(args: argparse.Namespace) -> int:
     doc, sha = _load_valid(args.ips)
     previous = _load_valid(args.previous)[0] if args.previous else None
     args.out.mkdir(parents=True, exist_ok=True)
-    model = build_model(doc, sha, args.ips.parent, previous)
-    stem = args.stem
-    (args.out / f"{stem}.md").write_text(to_markdown(model), encoding="utf-8")
-    html_path = args.out / f"{stem}.html"
-    html_path.write_text(to_html(model), encoding="utf-8")
-    written = [f"{stem}.md", f"{stem}.html"]
-    engine = None
-    if args.pdf:
-        engine = write_pdf(html_path, args.out / f"{stem}.pdf")
-        written.append(f"{stem}.pdf")
+    models = {args.stem: build_model(doc, sha, args.ips.parent, previous)}
+    if args.plain:
+        models[f"{args.stem}-plain"] = build_plain(doc, sha, args.ips.parent)
+    written, engine = [], None
+    for stem, model in models.items():
+        (args.out / f"{stem}.md").write_text(to_markdown(model), encoding="utf-8")
+        html_path = args.out / f"{stem}.html"
+        html_path.write_text(to_html(model), encoding="utf-8")
+        written += [f"{stem}.md", f"{stem}.html"]
+        if args.pdf:
+            engine = write_pdf(html_path, args.out / f"{stem}.pdf")
+            written.append(f"{stem}.pdf")
     print(json.dumps({"written": written, "pdf_engine": engine, "sha256": sha}))
     return 0
 
@@ -3658,6 +4071,8 @@ def cmd_derive(args: argparse.Namespace) -> int:
         "optimization-ips.json": json.dumps(optimization_limits(doc, sha, args.ips.name), indent=2) + "\n",
         "apply.sh": apply_script(doc, sha, args.through, existing, args.security_type),
     }
+    if vehicles := rebalance_vehicles(doc):
+        files["rebalance-vehicles.txt"] = vehicles
     for name, text in files.items():
         (args.out / name).write_text(text, encoding="utf-8")
     (args.out / "apply.sh").chmod(0o755)
@@ -3974,6 +4389,8 @@ def conformance(doc: dict[str, Any], folder: Path) -> dict[str, Any]:
     # K-4 the book's allocation against the ranges, and the corridors pt measures.
     drift = get.get("drift") or {}
     held = {r["asset_class"]: r for r in drift.get("rows", [])}
+    if held and (aside := set_aside(doc)):
+        held = _without(held, aside, doc)
     k4 = []
     for row in doc["saa"]:
         r = held.get(row["class"])
@@ -4072,6 +4489,8 @@ def conformance(doc: dict[str, Any], folder: Path) -> dict[str, Any]:
     k7 = []
     for i, lim in enumerate(doc["risk"]["limits"]):
         k7.append(_book_limit(i, lim, get, as_of))
+    if x := doc["risk"].get("total_stocks"):
+        k7.append(_total_stocks(len(k7) + 1, x, held))
     rows["k7"] = k7
 
     # What needs the owner: every result that is not plainly in order, with the IPS's own action
@@ -4108,6 +4527,40 @@ def conformance(doc: dict[str, Any], folder: Path) -> dict[str, Any]:
         "attention_items": attention,
         "commands": manifest["commands"],
     }
+
+
+def _without(held: dict[str, Any], aside: Decimal, doc: dict[str, Any]) -> dict[str, Any]:
+    """D15: pt's allocation with the money set aside outside the mix taken off cash and off the total."""
+    with localcontext() as ctx:
+        ctx.prec = 34
+        values = {c: dec(r["value"]) for c, r in held.items()}
+        values["cash"] = values.get("cash", Decimal(0)) - aside
+        total = sum(values.values(), Decimal(0))
+        if values["cash"] < 0 or total <= 0:
+            raise IpsError(
+                f"constraints.liquidity.set_aside: {money(aside)} is outside the mix, but the book holds "
+                f"only {money(values['cash'] + aside)} in cash"
+            )
+        out, saa = {}, {r["class"]: r for r in doc["saa"]}
+        for cls, value in values.items():
+            weight = value / total
+            gap = weight - dec(saa[cls]["target"]) if cls in saa else Decimal(0)
+            past = cls in saa and abs(gap) > dec(saa[cls]["corridor"])
+            status = "inside" if not past else "above" if gap > 0 else "below"
+            out[cls] = {"asset_class": cls, "value": str(value), "weight": str(weight), "status": status}
+    return out
+
+
+def _total_stocks(number: int, x: dict[str, Any], held: dict[str, Any]) -> dict[str, Any]:
+    out = {"limit": number, "name": f"{number}. Stocks in total", "measure": "the weights in K-4, added"}
+    out |= {"ips": x["act_above"], "amount": False, "action": x["action"], "book": "", "source": ""}
+    if not set(x["classes"]) <= set(held):
+        return {**out, "result": "Not measured", "detail": "pt's drift lacks one of the classes"}
+    total = sum((dec(held[c]["weight"]) for c in x["classes"]), Decimal(0))
+    never = "never_above" in x and total > dec(x["never_above"])
+    out |= {"book": str(total), "source": "drift"}
+    out["result"] = "Breaches" if total > dec(x["act_above"]) else "Within"
+    return {**out, "detail": f"above the {pct(x['never_above'], 1)} it is never left at" if never else ""}
 
 
 def _saa(row: dict[str, Any]) -> dict[str, Any]:
@@ -4206,7 +4659,18 @@ def _book_limit(i: int, lim: dict[str, Any], get: dict[str, Any], as_of: str) ->
                 "message", "pert gave no since-inception drawdown"
             )
             return out
-        verdict(dd["depth"], "pert_risk, since inception", magnitude=True)
+        if "amount" in lim:
+            total = (get.get("drift") or {}).get("total_market_value")
+            if total is None:
+                out["detail"] = "no market value from pt allocation drift"
+                return out
+            depth = abs(dec(dd["depth"]))
+            with localcontext() as ctx:
+                ctx.prec = 34
+                lost = depth * dec(total) / (1 - depth) if depth < 1 else dec(total)  # D14
+            verdict(q(lost, 2), "pert_risk and drift")
+        else:
+            verdict(dd["depth"], "pert_risk, since inception", magnitude=True)
         if dd.get("peak"):
             recovered = f", recovered {dd['recovery']}" if dd.get("recovery") else ", not yet recovered"
             out["detail"] = f"peak {dd['peak']}, trough {dd['trough']}{recovered}"
@@ -4415,7 +4879,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--stem", default="ips")
     s.add_argument("--previous", type=Path, help="the version this one supersedes, for Appendix B")
-    s.add_argument("--pdf", action="store_true", help="also print ips.pdf")
+    s.add_argument("--plain", action="store_true", help="also write the page in plain words, to sign")
+    s.add_argument("--pdf", action="store_true", help="also print each document as a PDF")
     s.set_defaults(func=cmd_render)
     s = sub.add_parser("derive", help="write po constraints, optimization limits and apply.sh")
     s.add_argument("ips", type=Path)

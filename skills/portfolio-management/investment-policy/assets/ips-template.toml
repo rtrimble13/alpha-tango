@@ -6,6 +6,7 @@
 schema = "ips/1.3"
 
 [document]
+# owners = ["REPLACE", "REPLACE"]        # each person who signs the page in plain words
 title = "Investment Policy Statement"
 investor = "REPLACE: the household or investor"
 version = "1.0.0"
@@ -91,6 +92,12 @@ fall_source = "REPLACE: the funds and the price source"
 # approved_by = "The CCO's name"          # not the preparer
 # approved_on = 2026-01-01
 
+# [risk.total_stocks]                     # a limit on all stocks together (M.4)
+# classes = ["REPLACE"]                   # the same as risk.loss.stock_classes
+# act_above = "0"
+# never_above = "0"
+# action = "REPLACE: what happens when it is passed"
+
 [[risk.limits]]
 measure = "volatility"                    # see M.5 for every measure and its convention
 value = "0"                               # set
@@ -104,9 +111,21 @@ narrative = "REPLACE"
 
 [constraints.liquidity]
 narrative = "REPLACE"
+# [[constraints.liquidity.set_aside]]     # an emergency fund, or money for a dated goal (M.6)
+# name = "REPLACE: such as six months of costs"
+# amount = "0"
+# in_mix = true                           # does it count as cash in the mix?
+# account = "REPLACE"
+# until = 2031-09-01
 
 [constraints.taxes]
 narrative = "REPLACE"
+# [[constraints.taxes.accounts]]
+# name = "REPLACE: as in the .port"
+# status = "tax_deferred"                 # taxable | tax_deferred | tax_exempt
+# traded_by = "client"                    # firm | client
+# trading_rules = ["REPLACE: such as no buying back within 30 days"]
+# vehicles = { us_equity = ["REPLACE"] }  # what this account offers, each also in guidelines.vehicles
 
 [constraints.legal]
 narrative = "REPLACE"

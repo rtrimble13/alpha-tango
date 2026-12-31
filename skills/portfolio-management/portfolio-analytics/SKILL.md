@@ -4,7 +4,7 @@ description: Analyzes a portfolio kept in portable (a .port file) to a CFA-chart
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable 0.30.0 or later (pt and pert on PATH) and a .port file valued through the report date. Without them the skill can only explain what is missing.
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
   domain: portfolio-management
   summary: "A standardized performance report for a portfolio kept in portable: the total portfolio against its benchmark, and each account in absolute terms."
 ---

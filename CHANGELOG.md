@@ -7,6 +7,7 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Changed
 
 - [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.2: a cost that the economic balance sheet leaves out is counted in the plan, or listed with the reason. No policy changes.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 2.1: the client signs a page in plain words, each workplace plan's funds and rules are collected, and costs that the plan does not count are weighed. No policy changes. In force with 2.0.
 
 ## 2026-12-30
 
