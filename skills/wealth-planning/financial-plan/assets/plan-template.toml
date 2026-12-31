@@ -1,9 +1,9 @@
-# A financial plan, schema plan/1.0 (references/03-method.md). Replace every REPLACE and every 0 marked
+# A financial plan, schema plan/1.1 (references/03-method.md). Replace every REPLACE and every 0 marked
 # "# set". Amounts are in today's dollars and every rate excludes inflation, except where a key says
 # nominal. Numbers are strings, so 0.025 stays exactly 0.025. Dates are unquoted. Delete tables you do not
 # use, but give a reason for each standard scenario that does not apply. Then run:
 #   python scripts/plan_tool.py validate plan.toml
-schema = "plan/1.0"
+schema = "plan/1.1"
 
 [document]
 household = "REPLACE: an invented or coded name if the file leaves the client folder"
@@ -19,6 +19,7 @@ ebs_file = "REPLACE: ebs-YYYY-MM-DD-base.md"
 # reviewed_by = "REPLACE"
 # reviewed_on = 2026-12-16
 # summary = "REPLACE: the answer in two or three sentences"
+# nothing_left_out = "REPLACE: how you checked"  # only when the balance sheet leaves out no cost
 
 [rates]
 discount = "0"                         # set: the economic balance sheet's rate
@@ -76,7 +77,8 @@ start = 2048-12-01                     # set
 social_security = true
 
 [[saving]]
-into = "REPLACE: retirement accounts"  # the restricted balance's name
+into = "REPLACE: retirement accounts"  # the restricted balance's name; one row for each saver and account
+# person = "A"                         # this saving ends if that person's pay does
 monthly = "0"                          # set
 end = "stop"
 
@@ -85,6 +87,12 @@ name = "Basic living costs"
 priority = "need"                      # need | want
 monthly = "0"                          # set: without debt payments, tax on pay or saving
 growth = "0"
+# in_ebs = false                       # a cost the balance sheet leaves out: counted here, skipped by reconcile
+
+# [[left_out]]                         # a known cost that this plan does not count either
+# name = "REPLACE"
+# amount = "0"                         # a lifetime total or a yearly figure, if there is one; say which in why
+# why = "REPLACE: why it is not counted, and what it could change"
 
 [[goals]]
 name = "REPLACE"
@@ -113,6 +121,9 @@ spending_share = "0.90"                # set: the survivors' share of spending
 survivor_benefits = "0"                # set: Social Security the survivors would receive, a month
 # life_cover = "0"                     # existing cover; leave out if the policy was not received
 # disability_cover = "0"
+# disability_spending_share = "1"      # living costs while disabled, as a share of today's; 1 if left out
+# health_cover = "0"                   # a month, to replace the family's health cover if this job ends
+# health_cover_end = 2046-12-01        # when it stops, such as at Medicare; the whole plan if left out
 
 [reserve]
 months = 3                             # 3 | 6 | 12, by the SOP's standard
@@ -135,3 +146,4 @@ held = "0"                             # set
 # protects_need = false
 # benefits_firm = false                # true needs `conflict`
 # decision = "proposed"                # proposed | accepted | changed | declined; then decided_on
+# as_decided = "REPLACE"               # with `changed`: what was agreed; the action list uses it

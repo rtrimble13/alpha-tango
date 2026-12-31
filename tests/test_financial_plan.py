@@ -54,6 +54,10 @@ def npv() -> dict:
     return json.loads((FIX / "ebs-npv.json").read_text(encoding="utf-8"))
 
 
+def shown(d: dict) -> dict[str, str]:
+    return plan.render(d, plan.run(d), "0" * 64, None)
+
+
 def has(found: list[str], rule: str) -> bool:
     return any(p.startswith(rule + " ") for p in found)
 
@@ -428,6 +432,7 @@ BREAKS = {
     "V11": lambda d: d["recommendations"][0].update(decision="accepted"),
     "V12": lambda d: d["goals"][0].update(words="There is an 85% chance of that."),
     "V13": _final,
+    "V15": lambda d: (d.update(schema="plan/1.1"), _final(d)),
 }
 
 
@@ -486,6 +491,123 @@ def test_render_writes_the_plan_and_its_worksheet(tmp_path):
     )
     sheet = (tmp_path / "plan-2026-11-30-worksheet.csv").read_text(encoding="utf-8")
     assert len(list(csv.reader(io.StringIO(sheet)))) > 4 * 7 * 52
+
+
+# ── what the balance sheet leaves out, M.4, and what the pilot household found ───────────────
+
+
+@pytest.fixture
+def beside(doc):
+    """The sample with a yearly cost that its balance sheet does not count."""
+    doc["schema"] = "plan/1.1"
+    doc["spending"].append(
+        {"name": "Tax on interest", "priority": "need", "monthly": "500", "growth": "0", "in_ebs": False}
+    )
+    return doc
+
+
+def test_a_cost_beside_the_balance_sheet_counts_everywhere_but_in_reconcile(beside, npv):
+    before = plan.load(SAMPLE)[0]
+    assert plan.validate(beside) == []
+    old, new = plan.reconcile(before, npv), plan.reconcile(beside, npv)
+    assert new["agrees"] and new["plan"] == old["plan"] and new["not_compared"] == ["Tax on interest"]
+    counted = [{**r, "in_ebs": True} for r in beside["spending"]]
+    assert not plan.reconcile({**beside, "spending": counted}, npv)["agrees"]
+    first, second = plan.run(before)["levels"][1], plan.run(beside)["levels"][1]
+    assert second["base"]["end"] < first["base"]["end"]
+    assert second["required"]["rate"] > first["required"]["rate"]
+    assert plan.capacity(beside, 2)["base"]["amount"] < plan.capacity(before, 2)["base"]["amount"]
+    assert plan.capacity(beside, 2)["counted_beside_ebs"] == ["Tax on interest"]
+    assert 'Counted, and not in the balance sheet: "Tax on interest"' in plan.handover(beside, 2, "x")
+
+
+def test_a_need_beside_the_balance_sheet_is_not_compared(doc, npv):
+    need = {"name": "Roof", "words": "x", "priority": "need", "in_ebs": False}
+    doc["goals"].append({**need, "amount": "90000", "date": dt.date(2030, 6, 1)})
+    out = plan.reconcile(doc, npv)
+    assert out["agrees"] and out["not_compared"] == ["Roof"]
+
+
+def test_what_is_not_counted_is_said_wherever_the_plan_is_cited(doc, tmp_path):
+    before = plan.capacity(doc, 2)
+    doc["left_out"] = [{"name": "Care in old age", "amount": "150000", "why": "They will decide next year."}]
+    assert plan.validate(doc) == []
+    after = plan.capacity(doc, 2)
+    assert after["left_out"][0]["name"] == "Care in old age" and after["base"] == before["base"]
+    assert '# NOT counted here: "Care in old age", $150,000' in plan.handover(doc, 2, "x")
+    text = shown(doc)["plan.md"]
+    assert "| Care in old age | **No** | $150,000 | They will decide next year. |" in text
+    doc["document"]["nothing_left_out"] = "Checked."
+    assert has(plan.validate(doc), "V15")
+
+
+def test_v15_binds_a_final_plan_of_the_new_schema_only(doc):
+    _final(doc)
+    assert not has(plan.validate(doc), "V15")
+    doc["schema"] = "plan/1.1"
+    assert has(plan.validate(doc), "V15")
+    doc["document"]["nothing_left_out"] = "The notes list nothing."
+    assert not has(plan.validate(doc), "V15")
+
+
+def test_the_client_reads_which_conditional_it_is(doc):
+    doc["rates"].pop("planning")
+    doc["debts"][0]["name"] = "Home loan"
+    text = shown(doc)["plan.md"]
+    row = next(ln for ln in text.splitlines() if ln.startswith("| Loan payments: Home loan"))
+    assert "**Conditional: passes every test so far**" in row
+    assert "in the EBS" not in text and "| Home loan | $" in text
+    cabin = next(ln for ln in text.splitlines() if ln.startswith("| A cabin"))
+    assert "passes" not in cabin
+
+
+def test_a_shortfall_shows_the_month_of_the_goal_that_causes_it(results):
+    cabin = results["levels"][3]["scenarios"][plan.SCENARIOS["income_cut"]]
+    assert cabin["short"] == "2036-06"  # bought on 1 June
+
+
+def test_a_changed_recommendation_says_what_was_agreed(doc):
+    doc["schema"] = "plan/1.1"
+    rec = doc["recommendations"][0]
+    rec.update(decision="changed", decided_on=dt.date(2026, 12, 23))
+    assert has(plan.validate(doc), "V11")
+    rec["as_decided"] = "Do half of it, in March."
+    assert not has(plan.validate(doc), "V11")
+    assert "Do half of it, in March." in shown(doc)["actions.md"]
+    assert "Agreed instead: Do half of it, in March." in shown(doc)["plan.md"]
+
+
+def test_two_savers_fill_two_accounts():
+    d = flat(
+        "1000",
+        "0",
+        [
+            {"name": "Old", "amount": "0", "kind": "restricted", "from": dt.date(2070, 1, 1)},
+            {"name": "Young", "amount": "0", "kind": "restricted", "from": dt.date(2080, 1, 1)},
+        ],
+    )
+    d["saving"] = [
+        {"into": "Old", "monthly": "300", "end": dt.date(2090, 1, 1)},
+        {"into": "Young", "monthly": "900", "end": dt.date(2090, 1, 1), "person": "A"},
+    ]
+    case = plan.Case(d, plan.levels(d)[0])
+    held = case.project(Decimal(0))
+    assert held["end"] == 12000  # 300 and the 700 that is left, each month
+    assert [line[1] for line in case.saving] == [300, 900]
+    gone = plan.Case(d, plan.levels(d)[0], lost_person="A")
+    assert [line[1] for line in gone.saving] == [300, 0]
+
+
+def test_lost_health_cover_adds_to_the_need_and_lower_spending_takes_off(doc):
+    rate = plan.cautious_return(doc)
+    loss = doc["loss"][0]
+    before = plan._protect(doc, loss, rate)
+    cover = plan._protect(doc, {**loss, "health_cover": "1500"}, rate)
+    less = plan._protect(doc, {**loss, "disability_spending_share": "0.90"}, rate)
+    for part in ("death_wants", "disability_wants"):
+        assert cover[part]["needed"] > before[part]["needed"]
+    assert less["disability_wants"]["needed"] < before["disability_wants"]["needed"]
+    assert less["death_wants"] == before["death_wants"]
 
 
 # ── capacity for loss, M.11 ─────────────────────────────────────────────────────────────────
@@ -576,7 +698,7 @@ def test_the_commands_answer_and_refuse(tmp_path, capsys):
     assert out["schema"] == "plan-results/1.0"
     assert plan.main(["capacity", str(SAMPLE)]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["schema"] == "plan-capacity/1.1" and not {"limit", "falls"} & set(out)
+    assert out["schema"] == "plan-capacity/1.2" and not {"limit", "falls"} & set(out)
     assert plan.main(["capacity", str(SAMPLE), "--extra-years", "2", "--fall", "0.27"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["limit"]["amount"] == "273000.00"

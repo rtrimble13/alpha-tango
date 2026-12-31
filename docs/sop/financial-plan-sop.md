@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.1 |
-| **Effective date** | 2026-12-25 |
+| **Version** | 1.2 |
+| **Effective date** | 2026-12-31 |
 | **Owner** | Adviser |
-| **Approved by** | COO, on 2026-12-30, as version 1.1. CCO, on the pull request that made this version 1.0. |
+| **Approved by** | COO, on the pull request that made this version 1.2. CCO, on the pull request that made this version 1.0. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -66,7 +66,7 @@ A poor start matters because an average return hides its order. A large fall jus
 
 ### An example
 
-This is the invented household from the economic balance sheet SOP: two earners, aged 45 and 43, who plan to stop work in 20 years. Amounts are in thousands of today's dollars, over their lifetimes, at the cautious return of 1.8%, after setting aside the value of the home, which they do not intend to sell.
+This is the invented household from the economic balance sheet SOP: two earners, aged 45 and 43, who plan to stop work in 20 years. Inflation, which only shrinks their loan payments, is 2.0%. Amounts are in thousands of today's dollars, over their lifetimes, at the cautious return of 1.8%, after setting aside the value of the home, which they do not intend to sell.
 
 | The plan includes | Left over, base case | Income 20% lower | Spending 10% higher | Social Security 22% lower | Result |
 |---|---:|---:|---:|---:|---|
@@ -235,9 +235,15 @@ Start from the spending and obligations in the EBS. Split them into needs and wa
 | What would you do if there were money left? | Wishes, in order |
 | For each: how much in today's dollars, when, and for how long? | Amount, start, end |
 | If you could not have both of these, which one goes? | The order within each level |
+| When was each child born? | The birth dates. College dates and the tax estimate depend on them |
+
+The EBS notes list what it does not count, such as tax on investment income or health insurance before Medicare. Take each one with the client:
+
+- **It has an amount, or you can estimate one:** count it in the plan as a cost beside the EBS.
+- **It has none:** list it in the plan as not counted, with the reason.
 
 - **Who:** Adviser
-- **Check:** Every goal has an amount, dates and a priority. Needs and wants together contain everything in the EBS base case, once.
+- **Check:** Every goal has an amount, dates and a priority. Needs and wants together contain everything in the EBS base case, once. Each cost the EBS leaves out is counted beside it, or listed with the reason.
 - **If not:** Return to the client. A goal without an amount stays on the list as "not yet priced" and has no result.
 - **Meets:** P3
 
@@ -292,7 +298,7 @@ Run each level at two returns: the cautious return, and the planning return.
 
 #### B5. Agree the worksheet with the EBS [Critical]
 
-The two are independent calculations of the same thing. Take the level that matches the EBS base case, and run it once more at the EBS discount rate, with no costs taken off. Its ending balance, discounted to the as-of date, should equal economic net worth less the assets left out in step B4.
+The two are independent calculations of the same thing. Take the level that matches the EBS base case, and run it once more at the EBS discount rate, with no fee or fund costs taken off, and without the costs that step B1 counted beside the EBS. Its ending balance, discounted to the as-of date, should equal economic net worth less the assets left out in step B4.
 
 - **Who:** Operator
 - **Check:** The difference is no more than 1% of the EBS's total economic liabilities, and its cause is known. Debts whose interest differs from the discount rate explain a small one.
@@ -319,7 +325,7 @@ All others use the cautious return. For each level, also find the **required ret
 
 #### B7. Size the protection
 
-Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and the wants in the EBS base case. A goal to stop work sooner is left out, because the survivor would choose again. The cover required is the cash that, held on the day and earning the cautious return, leaves no period short. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs.
+Take the EBS scenario for the loss of each earner. Compare it with the needs alone, then with the needs and the wants in the EBS base case. A goal to stop work sooner is left out, because the survivor would choose again. The cover required is the cash that, held on the day and earning the cautious return, leaves no period short. Take off existing cover that would still be in force. Do the same for a disability that ends the income but not the person's own costs. If the family's health insurance comes from that job, add what replacing it would cost.
 
 - **Who:** Operator, with the adviser
 - **Check:** Each earner has two figures for each event, before and after existing cover.
@@ -587,3 +593,4 @@ The [`financial-plan`](../../skills/wealth-planning/financial-plan/README.md) sk
 | 0.5 | 2026-12-23 | Claude, for the owner | The test for Secure takes off the firm's fee and fund costs (P4, section 2, B3, B4, B6, B7). It used the full bond yield before, which was slightly generous. No result in the example changes. The owner agreed the change. |
 | 1.0 | 2026-12-25 | Claude, for the owner | Approved. No policy, step or record changes from 0.5. |
 | 1.1 | 2026-12-30 | Claude, for the owner | Step B3 takes the planning return from the set in use, under the capital market assumptions SOP, and not from the latest month-end. No policy changes. |
+| 1.2 | 2026-12-31 | Claude, for the owner | From the pilot household. Step B1 takes up each cost that the EBS leaves out, so that the required return and the loss limit include it, and asks for the children's birth dates. B5 compares the two without those costs. B7 counts lost health insurance. The example states its inflation. No policy changes. |

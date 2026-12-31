@@ -51,7 +51,7 @@ The mix's volatility is taken as the sum of weight × `volatility`. That is what
 
 1. Balances grow by the month's rate, (1 + annual)^(1/12) − 1.
 2. Money in: pay after tax, then benefits. Money out: living costs, the goals at that level, and debt payments.
-3. Retirement saving goes into the restricted account, but no more than what is left that month.
+3. Retirement saving goes into the restricted account that each row names, but no more than what is left that month. The account that opens first is filled first.
 4. A shortfall is taken from usable money first, then from restricted money that has opened.
 5. If usable money and open restricted money together are below zero, the month is **short**.
 
@@ -67,11 +67,23 @@ A level is **paid for** when no month is short and the ending balance is not neg
 | **Conditional** | Paid for in the base case, at the cautious return or the planning return, but not Secure |
 | **Not funded** | Not paid for in the base case at either |
 
-A goal takes the result of the level that first includes it.
+A goal takes the result of the level that first includes it. Loans are needs, and take the first level's.
+
+The client's documents split Conditional in two: **passes every test so far**, when nothing failed and a test could not be run, and **fails a test**. The result itself is still Conditional.
 
 **Required return:** the one rate at which the starting money and every flow net to zero. It ignores when restricted money opens, so a level can have a low required return and still be short in one month. If no rate between −10% and 25% does it, or more than one does, the script says so.
 
 **Agreement.** `reconcile` discounts the ending balance of the second level, at the discount rate, and compares it with economic net worth less the assets that are kept. It must be within 1% of total economic liabilities. A small difference comes from debts whose interest differs from the discount rate. Look first for a row counted twice, a date that differs, or debt payments left in spending.
+
+**Costs the balance sheet leaves out**, such as tax on investment income, or health insurance between work and Medicare. Its notes list them. Each goes in one of three places:
+
+| Where | Effect |
+|---|---|
+| `[[spending]]`, or a need in `[[goals]]`, with `in_ebs = false` | Counted in every result, in `capacity` and in the hand-over. `reconcile` leaves it out, because the balance sheet does, and names it in `not_compared` |
+| `[[left_out]]`, with the reason | Counted nowhere. The plan lists it for the client, and `capacity` and `handover` repeat it |
+| `document.nothing_left_out` | There is none. Say how this was checked |
+
+Count a cost whenever it has an amount. A cost that is only listed makes the required return too low and the loss limit too high.
 
 ### M.5 The scenarios and the poor start
 
@@ -93,7 +105,8 @@ A scenario that cannot apply, such as lower income when nobody works, goes in `[
 For each earner and each event, the script removes that person's pay and finds the cash which, held today, leaves no month short at the cautious return. It does this for the needs, and for the needs and the wants in the balance sheet.
 
 - **Death:** living costs fall to `spending_share`, and `survivor_benefits` replaces the household's Social Security.
-- **Disability:** pay ends; costs and Social Security stay as they are.
+- **Disability:** pay ends and Social Security stays as it is. Living costs stay too, or fall to `disability_spending_share`.
+- **Both:** `health_cover` is added each month until `health_cover_end`, when the family's cover comes from this person's job. Saving that names this `person` ends.
 
 A goal to stop work sooner is left out, because the household would choose again. The answer can exceed the lifetime shortfall, because restricted money may not open in time. It is found to the nearest 100. The gap is the need less existing cover; without the policy there is no gap to report, only the need.
 
@@ -114,24 +127,24 @@ The standard is a number of months of living costs and debt payments: 3 with two
 | V1 | A missing, unknown or wrongly typed field |
 | V2 | A named date that is not in `[dates]`; pay without a `stop` date |
 | V3 | A goal with two forms, a date outside the plan, no order where one is needed, or a repeated name |
-| V4 | Restricted money without an opening date; saving into an account that is not restricted |
+| V4 | Restricted money without an opening date; saving into an account that is not restricted, or by a person without pay |
 | V5 | A discount rate that looks nominal; class weights that do not sum to 1; a set of assumptions past its last day; a volatility for only some classes; a planning return without `tax_drag` |
 | V6 | A standard scenario with neither a size nor a reason; a fall below 30% |
-| V7 | An earner without a `[[loss]]` row |
+| V7 | An earner without a `[[loss]]` row; an end to health cover that has no amount |
 | V8 | A subject missing from a final plan |
 | V9 | A recommendation with no alternative |
 | V10 | A recommendation that benefits the firm without its conflict stated |
-| V11 | A decision without a date |
+| V11 | A decision without a date; from `plan/1.1`, a changed recommendation without `as_decided` |
 | V12 | A probability of success, anywhere in the text |
 | V13 | A final plan that is unreviewed, reviewed by its preparer on the same day, or more than 90 days after its as-of date |
 | V14 | A need that is not Secure with fewer than two ways to close the gap. A need whose only fault is a scenario that was not run has no gap to close, and page 1 says which test is missing |
+| V15 | A final `plan/1.1` that does not say what the balance sheet leaves out (M.4); a statement that nothing is left out beside a row that is |
 
 ### M.10 Limits of the method
 
 - One rate applies to all money. The order of returns is tested only by the poor start.
 - Tax on retirement withdrawals is the single amount in the balance sheet, not a yearly calculation.
 - Early-withdrawal exceptions are ignored, which is cautious.
-- With several restricted accounts, saving is modelled into the last to open.
 
 ### M.11 Capacity for loss
 
@@ -145,6 +158,8 @@ The standard is a number of months of living costs and debt payments: 3 with two
 |---|---|
 | `base` | The largest loss if everything else goes to plan. A mix that has fallen further than this could cost the client a core goal by itself |
 | `hardest` | The largest loss if the hardest scenario also happens. Between the two, the fall is affordable only if nothing else goes wrong |
+
+`counted_beside_ebs` and `left_out` name the costs from M.4, so that whoever sets the limit sees what it does not include.
 
 `paid` is false when the goals fail before any loss. The answer is then zero, and the plan comes first.
 

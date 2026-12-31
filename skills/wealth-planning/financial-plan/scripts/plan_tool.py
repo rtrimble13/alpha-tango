@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The financial-plan skill's calculator, checker and renderer. Standard library, Python 3.11 or later.
 
-  validate   check a plan file against the rules V1 to V14
+  validate   check a plan file against the rules V1 to V15
   fall       the worst fall of a mix in price history, for the poor start
   capacity   the largest loss today that still leaves the client's core goals paid for
   project    project every goal level and scenario, and give each goal its result
@@ -9,8 +9,9 @@
   handover   write the goals and flows the investment-policy skill reads
   render     write the plan, the goals list and the action list as Markdown
 
-One file, plan.toml (schema plan/1.0), is the source. Amounts are in today's dollars and rates exclude
-inflation. The arithmetic is Decimal and is described in references/03-method.md. No network access.
+One file, plan.toml (schema plan/1.1; 1.0 still reads), is the source. Amounts are in today's dollars and
+rates exclude inflation. The arithmetic is Decimal and is described in references/03-method.md. No network
+access.
 """
 
 from __future__ import annotations
@@ -33,9 +34,12 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     sys.exit("plan_tool.py needs Python 3.11 or later (tomllib)")
 
-SCHEMA = "plan/1.0"
+SCHEMA = "plan/1.1"
+# 1.1 says what the balance sheet leaves out (V15), and what a client changed in a recommendation (V11).
+# A 1.0 file still reads, and is checked as before.
+SCHEMAS = ("plan/1.0", SCHEMA)
 OUTPUT_SCHEMA = "plan-results/1.0"
-CAPACITY_SCHEMA = "plan-capacity/1.1"
+CAPACITY_SCHEMA = "plan-capacity/1.2"
 MOST_EXTRA_YEARS = 2  # the most extra years of work the firm counts on (IPS SOP, P6)
 SEARCH_YEARS = 15  # how long after the planned stop `capacity --fall` looks for a year that works
 EXIT_OK, EXIT_USAGE, EXIT_VALIDATION = 0, 2, 4
@@ -81,7 +85,7 @@ def opt(kind: str, **kw: Any) -> dict[str, Any]:
 
 
 SPEC: dict[str, Any] = {
-    "schema": req("enum", values=[SCHEMA]),
+    "schema": req("enum", values=list(SCHEMAS)),
     "document": req(
         "table",
         of={
@@ -98,6 +102,7 @@ SPEC: dict[str, Any] = {
             "reviewed_by": opt("str"),
             "reviewed_on": opt("date"),
             "summary": opt("str"),
+            "nothing_left_out": opt("str"),
         },
     ),
     "rates": req(
@@ -170,7 +175,13 @@ SPEC: dict[str, Any] = {
     ),
     "saving": opt(
         "array",
-        of={"into": req("str"), "monthly": req("dec"), "start": opt("when"), "end": req("when")},
+        of={
+            "into": req("str"),
+            "monthly": req("dec"),
+            "start": opt("when"),
+            "end": req("when"),
+            "person": opt("str"),
+        },
     ),
     "spending": req(
         "array",
@@ -181,8 +192,10 @@ SPEC: dict[str, Any] = {
             "growth": req("dec"),
             "start": opt("when"),
             "end": opt("when"),
+            "in_ebs": opt("bool"),
         },
     ),
+    "left_out": opt("array", of={"name": req("str"), "amount": opt("dec"), "why": req("str")}),
     "goals": opt(
         "array",
         of={
@@ -221,6 +234,9 @@ SPEC: dict[str, Any] = {
             "survivor_benefits": req("dec"),
             "life_cover": opt("dec"),
             "disability_cover": opt("dec"),
+            "disability_spending_share": opt("dec"),
+            "health_cover": opt("dec"),
+            "health_cover_end": opt("when"),
         },
     ),
     "reserve": req(
@@ -250,6 +266,7 @@ SPEC: dict[str, Any] = {
             "refer_to": opt("str"),
             "decision": req("enum", values=["proposed", "accepted", "changed", "declined"]),
             "decided_on": opt("date"),
+            "as_decided": opt("str"),
         },
     ),
 }
@@ -401,7 +418,6 @@ class Case:
         self.money_in = [D0] * n
         self.out = [D0] * n
         self.debt = [D0] * n
-        self.saving = [D0] * n
         lost = ch.get("lost_person")
         cut = D1 - ch.get("income_cut", D0)
         for r in doc.get("pay", []):
@@ -440,15 +456,22 @@ class Case:
             payment = debt_payment(r)
             for k in range(1, min(r["months"], self.months) + 1):
                 self.debt[k] += payment / (D1 + infl) ** k  # a fixed payment, in today's dollars
-        for r in doc.get("saving", []):
-            self._add(self.saving, self._row(dec(r["monthly"]), D0, r.get("start"), r["end"]))
+        if health := ch.get("health_cover"):
+            self._add(self.out, self._row(health[0], D0, None, health[1]))
         self.net = [i - o - b for i, o, b in zip(self.money_in, self.out, self.debt, strict=True)]
-        self.start_usable, self.buckets = D0, []
-        for b in doc["balances"]:
-            if b["kind"] == "usable":
-                self.start_usable += dec(b["amount"])
-            elif b["kind"] == "restricted":
-                self.buckets.append((months_between(self.as_of, b["from"]) + 1, dec(b["amount"])))
+        self.start_usable = sum((dec(b["amount"]) for b in doc["balances"] if b["kind"] == "usable"), D0)
+        locked = [
+            (months_between(self.as_of, b["from"]) + 1, dec(b["amount"]), b["name"])
+            for b in doc["balances"]
+            if b["kind"] == "restricted"
+        ]
+        locked.sort()
+        self.buckets = [(k, a) for k, a, _ in locked]
+        self.saving = [[D0] * n for _ in locked]  # one line for each restricted account, in that order
+        for r in doc.get("saving", []):
+            if r.get("person") is None or r["person"] != lost:
+                line = self.saving[[name for _, _, name in locked].index(r["into"])]
+                self._add(line, self._row(dec(r["monthly"]), D0, r.get("start"), r["end"]))
         self.start_usable += ch.get("extra_cash", D0)
         self.opens = max((k for k, _ in self.buckets), default=1)
 
@@ -456,8 +479,8 @@ class Case:
     def project(self, rate: Decimal, fall: Decimal | None = None) -> dict[str, Any]:
         """Month by month: usable money first, then restricted money once it opens."""
         growth = D1 + periodic(rate)
-        usable, locked = self.start_usable, sorted(self.buckets)
-        held = [[k, a] for k, a in locked]
+        usable = self.start_usable
+        held = [[k, a] for k, a in self.buckets]
         fall_month = self.fall_month() if fall is not None else None
         low, low_month, short, rows = None, 0, None, []
         for k in range(1, self.months + 1):
@@ -468,9 +491,9 @@ class Case:
             for h in held:
                 h[1] *= growth
             net = self.net[k]
-            put = min(self.saving[k], max(net, D0)) if held else D0
-            if put:
-                held[-1][1] += put
+            for h, line in zip(held, self.saving, strict=True):
+                put = min(line[k], max(net, D0))
+                h[1] += put
                 net -= put
             usable += net
             if usable < 0:
@@ -492,10 +515,18 @@ class Case:
             "end": end,
             "end_today": end / (D1 + rate) ** self.years,
             "low": low if low is not None else D0,
-            "low_month": month_label(self.as_of, low_month),
-            "short": month_label(self.as_of, short) if short else None,
+            "low_month": self.label(low_month),
+            "short": self.label(short) if short else None,
             "years": rows,
         }
+
+    def label(self, k: int) -> str:
+        """The month of the k-th payment, or of a dated goal that is counted with it (such as one on the
+        first of the next month)."""
+        shown = month_label(self.as_of, k)
+        dated = [g["date"] for g in self.level["goals"] if "amount" in g]
+        months = [f"{d.year}-{d.month:02d}" for d in dated if months_between(self.as_of, d) == k]
+        return max([shown, *months])
 
     def fall_month(self) -> int:
         """The first month without pay: when work stops, or now if it has stopped."""
@@ -564,6 +595,30 @@ def levels(doc: dict[str, Any]) -> list[dict[str, Any]]:
     out.append({"name": "Needs and wants in the EBS", "goals": needs + base, "wants": True, "adds": base})
     for g in rest:
         out.append({"name": f"And: {g['name']}", "goals": out[-1]["goals"] + [g], "wants": True, "adds": [g]})
+    return out
+
+
+def counted_beside(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """The costs this plan counts and the balance sheet does not, whatever the client may choose."""
+    return [r for r in doc["spending"] if not r.get("in_ebs", True)] + [
+        g for g in doc.get("goals", []) if priced(g) and g["priority"] == "need" and not g["in_ebs"]
+    ]
+
+
+def left_out(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """The known costs that no figure of this plan counts, for every answer that another file cites."""
+    return [
+        {"name": r["name"], "amount": dec(r["amount"]) if "amount" in r else None, "why": r["why"]}
+        for r in doc.get("left_out", [])
+    ]
+
+
+def as_in_ebs(doc: dict[str, Any]) -> dict[str, Any]:
+    """The plan without the costs that the balance sheet leaves out, to compare the two (M.5)."""
+    beside = counted_beside(doc)
+    out = dict(doc)
+    out["spending"] = [r for r in doc["spending"] if r not in beside]
+    out["goals"] = [g for g in doc.get("goals", []) if g not in beside]
     return out
 
 
@@ -688,9 +743,21 @@ def _shortfall(p: dict[str, Any]) -> str:
 
 def _goal_results(doc: dict[str, Any], results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = []
+    for r in doc.get("debts", []):
+        lv = results[0]  # every level pays the loans
+        rows.append(
+            {
+                "name": f"Loan payments: {r['name']}",
+                "priority": "need",
+                "result": lv["result"],
+                "why": lv["why"],
+            }
+        )
+        rows[-1]["untested"] = lv["untested"]
     for r in doc["spending"]:
         lv = results[0 if r["priority"] == "need" else 1]
         rows.append({"name": r["name"], "priority": r["priority"], "result": lv["result"], "why": lv["why"]})
+        rows[-1]["untested"] = lv["untested"]
     by_goal = {name: lv for lv in results for name in lv["adds"]}
     for g in doc.get("goals", []):
         lv = by_goal.get(g["name"])
@@ -700,6 +767,7 @@ def _goal_results(doc: dict[str, Any], results: list[dict[str, Any]]) -> list[di
                 "priority": g["priority"],
                 "result": lv["result"] if lv else "Not yet priced",
                 "why": lv["why"] if lv else "The client has not given an amount or a date",
+                "untested": bool(lv and lv["untested"]),
             }
         )
     order = {"need": 0, "want": 1, "wish": 2}
@@ -714,6 +782,10 @@ def _protect(doc: dict[str, Any], loss: dict[str, Any], rate: Decimal) -> dict[s
         if event == "death":
             change["spending_share"] = dec(loss["spending_share"])
             change["survivor_benefits"] = dec(loss["survivor_benefits"])
+        elif "disability_spending_share" in loss:
+            change["spending_share"] = dec(loss["disability_spending_share"])
+        if "health_cover" in loss:  # what replaces the family's cover from this person's work
+            change["health_cover"] = (dec(loss["health_cover"]), loss.get("health_cover_end"))
         have = loss.get("life_cover" if event == "death" else "disability_cover")
         for name, level in zip(("needs", "wants"), levels(doc)[:2], strict=True):
             need = _cash_needed(doc, level, rate, change)
@@ -785,9 +857,9 @@ def validate(doc: dict[str, Any]) -> list[str]:
     final = d["status"] == "final"
 
     # V2 every named date exists
-    for part in ("pay", "benefits", "saving", "spending", "goals"):
+    for part in ("pay", "benefits", "saving", "spending", "goals", "loss"):
         for row in doc.get(part, []):
-            for key in ("start", "end"):
+            for key in ("start", "end", "health_cover_end"):
                 if isinstance(row.get(key), str) and row[key] not in dates:
                     p.append(f"V2 {part}: {row[key]!r} is not a name in [dates]")
             for key in row.get("moves", {}):
@@ -834,14 +906,11 @@ def validate(doc: dict[str, Any]) -> list[str]:
             p.append(f"V4 balance {b['name']!r}: `from` is for restricted money, and required for it")
         if dec(b["amount"]) < 0:
             p.append(f"V4 balance {b['name']!r}: must not be negative; a debt goes in [[debts]]")
-    if len(restricted) > 1 and doc.get("saving"):
-        last = max((b for b in doc["balances"] if b["kind"] == "restricted"), key=lambda b: b["from"])["name"]
-        for s in doc["saving"]:
-            if s["into"] != last:
-                p.append(f"V4 saving into {s['into']!r}: saving is modelled into {last!r}, the last to open")
     for s in doc.get("saving", []):
         if s["into"] not in restricted:
             p.append(f"V4 saving into {s['into']!r}: not a restricted balance")
+        if "person" in s and s["person"] not in {x["person"] for x in doc.get("pay", [])}:
+            p.append(f"V4 saving into {s['into']!r}: {s['person']!r} has no row in [[pay]]")
 
     # V5 rates: a basis that excludes inflation, and the firm's set in use for the whole mix
     if not Decimal("-0.02") <= dec(r["discount"]) <= Decimal("0.06"):
@@ -888,6 +957,8 @@ def validate(doc: dict[str, Any]) -> list[str]:
     losses = [x["person"] for x in doc.get("loss", [])]
     if earners != set(losses) or len(losses) != len(set(losses)):
         p.append("V7 loss: give one row for each person in [[pay]], and no other")
+    if any("health_cover_end" in x and "health_cover" not in x for x in doc.get("loss", [])):
+        p.append("V7 loss.health_cover_end: for health_cover, which is missing")
 
     # V8 every subject is covered once
     seen = [s["name"] for s in doc.get("subjects", [])]
@@ -904,6 +975,8 @@ def validate(doc: dict[str, Any]) -> list[str]:
             p.append(f"V10 {where}: it benefits the firm, so `conflict` must state how and compare the costs")
         if (rec["decision"] != "proposed") != ("decided_on" in rec):
             p.append(f"V11 {where}: a decision needs its date, and a proposal has none")
+        if doc["schema"] == SCHEMA and (rec["decision"] == "changed") != ("as_decided" in rec):
+            p.append(f"V11 {where}: a changed recommendation, and no other, says as_decided: what was agreed")
 
     # V12 no probability of success anywhere in the text
     for t in _text(doc):
@@ -919,6 +992,16 @@ def validate(doc: dict[str, Any]) -> list[str]:
             p.append("V13 document.reviewed_on: the preparer's own review is on a later day")
         if (d["prepared_on"] - as_of).days > 90:
             p.append("V13 document.prepared_on: more than 90 days after the as-of date; refresh the balances")
+
+    # V15 what the balance sheet leaves out was looked for
+    said = bool(counted_beside(doc) or doc.get("left_out"))
+    if said and "nothing_left_out" in d:
+        p.append("V15 document.nothing_left_out: but the plan lists costs that the balance sheet leaves out")
+    if final and doc["schema"] == SCHEMA and not said and "nothing_left_out" not in d:
+        p.append(
+            "V15 left_out: a final plan counts each cost the balance sheet leaves out (in_ebs = false), "
+            "lists it in [[left_out]] with the reason, or says in document.nothing_left_out how you checked"
+        )
     return p
 
 
@@ -1013,6 +1096,8 @@ def capacity(
         "base": losses["Base case"],
         "hardest": {"scenario": hardest, **losses[hardest]},
         "cases": losses,
+        "counted_beside_ebs": [r["name"] for r in counted_beside(doc)],
+        "left_out": left_out(doc),
     }
     if extra_years is not None:
         out["limit"] = loss_limit(doc, level_number, extra_years)
@@ -1209,7 +1294,8 @@ def reconcile(doc: dict[str, Any], npv: dict[str, Any]) -> dict[str, Any]:
         raise PlanError("the EBS and the plan have different horizons")
     with localcontext() as ctx:
         ctx.prec = 28
-        mine = Case(doc, levels(doc)[1]).project(dec(doc["rates"]["discount"]))["end_today"]
+        same = as_in_ebs(doc)
+        mine = Case(same, levels(same)[1]).project(dec(doc["rates"]["discount"]))["end_today"]
         kept = sum((dec(b["amount"]) for b in doc["balances"] if b["kind"] == "kept"), D0)
         theirs = dec(npv["economic_net_worth"]) - kept
         limit = dec(npv["total_economic_liabilities"]) / 100
@@ -1219,6 +1305,7 @@ def reconcile(doc: dict[str, Any], npv: dict[str, Any]) -> dict[str, Any]:
         "difference": mine - theirs,
         "limit": limit,
         "agrees": abs(mine - theirs) <= limit,
+        "not_compared": [r["name"] for r in counted_beside(doc)],
     }
 
 
@@ -1292,6 +1379,13 @@ def handover(doc: dict[str, Any], level_number: int, source: str) -> str:
         f"# {source}",
         f"# Goal level {level_number}: {level['name']}.",
         f"# The plan's required return: {shown}, after inflation, tax and fees.",
+        *(f"# Counted, and not in the balance sheet: {json.dumps(r['name'])}." for r in counted_beside(doc)),
+        *(
+            f"# NOT counted here: {json.dumps(r['name'])}"
+            + (f", {usd(r['amount'])}" if r["amount"] is not None else "")
+            + f". {json.dumps(r['why'])}"
+            for r in left_out(doc)
+        ),
         "# Paste into ips.toml. Set the rest of [return_objective] in the IPS interview.",
         "",
     ]
@@ -1367,6 +1461,18 @@ def worksheet(doc: dict[str, Any], results: dict[str, Any]) -> str:
     return buf.getvalue()
 
 
+def _client(doc: dict[str, Any], text: str) -> str:
+    """A level's name for the client: the balance sheet by its full name, and any cost counted beside it."""
+    beside = ", and the costs beside it" if counted_beside(doc) else ""
+    return text.replace("in the EBS", "in your balance sheet" + beside)
+
+
+def _result(g: dict[str, Any]) -> str:
+    if g["result"] != "Conditional":
+        return g["result"]
+    return "Conditional: passes every test so far" if g["untested"] else "Conditional: fails a test"
+
+
 def _case_text(p: dict[str, Any]) -> str:
     return usd(p["end_today"]) if p["paid"] else f"Short from {p['short'] or 'the end'}"
 
@@ -1411,12 +1517,20 @@ def render(
     o += [
         table(
             ["Goal", "Priority", "Result", "Why"],
-            [[g["name"], g["priority"], f"**{g['result']}**", g["why"]] for g in res["goals"]],
+            [[g["name"], g["priority"], f"**{_result(g)}**", g["why"]] for g in res["goals"]],
         ),
         "",
         "- **Secure:** paid for if investments earn only the cautious return, in the base case and every "
         "scenario, and after a poor start.",
-        "- **Conditional:** paid for in the base case, but not Secure.",
+        *(
+            [
+                "- **Conditional, passes every test so far:** paid for in every test that was run. One test "
+                "is missing, so it cannot be called Secure yet."
+            ]
+            if any(g["untested"] for g in res["goals"])
+            else []
+        ),
+        "- **Conditional, fails a test:** paid for if things go as planned, and short in at least one test.",
         "- **Not funded:** not paid for in the base case, even at the planning return.",
         "",
     ]
@@ -1451,6 +1565,7 @@ def render(
             (2,),
         ),
         "",
+        *_loans(doc),
         "## 3. What could change the answer",
         "",
         "What is left at the end of the plan, in today's dollars, as each goal is added. Where money runs "
@@ -1460,7 +1575,7 @@ def render(
             ["The plan includes", "Base case", *names, "Return needed"],
             [
                 [
-                    lv["name"],
+                    _client(doc, lv["name"]),
                     _case_text(lv["base"]),
                     *(_case_text(lv["scenarios"][n]) for n in names),
                     pct(lv["required"]["rate"])
@@ -1480,7 +1595,10 @@ def render(
         "",
         table(
             ["The plan includes", "Lowest usable balance", "Month"],
-            [[lv["name"], usd(lv["base"]["low"]), lv["base"]["low_month"]] for lv in res["levels"]],
+            [
+                [_client(doc, lv["name"]), usd(lv["base"]["low"]), lv["base"]["low_month"]]
+                for lv in res["levels"]
+            ],
             (1,),
         ),
         "",
@@ -1542,13 +1660,15 @@ def render(
             f"- **Why:** {x['why']}",
             f"- **Cost:** {x['cost']}",
             f"- **Main drawback:** {x['drawback']}",
-            f"- **Alternatives compared:** {'; '.join(x['alternatives'])}",
+            f"- **Alternatives compared:** {'; '.join(a.rstrip('.; ') for a in x['alternatives'])}",
             f"- **Who and when:** {x['who']}, by {x['by']}",
         ]
         o += [f"- **Refer to:** {x['refer_to']}"] if "refer_to" in x else []
         o += [f"- **Conflict of interest:** {x['conflict']}"] if "conflict" in x else []
         o += [
-            f"- **Your decision:** {x['decision']}" + (f", {x['decided_on']}" if "decided_on" in x else ""),
+            f"- **Your decision:** {x['decision']}"
+            + (f", {x['decided_on']}" if "decided_on" in x else "")
+            + (f". Agreed instead: {x['as_decided']}" if "as_decided" in x else ""),
             "",
         ]
     if not recs:
@@ -1613,6 +1733,7 @@ def render(
             (1,),
         ),
         "",
+        *_left_out(doc),
         "## 7. What changed since the last plan",
         "",
         _changes(res, previous),
@@ -1629,7 +1750,7 @@ def render(
         "",
         table(
             ["Goal", "Priority", "Result", "Why"],
-            [[g["name"], g["priority"], g["result"], g["why"]] for g in res["goals"]],
+            [[g["name"], g["priority"], _result(g), g["why"]] for g in res["goals"]],
         ),
     ]
     accepted = [x for x in recs if x["decision"] in ("accepted", "changed")]
@@ -1639,7 +1760,13 @@ def render(
         table(
             ["Action", "Who", "By", "Protects a need", "Status"],
             [
-                [x["what"], x["who"], x["by"], "Yes" if x.get("protects_need") else "No", "Open"]
+                [
+                    x.get("as_decided", x["what"]),
+                    x["who"],
+                    x["by"],
+                    "Yes" if x.get("protects_need") else "No",
+                    "Open",
+                ]
                 for x in accepted
             ],
         )
@@ -1651,6 +1778,33 @@ def render(
         "goals.md": "\n".join(goals) + "\n",
         "actions.md": "\n".join(acts) + "\n",
     }
+
+
+def _loans(doc: dict[str, Any]) -> list[str]:
+    if not doc.get("debts"):
+        return []
+    as_of = doc["document"]["as_of"]
+    rows = [[r["name"], usd(debt_payment(r)), month_label(as_of, r["months"])] for r in doc["debts"]]
+    return [table(["Loan", "A month", "Last payment"], rows, (1,)), ""]
+
+
+def _left_out(doc: dict[str, Any]) -> list[str]:
+    """Section 6's list of what the balance sheet does not count, and whether the plan does."""
+    rows = [[r["name"], "Yes", _cost(r), ""] for r in counted_beside(doc)]
+    rows += [
+        [r["name"], "**No**", usd(r["amount"]) if r["amount"] is not None else "not known", r["why"]]
+        for r in left_out(doc)
+    ]
+    head = ["**What your balance sheet does not count**", ""]
+    if rows:
+        return [*head, table(["Cost", "Counted in this plan", "Amount", "Why not"], rows), ""]
+    if "nothing_left_out" in doc["document"]:
+        return [*head, f"Nothing was found. {doc['document']['nothing_left_out']}", ""]
+    return []
+
+
+def _cost(r: dict[str, Any]) -> str:
+    return f"{usd(dec(r['monthly']))} a month" if "monthly" in r else _goal_amount(r)
 
 
 def _planning_range(res: dict[str, Any]) -> list[list[str]]:
@@ -1844,7 +1998,7 @@ def _fall_fraction(text: str) -> Decimal:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Check, project and render a financial plan (plan/1.0).")
+    ap = argparse.ArgumentParser(description="Check, project and render a financial plan (plan/1.1).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     commands = {
         "validate": (cmd_validate, "check the plan file"),

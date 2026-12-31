@@ -2,6 +2,12 @@
 
 Changes to the repository's structure, tooling, CI and documentation, by date. Each skill has its own versioned `CHANGELOG.md` in its folder. Find them through the [skill catalog](skills/README.md).
 
+## 2026-12-31
+
+### Changed
+
+- [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.2: a cost that the economic balance sheet leaves out is counted in the plan, or listed with the reason. No policy changes.
+
 ## 2026-12-30
 
 ### Added
