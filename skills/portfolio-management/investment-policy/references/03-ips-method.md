@@ -12,8 +12,8 @@ Part of the `investment-policy` skill ([SKILL.md](../SKILL.md)). How each elemen
 - [M.6 Constraints and guidelines](#m6-constraints-and-guidelines)
 - [M.7 The strategic asset allocation](#m7-the-strategic-asset-allocation)
 - [M.8 Tactical ranges, corridors, benchmark and rebalancing](#m8-tactical-ranges-corridors-benchmark-and-rebalancing)
-- [M.9 The rules V1 to V25](#m9-the-rules-v1-to-v25)
-- [M.10 The derivations D1 to D13](#m10-the-derivations-d1-to-d13)
+- [M.9 The rules V1 to V28](#m9-the-rules-v1-to-v28)
+- [M.10 The derivations D1 to D15](#m10-the-derivations-d1-to-d15)
 - [M.11 The firm's building blocks](#m11-the-firms-building-blocks)
 - [M.12 Dividing a mix with the optimizer](#m12-dividing-a-mix-with-the-optimizer)
 
@@ -59,6 +59,8 @@ The goals method solves by bisection on [−50%, 100%] to 1e-12 and refuses when
 
 A file with schema `ips/1.1` or `ips/1.2` holds the loss the owner stated (`accepted`) in place of the limit, and is still checked against it.
 
+**Stocks in total** (`[risk.total_stocks]`). Several classes of stocks can each be inside its corridor while their total is well past what the owner agreed to. `act_above` is the total at which `action` is taken, and `never_above`, if given, the most it is ever left at. The SAA must be inside it (V26), and `check` measures it from the weights in K-4. `po` cannot enforce it, because a group there names one class, and `constraints-book.toml` says so.
+
 ### M.5 Risk limits and their conventions
 
 Every limit is one of these, stated with the fields shown, in the tool's own convention. Anything else is refused (V8), because a limit compared with a figure measured differently is a silently wrong comparison.
@@ -74,7 +76,9 @@ Every limit is one of these, stated with the fields shown, in the tool's own con
 | `tracking_error` | ex ante | `po` | `annualized = true` | Against the policy benchmark, `po`'s `[tracking_error]` |
 | `tracking_error` | ex post | `pert` | `annualized = true`, `months = 36` | `pert risk`'s 36 months against the assigned benchmark |
 
-Each limit states exactly one of `value` (a fraction) or `amount` (dollars, only for `risky`'s VaR and CVaR on a `.port`), and an `action` on breach. Ex-ante limits are tested on the SAA (T-12) and later on the book (Task 3); ex-post limits are monitored on the portfolio's own record.
+Each limit states exactly one of `value` (a fraction) or `amount` (dollars, only for `risky`'s VaR and CVaR on a `.port`, and for `pert`'s drawdown), and an `action` on breach. Ex-ante limits are tested on the SAA (T-12) and later on the book (Task 3); ex-post limits are monitored on the portfolio's own record.
+
+**A drawdown limit in dollars** stays at the dollars agreed when the portfolio grows, and a percentage does not: a loss agreed as $270,000 of $960,000 is 28%, and 28% of $1,100,000 is $308,000. State the loss limit as an `amount`, and a second limit as a `value` if the owner wants whichever comes first. `check` turns `pert`'s fall into dollars with D14, which leaves out money added or taken out. After a partial recovery it reads a little high.
 
 Choosing values: start from the willingness answers (a stated worst-year loss is close to a high-confidence one-year loss), translate to the measure, and show the owner what the SAA's own figure is before they settle it.
 
@@ -82,7 +86,11 @@ Choosing values: start from the willingness answers (a stated worst-year loss is
 
 - **Time horizon**: one stage or several, each dated; a multi-stage horizon may justify a glide path, which is a future IPS version, never a silent drift.
 - **Liquidity**: a reserve in dollars and known dated flows. A reserve held as cash inside the portfolio belongs in the cash class's target.
+- **Money set aside** (`set_aside`): an emergency fund, or money for a dated goal. Say for each whether it counts as cash in the mix.
+  - `in_mix = true`: the cash class must be able to hold it (V27). The usual corridor is often too narrow for a bank account that pays the monthly bills. Widen it with the owner's agreement.
+  - `in_mix = false`: `check` takes it off cash and off the total before it reads the weights (D15). `pt` and `po` still see it, so keep it in an account the `.port` leaves out, or read their weights with that in mind.
 - **Taxes**: account types and location preferences (bonds and high-turnover holdings in tax-deferred accounts first, the highest expected return in tax-exempt ones). These guide `po rebalance --location-years`; the IPS stays portfolio-level (no per-account SAA).
+- **What each account can buy**: a workplace plan offers its own list of funds and has its own trading rules. Record them in `constraints.taxes.accounts` as `vehicles` and `trading_rules`, with `traded_by = "client"` where the owner makes the changes. `derive` writes `rebalance-vehicles.txt` from the first fund of each class (P.5).
 - **Unique circumstances**: exclusions become `max_by_asset = 0` for `po`; positions held as they are become `--hold`.
 - **Guidelines**: permitted classes (every SAA class, V5), prohibited practices, the largest single security, sector caps, approved vehicles per class.
 - **An approved vehicle is exempt from the single-security cap.** It is a diversified fund the IPS names to carry a class, so its weight is the class's, governed by the range and corridor, not a concentration in one issuer. `derive` gives each vehicle its own cap of 1 in `po`'s `max_by_asset`, and `check` leaves vehicles out when it finds the largest single security (D4). A fund that is not a named vehicle is a single security.
@@ -99,7 +107,7 @@ Approaches, as the curriculum names them, and when each fits:
 | Goals-based | Distinct goals with different horizons and priorities | Sub-portfolios per goal combined into one SAA, stated by the owner; `method = "goals_based"` |
 | Liability-relative | A defined liability stream | `method = "liability_relative"`; the liability's proxy is part of the rationale |
 
-**Compare before choosing.** `[[allocation.candidates]]` holds each mix the owner is shown: its `weights` by class, its `po frontier` answer on a `.bmk` of that mix, and its `plan_tool.py fall` answer, each with its SHA-256. `compare` prints them side by side (T-21), the least risky first, and works before an SAA is chosen: put any mix in `[[saa]]` for the class names and proxies. Each mix is compared with the loss limit, the loss the core goals can absorb and the required return. If a less risky mix would also reach the required return, the owner may still choose more risk, and `choice_reason` says why (V23). Returns are shown as not tested when `[implementation]` does not state their basis.
+**Compare before choosing.** `[[allocation.candidates]]` holds each mix the owner is shown: its `weights` by class, its `po frontier` answer on a `.bmk` of that mix, and its `plan_tool.py fall` answer, each with its SHA-256. `compare` prints them side by side (T-21), the least risky first, and works before an SAA is chosen: put any mix in `[[saa]]` for the class names and proxies. Each mix is compared with the loss limit, the loss the core goals can absorb and the required return. If a less risky mix would also reach the required return, the owner may still choose more risk, and `choice_reason` says why (V23). Returns are shown as not tested when the run used average past returns, or when `[implementation]` does not state their basis.
 
 Expected returns given to `po` are **arithmetic** annual means (mean-variance needs them; `compounding = "arithmetic"` in `[implementation]`). The required return is geometric. T-12 compares them through D3; the IPS states that it is an approximation.
 
@@ -114,7 +122,7 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 - **Rebalancing method**: calendar, corridor, or a calendar review with corridor triggers (the usual proposal: quarterly review). Rebalance back to target, to the corridor's edge, or halfway: to the edge costs least, to target removes the drift; halfway is a common middle. Use contributions and withdrawals first, and rebalance tax-aware.
 - **Policy benchmark**: the SAA's proxies at its weights, total return (V11), rebalanced as stated. Check the SAMURAI criteria: specified in advance, appropriate, measurable, unambiguous, reflective of current investment opinions, accountable, investable. A criterion not met is disclosed.
 
-### M.9 The rules V1 to V25
+### M.9 The rules V1 to V28
 
 `validate` refuses a file that breaks any of these, naming the rule and the element. The structure is checked first: every required key, every value's type, and **no unknown key** (a misspelt key would drop a limit without a word).
 
@@ -145,8 +153,11 @@ When T-12 shows the SAA **falls short** of the required return or **breaches** a
 | V23 | Each candidate's weights sum to 1, use the SAA's classes and match its `po` run. Exactly one has the SAA's targets, and its worst fall is `risk.loss.worst_fall`. `choice_reason` is present when a less risky one also reaches the required return. A final file has at least three, from `ips/1.2` |
 | V24 | From `ips/1.2`, a final file states `prepared_by`, `reviewed_by`, `reviewed_on` and `sop_version`, and `plan` (the plan file and its SHA-256) when the goals come from one. The review is not before the work, and a preparer reviews their own on a later day |
 | V25 | When a plan is cited: the derivation's date, value, inflation and costs are the plan's. When the assumptions cited are fafnir's, the expected-returns file is exactly those less the plan's costs (D7), and both state the assumptions' date |
+| V26 | `risk.total_stocks` names SAA classes, the same as `risk.loss.stock_classes`. The SAA is at or below `act_above`, and `never_above` is not less |
+| V27 | Money set aside names a listed account. What counts in the mix fits in the cash class's target plus its corridor, and what does not leaves something to invest |
+| V28 | Each fund an account lists is an approved vehicle of that class. V26 to V28 need `ips/1.3` |
 
-### M.10 The derivations D1 to D13
+### M.10 The derivations D1 to D15
 
 The script's only arithmetic. Everything else is portable's figure, a comparison or formatting.
 
@@ -154,7 +165,7 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 |---|---|---|
 | D1 | The required return (M.3) | T-2, T-3, V9 |
 | D2 | Each limit compared with the SAA's figure from the cited run, when the run measures it in the limit's convention; otherwise "not measured" | T-12 |
-| D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis | T-12 |
+| D3 | A geometric return approximated as the arithmetic expected return less half the variance, from the same `po` run, and compared with the required return only when both are on the same basis. A run on average past returns, or one whose basis the IPS does not state, is "Not tested", and its return is not shown | T-12 |
 | D4 | A security's weight in the book: the sum of `pt holdings` weights over the accounts that hold it, cash and approved vehicles left out, compared with the single-security cap | K-6 |
 | D5 | The SAA's worst past fall in dollars: `worst_fall` times the value D1 starts from | T-4, V22 |
 | D6 | Each candidate's compound return (D3) and worst past fall in dollars, from its own cited answers, compared with the required return and the losses. A run with supplied returns is checked against the weights stated for it | T-21, V23 |
@@ -165,6 +176,8 @@ The script's only arithmetic. Everything else is portable's figure, a comparison
 | D11 | The covariance given to the optimizer: the 10-year volatilities of fafnir's assumptions, and the correlations of the same run. Cash is riskless. `--tau` is 1 over the months behind the correlations | `optimize --correlation` |
 | D12 | The range of a compound return: (1 + D3) × e^(± 1.645 × volatility ÷ √10) − 1, from the same `po` run. It is where the yearly result over ten years would fall nine times in ten, by chance alone, if the estimate were exactly right | T-12, T-21 |
 | D13 | The most in stocks: `highest_stocks`, less 5 points when an owner sold in a past fall, compared with the SAA's and each candidate's total in `stock_classes` | T-4, T-21, V22 |
+| D14 | A drawdown in dollars: the fall ÷ (1 − the fall), times the market value today. It is what the money still held was worth at the high, less what it is worth now | K-7 |
+| D15 | The weights without the money set aside outside the mix: that amount off cash and off the total. The corridor is then read by the script, not by `pt` | K-4, K-7 |
 
 ### M.11 The firm's building blocks
 

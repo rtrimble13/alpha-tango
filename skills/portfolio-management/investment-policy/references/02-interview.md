@@ -49,8 +49,8 @@ Choose the D1 method with the owner (M.3): a **spending rate** when the need is 
 | Constraint | Ask |
 |---|---|
 | Time horizon | How many stages, and when each begins: accumulation, a known withdrawal, retirement, a bequest |
-| Liquidity | An emergency reserve inside the portfolio or outside it; known withdrawals and contributions with dates and accounts |
-| Taxes | The marginal rates; which accounts are taxable, tax-deferred, tax-exempt; embedded gains; how willing to realize gains to rebalance; asset-location preferences |
+| Liquidity | An emergency reserve inside the portfolio or outside it, and how far its balance moves in a month; money set aside for a dated goal; known withdrawals and contributions with dates and accounts |
+| Taxes | The marginal rates; which accounts are taxable, tax-deferred, tax-exempt; embedded gains; how willing to realize gains to rebalance; asset-location preferences. For each account: who makes the trades. For a workplace plan: its list of funds and its trading rules, such as a wait before buying back or a limit on changes in a quarter |
 | Legal and regulatory | Plan rules, trust terms, an employer's trading restrictions, insider status |
 | Unique circumstances | Securities or sectors to exclude (ethical, employer stock); legacy or low-basis positions to keep; concentrated positions; preferences about funds or vehicles |
 
