@@ -35,6 +35,7 @@ TRANSFER = "account-transfer/1.0"
 REVIEW = "opening-check-review/1.0"
 RESULT = "opening-check/1.0"
 
+STATEMENT_DAYS = 30  # how old a statement may be when it stands in for an account in transfer (E1)
 FULL_DAYS = 2  # full business days between the last disclosure and a signature (P3)
 DUE = {
     "ebs": ("Balance sheet", 60),
@@ -77,7 +78,7 @@ PERSON = (3, 4, 6, 9)  # points that need a person's finding
 TEXT = {".md", ".txt", ".toml", ".csv", ".json"}
 SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 ACCOUNT_NUMBER = re.compile(
-    r"(?i)\b(?:account|acct)\s*(?:number|no\.?|#)\s*[:=]?\s*[\"']?[A-Z]{0,3}[\d-]{7,}"
+    r"(?i)\b(?:account|acct)\s*(?:number|no\.?|#)\s*[:=]?\s*[\"']?[A-Z]{0,3}[\d-]{5,}"
 )
 PASSWORD = re.compile(r"(?i)\bpassword\s*[:=]\s*\S+")
 ID_COPY = re.compile(r"(?i)(passport|driver.?s?.?licen[cs]e|id.?card)")
@@ -307,8 +308,14 @@ def identity_findings(client: dict[str, Any], summary: dict[str, Any], identity:
         result = row.get("result")
         if result == "someone_else" and not row.get("reason"):
             problems.append(f"{name}: a sanctions entry was judged to be someone else, with no reason.")
+        elif result == "not_searched":
+            problems.append(f"{name}: no sanctions search was made. Search before the firm signs.")
         elif result not in ("clear", "someone_else"):
             problems.append(f"{name}: the sanctions search is not clear. The CCO decides (X4).")
+        elif not row.get("searched_in"):
+            problems.append(
+                f"{name}: the result is `{result}`, and the record does not say which list was searched."
+            )
         if row.get("number") or row.get("document_number"):
             problems.append(f"{name}: the record holds a document number. Remove it.")
     return problems
@@ -375,7 +382,27 @@ def request_findings(path: Path) -> list[str]:
     return problems or ([] if rows else ["The document request is empty."])
 
 
-def transfer_findings(path: Path, summary: dict[str, Any]) -> list[str]:
+def repeated_findings(name: Any, doc: dict[str, Any], first_confirmed: dt.date | None) -> list[str]:
+    """X13: a comparison that came too early was given again, and the CCO accepted it."""
+    again = doc.get("repeated")
+    if not isinstance(again, dict):
+        return [f"{name}: the comparison came before the client confirmed a balance sheet (P17). See X13."]
+    given, confirmed = again.get("given_on"), again.get("confirmed_on")
+    if not isinstance(given, dt.date) or not isinstance(confirmed, dt.date):
+        return [f"{name}: X13 needs the day the comparison was given again, and the client's answer to it."]
+    problems = []
+    if first_confirmed is None or given < first_confirmed:
+        problems.append(f"{name}: the second comparison also came before a confirmed balance sheet.")
+    if confirmed < given:
+        problems.append(f"{name}: the client's answer on {confirmed} came before the second comparison.")
+    if not again.get("accepted_by") or not isinstance(again.get("accepted_on"), dt.date):
+        problems.append(f"{name}: X13 needs the CCO's decision, with its date.")
+    elif again["accepted_on"] < confirmed:
+        problems.append(f"{name}: X13 was accepted before the client answered.")
+    return problems
+
+
+def transfer_findings(path: Path, summary: dict[str, Any], noted: list[str] | None = None) -> list[str]:
     confirmed = []
     for f in path.glob("ebs/*/filed.toml"):
         day = read(f, "filed/1.0").get("confirmed_on")
@@ -408,7 +435,14 @@ def transfer_findings(path: Path, summary: dict[str, Any]) -> list[str]:
             if b_day < a_day:
                 problems.append(f"{name}: the {two} on {b_day} came before the {one} on {a_day}.")
         if first_confirmed is None or doc["compared_on"] < first_confirmed:
-            problems.append(f"{name}: the comparison came before the client confirmed a balance sheet (P17).")
+            early = repeated_findings(name, doc, first_confirmed)
+            problems += early
+            if not early and noted is not None:
+                noted.append(
+                    f"{name}: the comparison of {doc['compared_on']} came before the balance sheet was "
+                    f"confirmed, and was given again on {doc['repeated']['given_on']}. "
+                    f"Accepted by {doc['repeated']['accepted_by']} under X13."
+                )
         if doc.get("retirement") is True and doc.get("fiduciary_statement") is not True:
             problems.append(f"{name}: no written statement that the firm acts as a fiduciary.")
         if not doc.get("reasons"):
@@ -450,8 +484,41 @@ def run_pt(pt: str, book: Path, *words: str) -> dict[str, Any]:
         ) from exc
 
 
+def waiting_findings(
+    review: dict[str, Any], summary: dict[str, Any], day: Any
+) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    """Accounts still in transfer, which the check lists and does not cover."""
+    scope = {a.get("name"): a for a in summary.get("account") or []}
+    problems, waiting = [], {}
+    for row in review.get("on_its_way", []):
+        name, seen, due = row.get("account"), row.get("statement_date"), row.get("expected")
+        if name not in scope:
+            problems.append(f"{name!r} is listed as on its way, and is not in the agreement.")
+            continue
+        waiting[name] = row
+        if not scope[name].get("moves"):
+            problems.append(f"{name}: listed as on its way, and the agreement summary does not say it moves.")
+        if not isinstance(due, dt.date):
+            problems.append(f"{name}: no date on which it is expected.")
+        if not isinstance(seen, dt.date):
+            problems.append(f"{name}: no date of the statement that stands in for it.")
+        elif isinstance(day, dt.date) and not 0 <= (day - seen).days < STATEMENT_DAYS:
+            problems.append(
+                f"{name}: its statement of {seen} is not less than {STATEMENT_DAYS} days old on {day}."
+            )
+    if scope and set(waiting) == set(scope):
+        problems.append("Every account is still on its way, so there is nothing to check.")
+    return problems, waiting
+
+
 def book_findings(
-    pt: str, book: Path, statement: Path | None, as_of: dt.date | None, summary: dict[str, Any]
+    pt: str,
+    book: Path,
+    statement: Path | None,
+    as_of: dt.date | None,
+    summary: dict[str, Any],
+    waiting: Iterable[str] = (),
+    counted: Iterable[str] = (),
 ) -> list[str]:
     if not book.is_file():
         return [f"The book of record {book} does not exist."]
@@ -462,9 +529,16 @@ def book_findings(
     have = {r["name"] for r in listed["data"]["rows"] if r.get("status") == "open"}
     want = {a.get("name") for a in summary.get("account") or []}
     problems += [
-        f"Account {n!r} is in the agreement and not in the book." for n in sorted(want - have, key=str)
+        f"Account {n!r} is in the agreement and not in the book."
+        for n in sorted(want - have - set(waiting), key=str)
     ]
-    problems += [f"Account {n!r} is in the book and not in the agreement." for n in sorted(have - want)]
+    problems += [
+        f"Account {n!r} is in the book and not in the agreement." for n in sorted(have - want - set(counted))
+    ]
+    problems += [
+        f"Account {n!r} is named as counted only, and the agreement covers it."
+        for n in sorted(set(counted) & want, key=str)
+    ]
     valid = run_pt(pt, book, "validate")
     if valid.get("error"):
         problems.append(f"`pt validate`: {valid['error'].get('message')}")
@@ -593,6 +667,19 @@ def _identified(path: Path, client: dict[str, Any], summary: dict[str, Any]) -> 
     return identity_findings(client, summary, read(file, IDENTITY))
 
 
+def identity_notes(path: Path) -> list[str]:
+    """What the record says beside each result, so that `clear` is never read without it."""
+    file = path / "agreement" / "identity.toml"
+    rows = read(file, IDENTITY).get("person", []) if file.is_file() else []
+    out = []
+    for row in rows:
+        said = [f"searched {row['searched_in']}"] if row.get("searched_in") else []
+        said += [str(row[k]) for k in ("reason", "note") if row.get(k)]
+        if said:
+            out.append(f"{row.get('name')}: {'; '.join(said).rstrip('.')}.")
+    return out
+
+
 def cmd_start(args: argparse.Namespace) -> int:
     path, client = folder(args)
     if client.get("status") != "prospect":
@@ -707,18 +794,29 @@ def cmd_check(args: argparse.Namespace) -> int:
             "no book of record: client.toml has no [books] portfolio, and --book was not given", 2
         )
 
+    day = review.get("reviewed", {}).get("on") or args.date
+    late, waiting = waiting_findings(review, summary, day)
+    counted = [str(n) for n in review.get("counted_only") or []]
+    noted: dict[int, list[str]] = {n: [] for n in POINTS}
+    noted[2] = identity_notes(path)
+    noted[5] = [
+        f"Not covered yet: {n}, on its way, expected on {r.get('expected')}." for n, r in waiting.items()
+    ] + [f"Counted in the policy and not managed: {n}." for n in counted]
+
     found: dict[int, list[str]] = {n: [] for n in POINTS}
     found[1] = _signed(path, client, summary, args.documents)
     found[2] = _identified(path, client, summary)
     found[3] = summary_findings(summary)
-    found[5] = book_findings(
+    found[5] = late + book_findings(
         args.pt,
         Path(given).expanduser(),
         Path(args.statement) if args.statement else None,
         args.as_of,
         summary,
+        waiting,
+        counted,
     )
-    found[7] = transfer_findings(path, summary)
+    found[7] = transfer_findings(path, summary, noted[7])
     found[8] = request_findings(path)
     found[9] = folder_findings(path)
     for n in PERSON:
@@ -729,9 +827,10 @@ def cmd_check(args: argparse.Namespace) -> int:
             found[n].append(f"The reviewer did not pass it: {row['found']}")
 
     passed = not who and not any(found.values())
-    day = review.get("reviewed", {}).get("on") or args.date
-    out = write_check(path, client, file, review, points, found, who, passed, day)
+    out = write_check(path, client, file, review, points, found, noted, sorted(waiting), who, passed, day)
     print(f"The opening check {'passed' if passed else 'did NOT pass'}. See {out}.")
+    for name in sorted(waiting):
+        print(f"- No trade in {name} until it has arrived and this check has been repeated with it.")
     for n, problems in found.items():
         for p in problems:
             print(f"- {n}. {p}")
@@ -747,6 +846,8 @@ def write_check(
     review: dict[str, Any],
     points: dict[int, dict[str, Any]],
     found: dict[int, list[str]],
+    noted: dict[int, list[str]],
+    waiting: list[str],
     who: list[str],
     passed: bool,
     day: Any,
@@ -771,11 +872,16 @@ def write_check(
             "- The same person opened the files and checked them, on a later day. "
             "That is weaker than a second person."
         )
+    lines += [
+        f"- **Not covered yet: {n}.** No trade in it until it has arrived and this check has been repeated "
+        "with it."
+        for n in waiting
+    ]
     lines += [f"- {p}" for p in who]
     lines += ["", "| # | Point | Result | Found |", "|---|---|---|---|"]
     for num, title in POINTS.items():
         said = (points.get(num) or {}).get("found", "")
-        text = " ".join(found[num]) or said or "Nothing wrong."
+        text = " ".join([" ".join(found[num]) or said or "Nothing wrong.", *noted[num]])
         text = text.replace("|", "\\|").replace("\n", " ")
         lines.append(f"| {num} | {title} | {'Fails' if found[num] else 'Passes'} | {text} |")
     lines += [
@@ -791,6 +897,8 @@ def write_check(
         "passed": passed,
         "summary": summary.name,
         "points": {str(k): v for k, v in found.items()},
+        "notes": {str(k): v for k, v in noted.items() if v},
+        "not_covered": waiting,
         "review": who,
     }
     out.with_suffix(".json").write_text(

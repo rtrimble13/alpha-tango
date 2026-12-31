@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.3 |
-| **Effective date** | 2026-12-25 |
+| **Version** | 1.4 |
+| **Effective date** | 2026-12-31 |
 | **Owner** | Adviser |
-| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Versions 1.1 to 1.3, which change steps, tools and an example only: COO, on the pull requests that made them. |
+| **Approved by** | Version 1.0: COO, on 2026-12-23, as version 0.5; CCO, on the pull request that made it 1.0. Versions 1.1 to 1.4, which change steps, tools and an example only: COO, on the pull requests that made them. |
 | **Next review** | By 2027-12-25 |
 | **Runs when** | A client engages the firm for planning or portfolio advice; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -39,9 +39,11 @@ An invented household shows the idea. Two earners, aged 45 and 43, plan to stop 
 | Has | | Owes | |
 |---|---:|---|---:|
 | Cash, investments and home | 1,610 | Mortgage and car loan | 295 |
-| Human capital: future pay after tax | 2,589 | Future consumption | 2,804 |
-| Social Security | 656 | College, and tax due on retirement accounts | 272 |
-| **Total** | **4,855** | **Total** | **3,371** |
+| Human capital: future pay after tax | 2,589 | Future consumption | 2,806 |
+| Social Security | 657 | College, and tax due on retirement accounts | 272 |
+| **Total** | **4,856** | **Total** | **3,373** |
+
+The discount rate is 2.5%, the TIPS yield when the example was written. P5 takes the yield on the as-of date, so the same household valued today gives other figures: at 3.0%, economic net worth is about 1,528. The tax on retirement accounts is entered as 110 due in 20 years. Step B3 now has it dated today if it was worked out on today's balances, which would lower economic net worth by about 43.
 
 Accounting net worth is 1,315. Economic net worth is about 1,483. More than half of what this household has is income not yet earned, which no account statement shows.
 
@@ -52,19 +54,19 @@ Only the first line comes from records. The rest depends on beliefs about the fu
 | If this changes | Economic net worth |
 |---|---:|
 | Base case | 1,483 |
-| Income is 20% lower | 966 |
-| Work stops five years early | 946 |
-| Spending is 10% higher | 1,203 |
-| They live five years longer than planned | 1,437 |
-| The discount rate is one point lower, or one point higher | 1,350, or 1,563 |
-| Social Security pays 22% less than scheduled | 1,339 |
-| The higher earner's income is lost now, and spending and benefits fall as a result | −37 |
+| Income is 20% lower | 965 |
+| Work stops five years early | 945 |
+| Spending is 10% higher | 1,202 |
+| They live five years longer than planned | 1,436 |
+| The discount rate is one point lower, or one point higher | 1,349, or 1,563 |
+| Social Security pays 22% less than scheduled | 1,338 |
+| The higher earner's income is lost now, and spending and benefits fall as a result | −38 |
 
 The last line is the useful one here. It assumes that pay after tax falls from 12.5 to 5 thousand a month, spending falls by a tenth for the rest of the plan, and Social Security is 2.8 thousand a month instead of 4.5. It leaves out any life insurance. This household is comfortable on paper and exposed to the loss of one income, which leads to a question about insurance and not about investments. The firm's report always gives the range and says which assumptions matter most.
 
 ### Real and nominal amounts
 
-Every amount is in today's dollars, and every rate excludes inflation. Mixing the two is the easiest way to get a wrong answer that looks right. For the household above, putting every rate and amount in future dollars, with 2% inflation, gives about the same result: 1,492. Adding that inflation to spending alone, and to nothing else, gives −49.
+Every amount is in today's dollars, and every rate excludes inflation. Mixing the two is the easiest way to get a wrong answer that looks right. For the household above, putting every rate and amount in future dollars, with 2% inflation, gives about the same result: 1,491. Adding that inflation to spending alone, and to nothing else, gives −53.
 
 ### Where it fits
 
@@ -122,7 +124,7 @@ flowchart LR
 
 - The client has signed an advisory agreement that covers this work.
 - A private client folder exists.
-- beans 1.6.0 or later is installed, with the `beans-economic` skill from the same release. The skill comes from the beans repository. Upgrade the two together: the skill does not run on an older beans. The report records both versions.
+- beans 1.7.1 or later is installed, with the `beans-economic` skill from the same release. The skill comes from the beans repository. Upgrade the two together: the skill does not run on an older beans. The report records both versions.
 
 ### Inputs
 
@@ -252,7 +254,9 @@ Before anything is calculated, confirm each point:
 - Income contains no interest, dividends or gains. The investments that produce them are already on the balance sheet.
 - Spending contains no mortgage or loan payments, interest included. The debt is already on the balance sheet.
 - Tax on pay is taken off income, and appears nowhere else.
-- Tax due on retirement accounts and unrealized gains is estimated and listed as an obligation, or noted as immaterial with the reason.
+- Tax due on retirement accounts and unrealized gains is estimated and listed as an obligation, or noted as immaterial with the reason. An estimate made on today's balances is dated the as-of date, even though the tax is paid later. The accounts grow until then and so does the tax, and at one discount rate the two cancel. Today's estimate with a date 20 years away counts too little. An estimate of the tax on the later balance keeps its own date.
+- These costs have no line of their own, and are easy to miss: tax each year on interest and dividends, the firm's own fee, and the day the child tax credit ends. Each is added to spending or to other obligations, with a note, or listed as left out with its yearly amount. The financial plan takes up what is left out (its step B1).
+- Money that cannot be used freely, such as a retirement account before 59½ or a college account, is an asset like any other here. It is named in the notes, so that nobody reads the total as money the household could spend now.
 
 Enter amounts from the interview, and use the tool's automatic estimate only to question them. The estimate leaves out investment income and loan interest, but it knows an account by its name. Dividends booked to `Income:Other`, for example, still count as pay. Read its lists of accounts counted and left out.
 
@@ -304,7 +308,7 @@ Step B4's command also gives the result of every scenario in one table. Add the 
 
 #### B7. Write the report
 
-The skill writes the report from the filed outputs, in the order below. The adviser supplies what no tool can know, in a notes file: what is left out, which assets are not for sale, which balances are estimates, and the questions in item 6. Keep it to about three pages.
+The skill writes the report from the filed outputs, in the order below. The adviser supplies what no tool can know, in a notes file: what is left out and how large it is, which assets are not for sale, which can be used only under conditions, which balances are estimates, and the questions in item 6. Keep it to about three pages.
 
 1. The base-case statement, with records and estimates marked, and assets the client does not intend to sell shown separately.
 2. The assumptions: rate, planning age, and each line's amount, dates and source.
@@ -488,7 +492,7 @@ All are kept in the client folder, except the exception log. Until `books-and-re
 
 ## 8. Skills and tools
 
-The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked on 2026-12-25 with beans 1.6.0 and its skill:
+The skill is `beans-economic`, in the [beans](https://github.com/rtrimble13/beans/blob/main/.claude/skills/beans-economic/SKILL.md) repository. Checked on 2026-12-25 with beans 1.6.0 and its skill. Section 2's figures were worked out again on 2026-12-31 with 1.7.1, which counts the plan's last month:
 
 - **Steps A5, B4 to B7, F2 and F4:** run in order on the invented household in section 2. The scenario table gave every figure in that section. The update was run to a date one year later, with invented pay and a new discount rate, and its parts added up.
 - **Step A4:** run on the invented test portfolio in this repository, against a small ledger with one balance made wrong. It found that one, and agreed the other two.
@@ -536,3 +540,4 @@ An agent running the skill follows the skill's own rules as well: it never write
 | 1.1 | 2026-12-25 | Claude, for the owner | Steps A5, B3 and F4 drop the workarounds that beans 1.5.0 makes unnecessary, and beans 1.5.0 is now the oldest version to use. No policy, role or record changes. |
 | 1.2 | 2026-12-25 | Claude, for the owner | Corrects the example in section 2. The loss of the higher earner gives −37, not −157: the earlier figure lowered the survivor's spending until retirement, and not after it. The example now states what it assumes, and step B5 says that the change lasts for the whole plan. No policy, role or record changes. |
 | 1.3 | 2026-12-25 | Claude, for the owner | Uses what beans 1.6.0 added. The skill now compares managed accounts with the book of record (A4), builds and values every scenario (B4 to B6), writes the report (B7), rolls the plan forward (F2) and explains the change (F4). beans 1.6.0 is now the oldest version to use. No policy, role or record changes. |
+| 1.4 | 2026-12-31 | Claude, for the owner | From the pilot household. B3 dates the tax on retirement accounts at the as-of date when it was worked out on today's balances, and names three costs that have no line. B7's notes give the size of what is left out, and the money with conditions. The example states its rate and what a newer one gives. Its figures move by up to 4, because beans 1.7.1 counts the plan's last month, which was left out before. That is now the oldest version to use. No policy, role or record changes. |

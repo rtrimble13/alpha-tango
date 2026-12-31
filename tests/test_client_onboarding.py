@@ -273,6 +273,8 @@ SUMMARY = "agreement/summary-2026-06-08.toml"
         (SUMMARY, ('client = "C001"', 'client = "C002"'), "this is C001"),
         (SUMMARY, ("trusts = []", 'trusts = ["Example Trust"]'), "No identity record for Example Trust"),
         ("agreement/identity.toml", ('result = "clear"', 'result = "possible"'), "X4"),
+        ("agreement/identity.toml", ('result = "clear"', 'result = "not_searched"'), "no sanctions search"),
+        ("agreement/identity.toml", ('searched_in = "US', 'was_searched = "US'), "does not say which list"),
         ("agreement/identity.toml", ("expires = 2032-02-11", "expires = 2026-02-11"), "had expired"),
         (
             "agreement/identity.toml",
@@ -414,6 +416,99 @@ def test_private_numbers_are_found_and_not_repeated(home):
     assert "000-12-3456" not in json.dumps(result) and "3456789" not in json.dumps(result)
 
 
+def test_a_short_account_number_is_found_and_its_ending_is_not(home):
+    home.finish()
+    (home.path / "notes.md").write_text("Account number 48213\nAccount number ending 4821\nAcct # 4821\n")
+    code, result = home.check()
+    assert code == 1 and len(result["points"]["9"]) == 1 and "line 1" in result["points"]["9"][0]
+
+
+def test_the_check_prints_what_stands_beside_clear(home):
+    home.finish()
+    home.edit("agreement/identity.toml", ('note = ""', 'note = "The first search used a maiden name"'))
+    code, _ = home.check()
+    text = (home.path / "agreement" / "opening-check-2026-07-21.md").read_text()
+    assert code == 0 and "The first search used a maiden name." in text and "Treasury sanctions list" in text
+
+
+ON_ITS_WAY = """
+[[on_its_way]]
+account = "IRA"
+statement_date = 2026-06-30
+expected = 2026-08-05
+"""
+
+
+def test_an_account_in_transfer_does_not_hold_up_the_others(home):
+    home.finish()
+    broken(home, "an account not opened")
+    home.review.write_text(home.review.read_text() + ON_ITS_WAY)
+    code, result = home.check()
+    assert code == 0 and result["not_covered"] == ["IRA"]
+    text = (home.path / "agreement" / "opening-check-2026-07-21.md").read_text()
+    assert "Not covered yet: IRA" in text and "No trade in it until it has arrived" in text
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        (("2026-06-30", "2026-06-21"), "not less than 30 days old"),
+        (("expected = 2026-08-05", ""), "no date on which it is expected"),
+        (('account = "IRA"', 'account = "Old plan"'), "not in the agreement"),
+        (('account = "IRA"', 'account = "Joint taxable"'), "does not say it moves"),
+    ],
+)
+def test_an_account_in_transfer_needs_a_fresh_statement_and_a_date(home, change, says):
+    home.finish()
+    home.review.write_text(home.review.read_text() + ON_ITS_WAY.replace(*change))
+    code, result = home.check()
+    assert code == 1 and any(says in p for p in result["points"]["5"]), result
+
+
+def test_accounts_that_are_only_counted_are_named(home):
+    home.finish()
+    broken(home, "an account outside the agreement")
+    text = home.review.read_text()
+    home.review.write_text(text.replace("counted_only = []", 'counted_only = ["Old 401(k)"]'))
+    code, result = home.check()
+    assert code == 0 and "Old 401(k)" in result["notes"]["5"][0]
+    home.review.write_text(text.replace("counted_only = []", 'counted_only = ["Old 401(k)", "IRA"]'))
+    code, result = home.check()
+    assert code == 1 and "the agreement covers it" in result["points"]["5"][0]
+
+
+REPEATED = """
+[repeated]
+given_on = 2026-07-13
+confirmed_on = 2026-07-14
+accepted_by = "CCO"
+accepted_on = 2026-07-15
+"""
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        (("", ""), None),
+        (("given_on = 2026-07-13", "given_on = 2026-07-09"), "also came before"),
+        (("confirmed_on = 2026-07-14", "confirmed_on = 2026-07-12"), "before the second comparison"),
+        (('accepted_by = "CCO"', ""), "needs the CCO's decision"),
+        (("accepted_on = 2026-07-15", "accepted_on = 2026-07-13"), "before the client answered"),
+        (("confirmed_on = 2026-07-14", ""), "the client's answer"),
+    ],
+)
+def test_a_comparison_that_came_too_early_can_be_repaired(home, change, says):
+    home.finish()
+    broken(home, "a comparison before the balance sheet")
+    f = home.path / "agreement/transfers/2026-07-02/transfer.toml"
+    f.write_text(f.read_text() + REPEATED.replace(*change))
+    code, result = home.check()
+    if says is None:
+        assert code == 0 and "under X13" in result["notes"]["7"][0]
+    else:
+        assert code == 1 and any(says in p for p in result["points"]["7"]), result
+
+
 def test_a_check_is_never_overwritten(home):
     home.finish()
     home.check()
@@ -426,3 +521,5 @@ def test_the_numbers_match_the_procedure():
     assert ob.FULL_DAYS == 2 and "at least two full business days before signing" in sop
     assert "issued within 60 days of the agreement, and the plan and IPS in force within 120" in sop
     assert [d for _, d in ob.DUE.values()] == [60, 120, 120]
+    assert ob.STATEMENT_DAYS == 30 and "a statement for it less than 30 days old" in sop
+    assert "| X13 | A comparison under D1 was given before the client confirmed" in sop

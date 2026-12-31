@@ -1,6 +1,9 @@
 # What the reviewer found. The script reads the other points itself.
 schema = "opening-check-review/1.0"
 
+# Accounts that the policy counts and the firm does not manage, if they are already in the book of record.
+counted_only = []
+
 [prepared]
 by = ""
 on = 2030-06-28
@@ -15,7 +18,7 @@ passed = false
 found = ""
 
 [[point]]
-number = 4  # the custodian's forms give the firm no more authority than the agreement
+number = 4  # the custodian's forms give no more authority than the agreement, with a written start or a hold
 passed = false
 found = ""
 
@@ -25,6 +28,13 @@ passed = false
 found = ""
 
 [[point]]
-number = 9  # no copy of an identity document, no password, no full account number outside a statement
+number = 9  # no copy of an identity document, no password, no more than the last four characters of an account number
 passed = false
 found = ""
+
+# One block for each account still in transfer. It holds up nothing else, and nobody trades in it until the
+# check is repeated with it.
+# [[on_its_way]]
+# account = "IRA"
+# statement_date = 2030-06-15  # less than 30 days before the review
+# expected = 2030-07-12
