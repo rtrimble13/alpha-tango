@@ -20,6 +20,8 @@ Go from what must happen to what would be nice. Do not suggest a goal, and do no
 
 - `in_ebs` is true for a goal already in the balance sheet's base case. Together the needs and those wants must contain the whole base case, once.
 - Tax due on retirement accounts is a need.
+- Go through the notes of the balance sheet for what it does not count. Ask for an amount, or estimate one with the client, and count it with `in_ebs = false` (M.4).
+- Ask for each child's birth date. College dates and the tax estimate depend on it.
 - If the client cannot say how much or when, leave both out. The plan lists the goal as "Not yet priced".
 - Write what the client said in `words`, not a summary of it.
 
@@ -44,7 +46,7 @@ Each ends as `no_issue`, `issue` or `out_of_scope`, with a sentence on why.
 
 ## I.5 If an income stopped
 
-For each earner, ask what would change: which costs would end, whether the other person would work more or less, and what they would want to keep. Record `spending_share` (the survivors' share of today's spending) and `survivor_benefits`, from the Social Security statement or the plan's booklet. Take `life_cover` and `disability_cover` from the policies. Leave out what was not received.
+For each earner, ask what would change: which costs would end, whether the other person would work more or less, and what they would want to keep. Record `spending_share` (the survivors' share of today's spending) and `survivor_benefits`, from the Social Security statement or the plan's booklet. Take `life_cover` and `disability_cover` from the policies. Leave out what was not received. Ask also whose job the family's health insurance comes from, what replacing it would cost a month (`health_cover`), and whether they would spend less during a long disability (`disability_spending_share`).
 
 ## I.6 Conducting it
 

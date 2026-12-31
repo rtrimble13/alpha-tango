@@ -4,6 +4,28 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+A `plan/1.0` file still reads, and is checked as before. New files use `plan/1.1`.
+
+### Added
+
+- Costs that the balance sheet leaves out. A `[[spending]]` row or a need with `in_ebs = false` counts in every result, in `capacity` and in the hand-over, and `reconcile` skips it. `[[left_out]]` lists what the plan does not count either, in the plan, `capacity` and the hand-over. Rule V15 requires a final `plan/1.1` to say which (M.4).
+- `as_decided`: what the client agreed when they changed a recommendation. The action list uses it, and V11 requires it in `plan/1.1`.
+- Saving by several people into several restricted accounts, with an optional `person` whose saving ends with their pay.
+- `disability_spending_share`, `health_cover` and `health_cover_end` in `[[loss]]` (M.6).
+- The loans, among the goals and in a table of their payments.
+
+### Changed
+
+- The client's documents say whether a Conditional goal passes every test so far or fails one, and "your balance sheet" in place of "the EBS".
+- A shortfall caused by a dated goal shows the goal's own month: "Short from 2036-06" for a purchase on 1 June 2036, not 2036-05.
+- `capacity` writes `plan-capacity/1.2`, with `counted_beside_ebs` and `left_out`. The fields of 1.1 are unchanged. `reconcile` adds `not_compared`.
+
+### Fixed
+
+- Alternatives that end in a full stop are no longer joined as ".;".
+
 ## [0.5.0] - 2026-12-30
 
 A plan file that was valid for 0.4.0 still is.
