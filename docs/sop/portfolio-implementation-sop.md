@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 1.0 |
-| **Effective date** | 2026-12-29 |
+| **Version** | 1.1 |
+| **Effective date** | 2026-12-31 |
 | **Owner** | Portfolio manager |
-| **Approved by** | COO, on 2026-12-28, as version 0.3. CCO, on 2026-12-29, as version 0.3. |
+| **Approved by** | Version 1.0: COO, on 2026-12-28, and CCO, on 2026-12-29, both as version 0.3. Version 1.1, which changes steps and a record only: COO, on the pull request that made it. |
 | **Next review** | By 2027-12-29 |
 | **Runs when** | A new allocation takes effect; a holding has drifted too far; money comes in or goes out; a loss is worth taking; an error or a breach has to be put right |
 
@@ -169,7 +169,7 @@ flowchart LR
 | Input | Form and home | Comes from |
 |---|---|---|
 | The decision to bring a portfolio back, or a new target | Drift sheet, or the approved IPS | [Asset allocation SOP](asset-allocation-sop.md), step D2; [IPS SOP](investment-policy-statement-sop.md), step D3 |
-| Approved funds, limits, restrictions, tax limit | `ips.toml` | IPS SOP |
+| Approved funds, limits, restrictions, tax limit; for each account, who trades in it, the funds it offers and its trading rules | `ips.toml` | IPS SOP |
 | Holdings, tax lots, cash and tax rates | The client's `.port` file | Book of record |
 | Cash expected in or out, with dates | A note in the client folder | Adviser; [financial plan SOP](financial-plan-sop.md) |
 | Accounts held elsewhere, and what they buy | A note in the client folder | Client |
@@ -182,6 +182,7 @@ flowchart LR
 |---|---|---|
 | Trade plan, with its choices, test, review and agreement | `trades/<date>/` in the client folder | The orders |
 | Order list and its sheet, with the comparison of the fills | `orders.json` and `orders.csv` in `trades/<date>/` | Book of record; books and records |
+| Instructions to the client, for accounts the firm only advises on, and what shows they were done | `client-instructions.md` and `client-done/` in `trades/<date>/` | Client; book of record |
 | Updated and reconciled book of record | The client's `.port` file | Reports; the next drift check |
 | Closed line, or a wait with its reason and end date | Drift sheet | Asset allocation SOP, step D3 |
 | Note to the client | Client folder | Client |
@@ -220,10 +221,10 @@ A plan built on an old record sells shares the client no longer has.
 
 #### A3. Confirm what the firm may do
 
-Read the advisory agreement and the IPS. Ask the adviser about money in or out in the next 90 days, about accounts the firm does not manage, and about any new restriction. If the client has asked for a trade the firm advises against, X7.
+Read the advisory agreement and the IPS. Ask the adviser about money in or out in the next 90 days, about accounts the firm does not manage, and about any new restriction. For each account in which the client makes the trades, such as a workplace plan, read its funds and trading rules in the IPS, and ask whether they have changed. If the client has asked for a trade the firm advises against, X7.
 
 - **Who:** Operator, with the adviser
-- **Check:** The plan names the accounts it covers and whether the firm has discretion. It lists the restrictions, the approved funds, the yearly tax limit and the tax used so far this year. The client's last answer about outside accounts is less than 12 months old, or 30 days if a loss will be taken.
+- **Check:** The plan names the accounts it covers, whether the firm has discretion, and who makes the trades in each. It lists the restrictions, the approved funds, the yearly tax limit and the tax used so far this year. The client's last answer about outside accounts is less than 12 months old, or 30 days if a loss will be taken.
 - **If not:** Stop until the missing fact is known.
 - **Meets:** P1, P3, P6, P8
 
@@ -241,7 +242,7 @@ Work out the trades that need no taxable sale: invest a deposit in the classes f
 
 #### B2. Compare the choices
 
-Run several plans on the same prices, from one that pays almost no tax to one that reaches the target. The setting that matters is the tax the client would pay to move one dollar closer to the target. The client's IPS states one, and the plan at that setting comes first. Add others as comparisons, starting with 0.02, 0.05, 0.10 and 0.20, so that the client can see what paying less or more tax would do. Allow only the funds the IPS names. Leave out trades smaller than about 0.2% of the portfolio.
+Run several plans on the same prices, from one that pays almost no tax to one that reaches the target. The setting that matters is the tax the client would pay to move one dollar closer to the target. The client's IPS states one, and the plan at that setting comes first. Add others as comparisons, starting with 0.02, 0.05, 0.10 and 0.20, so that the client can see what paying less or more tax would do. Allow only the funds the IPS names, and in each workplace plan only the funds that plan offers. Leave out trades smaller than about 0.2% of the portfolio.
 
 If a plan has a tax cost, run it again with that amount and a tenth more raised in cash, unless the client will pay it from elsewhere.
 
@@ -255,10 +256,12 @@ If a plan has a tax cost, run it again with that amount and a tenth more raised 
 
 The runs in B2 do not sell a class that is already inside its corridor, so they pass over losses there. List every lot with a loss in the taxable accounts. For each one worth taking, name the replacement fund. Then look 30 days back in every account, and ask what is due to be bought in the next 30.
 
+Workplace plans buy without anyone deciding to: each contribution from pay, and each dividend reinvested. Often neither can be switched off. If a plan holds the fund to be sold, or buys it with new money, first move both the holding and the new money there to a fund in the same class that tracks a different index. Count the 30 days from the plan's last purchase.
+
 - **Who:** Operator, reviewed by the portfolio manager
 - **With:** `pt lot candidates --losses`; `pt tax wash-candidates`; the note on outside accounts
 - **Check:** Each loss is marked "take" or "leave", with the reason. A replacement tracks a different index, and is approved in the IPS. No account buys the sold fund within the 30 days, and its reinvestment is off.
-- **If not:** Leave the loss alone.
+- **If not:** Leave the loss alone until the date on which every row is true, and write that date on the plan.
 - **Meets:** P8, P9
 
 #### B4. Test the plan on a copy [Critical]
@@ -323,16 +326,18 @@ If several clients share an order, list each client and their number of shares.
 
 Place the sales first, then the purchases they pay for. A person places every order. Read the account, side, symbol and number back from the screen before sending. Choose the tax lots in the custodian's system. If it does not let you, instruct it in writing the same day, before the trade settles.
 
+If the client makes the trades in an account, they get an instruction and not an order. Write `client-instructions.md`: one page in plain words, for each account what to move from which fund to which, in percent or dollars as the plan's website asks for it, where new contributions go, what not to buy and until when, the last day to do it, and what to send back. Give the plan's own trading rules where they matter. The firm never signs in for the client.
+
 - **Who:** Operator
-- **With:** The custodian's website; the order sheet, `orders.csv`
-- **Check:** Each line of the order list has its time, order number, type, limit and who placed it. Each order shows the right lots. Nobody at the firm has an open personal order in the same security.
+- **With:** The custodian's website; the order sheet, `orders.csv`; for the client's own trades, `client-instructions.md`
+- **Check:** Each line of the order list has its time, order number, type, limit and who placed it. Each order shows the right lots. Nobody at the firm has an open personal order in the same security. Each instruction to the client has the date it was given.
 - **If not:** Cancel the order at once, and record the cancellation. If it was already filled, go to F1.
 - **Meets:** P3, P13, P14, P15, P17
 
 #### D4. Follow up the open orders
 
 - **Who:** Operator
-- **Check:** At the close, each order is filled, part-filled or cancelled, and the list says which. A purchase was not placed for more than its sales raised. A combined order was divided as D2 says.
+- **Check:** At the close, each order is filled, part-filled or cancelled, and the list says which. For each instruction to the client, the plan's confirmation page or statement is in `client-done/` by the last day given, or the adviser has called them. A purchase was not placed for more than its sales raised. A combined order was divided as D2 says.
 - **If not:** X6. A part-done move is written on the plan.
 - **Meets:** P3, P13, P16
 
@@ -344,7 +349,7 @@ By the end of the next trading day.
 
 - **Who:** Operator
 - **With:** `pt import broker --incremental`, or `pt sell` and `pt buy` with `--lots`; then `pt trade check`
-- **Check:** Each fill is in the book of record once, with its price, cost and lots. `pt trade check` finds every price inside the day's range.
+- **Check:** Each fill is in the book of record once, with its price, cost and lots. What the client did is entered from the plan's own page, never from the instruction. `pt trade check` finds every price inside the day's range.
 - **If not:** Correct the entry with `pt trade correct` and a reason. If the custodian's own price looks wrong, call them the same day.
 - **Meets:** P18
 
@@ -468,6 +473,7 @@ Client records are kept in the client folder, and the rest in the firm's private
 | Trade plan: reason, choices, test, review | Why the firm traded, and that it was checked first | `trades/<date>/` | Portfolio manager |
 | Client's agreement or instruction | They knew the tax and the pace | `trades/<date>/` | Adviser |
 | Order list, with changes, cancellations and fills | Every item of Rule 204-2(a)(3) | `orders.json` and `orders.csv`, in `trades/<date>/` | Operator |
+| Instructions to the client, and the page that shows each was done | What the firm advised where it cannot trade, and what happened | `client-instructions.md` and `client-done/`, in `trades/<date>/` | Adviser |
 | Division of a combined order | Clients were treated fairly, by a rule set before the result was known | `trades/combined/<date>/` in the private files | Operator |
 | Reconciliation and IPS check after the trades | The book of record is right, and the portfolio is within policy | `trades/<date>/` | Operator |
 | Trade error record | What happened, what the client was paid, and what changed | `trades/errors/<date>/` | CCO |
@@ -498,7 +504,7 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.4.0 and `
 | B3, G2 | `pt lot candidates`; `pt tax wash-candidates` | Partial | `po` takes no loss from a class inside its corridor, and nothing joins the two. Add the sale and its replacement to the plan by hand, one client at a time. | [alpha-tango#66](https://github.com/rtrimble13/alpha-tango/issues/66) |
 | B4, D1, E2 | `portfolio-optimization`, Phase 8; `investment-policy`, Task 3 | Partial | The IPS check does not know the 5% limit when buying, and stops with an error if a holding has no price. Check the 5% by eye, and give every holding a price. | [alpha-tango#68](https://github.com/rtrimble13/alpha-tango/issues/68) |
 | D2 | None | Manual | Each client's file is separate. Divide a combined order on a sheet. The firm places separate orders until this is built. | [alpha-tango#67](https://github.com/rtrimble13/alpha-tango/issues/67) |
-| D3 | None | Manual | No tool places orders. A person does, at the custodian. | None needed |
+| D3 | None | Manual | No tool places orders. A person does, at the custodian. The operator writes the instructions to the client by hand, from the order list. | None needed |
 | E4 | `pt allocation drift`; `investment-policy`, Task 3 | Aligned | | None needed |
 | G1, G3 | `pt trade check` | Partial | It shows whether a price was possible, not whether it was good. Compare with the closing price by hand. | [portable#35](https://github.com/rtrimble13/portable/issues/35) |
 | A1, A3, B5, C1, C2, D4, E5, F1 to F4 | None | Manual | People do these. `pt trade correct` keeps both the error and its correction. | None needed |
@@ -529,3 +535,4 @@ Checked on 2026-12-28 with portable 0.37.0, `portfolio-optimization` 0.4.0 and `
 | 0.2 | 2026-12-28 | Claude, for the owner | Steps B2, B4, D1 and E2 use what `portfolio-optimization` 0.3.0 added: the choices side by side, the order list, the rehearsal and the comparison of fills. On the day of trading the approved orders are tested again on new prices, and no new plan is made (P12, D1), because a new plan can hold trades nobody reviewed. |
 | 0.3 | 2026-12-28 | Claude, for the owner | Steps B2 and C2: the plan at the IPS's own tax setting comes first, and the others are marked as comparisons, which `portfolio-optimization` 0.4.0 allows. Choosing one of them needs the client's agreement. A trial run found that the skill refused any other setting, and failed when an IPS named a fund for cash. No policy changes. |
 | 1.0 | 2026-12-29 | Claude, for the owner | Approved. No policy, step or record changes from 0.3. |
+| 1.1 | 2026-12-31 | Claude, for the owner | From the pilot household, whose two workplace plans the firm only advises on. A3 and B2 use each plan's funds and rules. B3 covers what a plan buys by itself, which can spoil a loss. D3 to E1 use a page of instructions to the client, and the page that shows they were done. No policy changes. |

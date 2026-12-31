@@ -74,10 +74,11 @@ Is household.port within our IPS today? Check every limit.
 |---|---|
 | `ips.toml` | The record: every element you decided, with its provenance |
 | `ips.json` | The same, canonical, for `portfolio-optimization` and `portfolio-analytics` |
-| `ips.md`, `ips.html`, `ips.pdf` | The document: ten sections and four appendices, tables T-0 to T-20 |
+| `ips.md`, `ips.html`, `ips.pdf` | The document: ten sections and four appendices, tables T-0 to T-24 |
+| `ips-plain.md`, `.html`, `.pdf` | The same policy in plain words, two or three pages, with lines to sign |
 | `frontier.json`, `vol.json`, `var.json` | portable's answers for the policy benchmark, cited in the IPS |
 | `apply.sh` | The commands that set the policy and benchmark in your `.port`, in three stages; it prints them unless you pass `--yes` |
-| `constraints-book.toml`, `constraints-saa.toml`, `optimization-ips.json` | What `po` and `portfolio-optimization` read |
+| `constraints-book.toml`, `constraints-saa.toml`, `optimization-ips.json`, `rebalance-vehicles.txt` | What `po` and `portfolio-optimization` read |
 | `check.md`, `check.json` | Task 3: the `.port` and the book against the IPS, tables K-1 to K-9, from the answers `collect` gathered |
 
 An excerpt of T-12, from the synthetic household in the tests:
@@ -99,7 +100,7 @@ An excerpt of T-12, from the synthetic household in the tests:
 | 3. Constraints | Horizon, liquidity, taxes, legal, unique circumstances; guidelines |
 | 4. Allocation | The SAA, owner-stated or chosen by `portfolio-optimization`; ranges, corridors, proxies; the policy benchmark measured |
 | 5. Benchmark and rebalancing | SAMURAI; the rebalancing method; monitoring |
-| 6. Validate, render, derive | Twenty rules checked; the document; `apply.sh` and the constraints files |
+| 6. Validate, render, derive | The rules checked; the document; `apply.sh` and the constraints files |
 | 7. QA and deliver | A checklist; what is still proposed; what fails in T-12; what to run |
 
 ## One list of asset classes for every IPS

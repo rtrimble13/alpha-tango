@@ -4,6 +4,12 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-31
+
+### Fixed
+
+- A drawdown limit in dollars, which `investment-policy` 0.12.0 allows, is "Not measured" in T-24 and points to `ips_tool.py check`. It would have been compared with pert's fraction and always read "Within".
+
 ## [0.5.0] - 2026-12-30
 
 Task 3, the attribution report, which requires portable 0.50.0. The performance report's requirement is unchanged (0.30.0), and so are its Markdown and JSON.

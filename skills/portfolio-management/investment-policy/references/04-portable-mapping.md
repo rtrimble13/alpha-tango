@@ -58,6 +58,7 @@ Run each as of the IPS's valuation date on the policy `.bmk`, save the JSON answ
 |---|---|
 | `apply.sh` | The owner: three stages, `policy`, `benchmark-build`, `benchmark-assign`. Without `--yes` it prints the commands; with it, it runs them |
 | `constraints-book.toml` | `po` on the `.port`: security cap, with each approved vehicle exempt, exclusions, a group per class at its TAA range, sector caps, turnover, tracking error and CVaR caps |
+| `rebalance-vehicles.txt` | `po rebalance`, when the IPS lists what each account can buy: one argument a line, `--vehicle=ACCOUNT:CLASS=SYMBOL`. Read it with `mapfile -t V < rebalance-vehicles.txt`, then `po rebalance "${V[@]}"` |
 | `constraints-saa.toml` | `po` on a class-level proxy `.bmk`, when the SAA is chosen by optimization: each proxy within its range |
 | `optimization-ips.json` | `portfolio-optimization`'s plan `ips_file` (`optimization-ips/1.0`, its S.11): the IPS's version, status and effective date, each element in a sentence or two, `limits` (S.7 keys) and their sources, parameters, holds, exclusions, vehicles, the expected-return source, and the required return with its basis, which is **not** a limit because `po`'s expected return is arithmetic. `max_weight` is a limit only when the IPS names no vehicle; otherwise one figure over every asset would bind the vehicles, so `max_single_security` records the cap, the vehicles it exempts, and that `constraints-book.toml` applies it |
 

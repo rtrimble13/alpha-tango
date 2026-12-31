@@ -46,7 +46,7 @@ Every decision-maker must have the current relationship summary, brochure and pr
 
 - Everything `ready` requires, and each signature on or after that person's first day.
 - The firm's signature on or after every client's.
-- For each decision-maker and each trust: the kind of document, who saw it and when, and a sanctions search, none of them later than the firm's signature. A document that had expired when it was seen is refused. A result of `someone_else` needs a reason. A result of `possible` stops here.
+- For each decision-maker and each trust: the kind of document, who saw it and when, and a sanctions search, none of them later than the firm's signature. A document that had expired when it was seen is refused. `searched_in` names the list that was searched, and its date. `clear` without it is refused. A result of `someone_else` needs a reason. A result of `possible` or `not_searched` stops here.
 - A summary that names who may instruct, who decides tilts and who votes; shows the fee in dollars; starts an asset-based fee no earlier than the investment policy; gives each account a yes or no on discretion and fee deduction; allows no payment to a third party; and has a trusted contact or a refusal for each person.
 
 It then sets the status to `client` and `since` to the firm's signature. Nothing else in `client.toml` changes.
@@ -83,6 +83,16 @@ The review must say who opened the files and who checked them. If they are the s
 The check passes only if all nine points do. Until then no investment policy is approved and no trade is made.
 
 `pt reconcile` compares prices too, so load prices before the check.
+
+**An account still in transfer** does not hold up the others. List it in the review under `[[on_its_way]]`, with a statement less than 30 days old and the date it is expected. Point 5 then does not look for it in the book. The result names it as not covered, and nobody trades in it until the check has been repeated with it.
+
+**Accounts that the policy counts and the firm does not manage** are added to the book after the check. If the check is repeated later, name them in the review's `counted_only`.
+
+**A comparison that came too early** stays in the record with its own date. It passes point 7 only with a `[repeated]` part, which shows that it was given again after the balance sheet was confirmed, that the client answered, and that the CCO accepted it (X13).
+
+**A full account number** is more than its last four characters. The script looks for the words "account number", "account no." or "account #" with five digits or more behind them. The reviewer looks for the rest.
+
+The result prints what the identity record says beside each result, so that `clear` is never read alone.
 
 ## M.6 What the script cannot see
 

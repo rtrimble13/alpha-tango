@@ -44,7 +44,7 @@ It supports the SOPs and is not a procedure. Where it differs from an approved S
   ips/<version>/              investment policy statement, with its evidence
   ips/checks/<date>/          quarterly checks, and tests of the SAA
   ips/tilts/<date>/           the client's copy of a tilt decision
-  trades/<plan date>/         trade plan, orders, fills, note to the client
+  trades/<plan date>/         trade plan, orders, instructions to the client, fills, note to the client
   notices/<quarter>/          quarterly notice and any reply
   books/<date>/               closed copies of the .port file and the ledger
 ```

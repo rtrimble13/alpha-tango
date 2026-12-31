@@ -4,6 +4,22 @@ All notable changes to this skill are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+From the pilot household ([alpha-tango#95](https://github.com/rtrimble13/alpha-tango/issues/95)). Follows version 1.1 of the procedure.
+
+### Added
+
+- `check` can pass while an account is still in transfer. The review lists it under `[[on_its_way]]`, and the result names it as not covered.
+- `counted_only` in the review names accounts that the policy counts and the firm does not manage.
+- `[repeated]` in a transfer's record: a comparison that came before the confirmed balance sheet was given again and accepted by the CCO (X13).
+- `searched_in`, `note` and the result `not_searched` in the identity record. The result of the check prints them.
+
+### Changed
+
+- **`clear` and `someone_else` need `searched_in`.** A record without it is refused, by `start` and by `check`. Add the list that was searched to records made before.
+- A full account number is defined as more than its last four characters, and `check` looks for five digits or more where it looked for seven.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

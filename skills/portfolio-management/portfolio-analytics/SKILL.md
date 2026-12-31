@@ -4,7 +4,7 @@ description: Writes the standard reports on a portfolio kept in portable (a .por
 license: MIT
 compatibility: Built for Claude Code or another agent runtime with a shell and Python 3.10 or later. Needs portable (pt and pert on PATH), 0.30.0 or later for the performance report and 0.50.0 for the attribution report, and a .port file valued through the report date. The PDF needs WeasyPrint, Chrome or Chromium. Without them the skill can only explain what is missing.
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
   domain: portfolio-management
   summary: "Standard performance and attribution reports, with charts, for a portfolio kept in portable: how it did against its benchmark, and why."
 ---

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Approved |
-| **Version** | 2.0 |
-| **Effective date** | The day the CCO approves version 2.0. Version 1.3 is in force until then. |
+| **Version** | 2.1 |
+| **Effective date** | The day the CCO approves version 2.0, whose policies 2.1 keeps. Version 1.3 is in force until then. |
 | **Owner** | Adviser |
-| **Approved by** | Version 2.0 changes policy, so the COO and then the CCO approve it on its pull request, on different days. Before it: COO, on 2026-12-30, as version 1.3. CCO, on 2026-12-27, as version 0.4. |
+| **Approved by** | Version 2.0 changes policy, so the COO and then the CCO approve it on its pull request, on different days. Version 2.1 changes steps only: COO, on the pull request that made it. Before them: COO, on 2026-12-30, as version 1.3. CCO, on 2026-12-27, as version 0.4. |
 | **Next review** | By 2027-12-27 |
 | **Runs when** | A client engages the firm to manage or advise on investments; every 12 months after that; and when an event in [stage E](#e-monitor) occurs |
 
@@ -192,7 +192,7 @@ Kept in the client folder under `ips/<version>/`.
 
 | Output | Form and home | Goes to |
 |---|---|---|
-| Investment policy statement | `ips.toml`, the source file, and `ips.pdf`, the copy the client signs | Client; every later process |
+| Investment policy statement | `ips.toml`, the source file, `ips.pdf`, and `ips-plain.pdf`, the page the client signs | Client; every later process |
 | Evidence | The measurement files the IPS cites | Reviewer |
 | Policy benchmark | `policy.bmk` | Performance reports |
 | Limits for the optimizer | `constraints-book.toml`, `optimization-ips.json` | Implementation |
@@ -220,9 +220,11 @@ Kept in the client folder under `ips/<version>/`.
 
 Take accounts, tax status, holdings, unrealized gains and any policy already in force. Confirm them with the client. Do not ask for them again.
 
+For each workplace account, also collect the plan's list of funds and its trading rules, such as a wait before buying back or a limit on changes in a quarter. Record who makes the trades in each account.
+
 - **Who:** Operator
 - **With:** `pt account list`, `pt allocation drift`, `pt benchmark show`
-- **Check:** Total value agrees with the plan's investment balances, or the difference is explained by dates and flows.
+- **Check:** Total value agrees with the plan's investment balances, or the difference is explained by dates and flows. Each workplace account has its list of funds and its rules.
 - **If not:** Reconcile to the custodian first.
 - **Meets:** P2, P3
 
@@ -232,9 +234,11 @@ Take accounts, tax status, holdings, unrealized gains and any policy already in 
 
 Take the goals and flows for the goal level the client kept. Calculate the required return in nominal terms, after tax and net of fees, at the plan's inflation. Do the same for the needs alone.
 
+First read what the plan says about costs that the balance sheet leaves out. The figures above hold only for the costs the plan counts.
+
 - **Who:** Operator
 - **With:** The [`investment-policy`](../../skills/portfolio-management/investment-policy/README.md) skill, Task 1, phase 2: `ips_tool.py required-return`, on the goals from `plan_tool.py handover`
-- **Check:** After removing inflation, each figure is within 0.1 point of the plan's.
+- **Check:** After removing inflation, each figure is within 0.1 point of the plan's. The IPS lists each known cost that the plan does not count.
 - **If not:** X2
 - **Meets:** P3, P4
 
@@ -244,7 +248,7 @@ Score time horizon, cover of the needs, income, cash needed in the next three ye
 
 - **Who:** Adviser
 - **With:** The skill's ability rubric; the plan's results and reserve; `plan_tool.py capacity`
-- **Check:** Each factor has a score and a fact behind it. Both losses are in the IPS file, with the plan's date.
+- **Check:** Each factor has a score and a fact behind it. A cost the plan does not count is weighed too, because it makes both losses smaller. Both losses are in the IPS file, with the plan's date.
 - **If not:** Return to the plan for the missing fact. If the core goals fail before any loss, return to the plan.
 - **Meets:** P5, P24
 
@@ -305,10 +309,11 @@ Show the mixes side by side, the worst fall in dollars first. Beside each, show 
 |---|---|
 | Volatility limit, one year ahead | The chosen mix's figure, plus room for the range |
 | Average loss in the worst months | The same, at 95% confidence, monthly |
-| Fall from a high, as measured | The loss limit from step B3, or the amount of the exception |
+| Fall from a high, as measured | The loss limit from step B3, or the amount of the exception, in dollars |
 | Corridor and range for each class | P10 |
 | Largest single security | P11 |
-| Cash and dated needs | The plan's reserve, and amounts needed within three years |
+| All stocks together | The chosen mix's total, the most in stocks from step B3, and what happens in between |
+| Cash and dated needs | The plan's reserve, and amounts needed within three years. Say for each whether it counts as cash in the mix. A bank account that pays the bills needs a wider corridor |
 | Taxes | Which assets go in which accounts, and how much gain the client will realize |
 | Exclusions and holdings to keep | The client's list, with reasons |
 
@@ -340,7 +345,7 @@ Build the policy benchmark from one fund for each class at the target weights. S
 #### B9. Write the IPS [Critical]
 
 - **Who:** Operator
-- **With:** `ips_tool.py validate`, then `render`
+- **With:** `ips_tool.py validate`, then `render --plain`, which also writes the policy in plain words for the client to sign
 - **Check:** `validate` accepts the file. The comparison of the mix with the objectives shows no "Falls short" or "Breaches" that the client has not decided. Anything not measured is on the first page.
 - **If not:** Correct the file, never the rendered copy.
 - **Meets:** P4, P8, P9, P20
@@ -366,7 +371,7 @@ If the preparer is also the reviewer, do this on a later day, from the filed doc
 
 #### C2. Present it, and obtain approval [Critical]
 
-Go through it in this order: what the money is for, the loss they said they could accept, the mix and its worst fall, what the firm will do when something is out of line, and what the firm may not do.
+Give them the page in plain words first, with the full version behind it. Go through it in this order: what the money is for, their loss limit, the mix and its worst fall, what the firm will do when something is out of line, and what the firm may not do.
 
 - **Who:** Adviser
 - **Check:** Every owner of the accounts has signed and dated the version that is filed.
@@ -592,3 +597,4 @@ Checked on 2026-12-27 with `investment-policy` 0.8.0, `financial-plan` 0.3.0 and
 | 1.2 | 2026-12-29 | Claude, for the owner | Step D3 points to the portfolio implementation SOP for the plan and the trades. Step B4 drops a sentence that applied while the asset allocation SOP was a draft. No policy changes. |
 | 1.3 | 2026-12-30 | Claude, for the owner | Step B4 takes the estimated growth from the set in use, under the capital market assumptions SOP. No policy changes. |
 | 2.0 | 2026-12-30 | Claude, for the owner | The owner decided that a client is no longer asked for the largest loss they could live with, in dollars. The firm calculates the loss limit from the plan and the extra years of work they would accept (P6, B3), shows a forced early stop apart (P24), and takes 5 points of stocks off after a past sale. A client may go above the limit only with a written reason and the CCO's approval (P25, X8). Steps B3 to B6 and F2, the roles and the example follow. |
+| 2.1 | 2026-12-31 | Claude, for the owner | From the pilot household. A2 collects each workplace plan's funds and trading rules. B1 and B2 take up the costs that the plan does not count. B6 adds all stocks together, and how reserved cash counts. B9 and C2 use a page in plain words for the client to sign. No policy changes. |

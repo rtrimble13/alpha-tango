@@ -7,6 +7,10 @@ Changes to the repository's structure, tooling, CI and documentation, by date. E
 ### Changed
 
 - [Financial plan SOP](docs/sop/financial-plan-sop.md) 1.2: a cost that the economic balance sheet leaves out is counted in the plan, or listed with the reason. No policy changes.
+- [Investment policy statement SOP](docs/sop/investment-policy-statement-sop.md) 2.1: the client signs a page in plain words, each workplace plan's funds and rules are collected, and costs that the plan does not count are weighed. No policy changes. In force with 2.0.
+- [Client onboarding SOP](docs/sop/client-onboarding-sop.md) 1.1: signed custodian forms are compared before they are sent, trading authority has a start in writing or a hold, and an account in transfer does not hold up the others. Two new exceptions. No policy changes.
+- [Economic balance sheet SOP](docs/sop/economic-balance-sheet-sop.md) 1.4: how to date the tax on retirement accounts, and three costs that have no line. Its example is worked out again with beans 1.7.1, which it now needs. No policy changes.
+- [Portfolio implementation SOP](docs/sop/portfolio-implementation-sop.md) 1.1: instructions to the client for accounts the firm only advises on, and what a workplace plan buys by itself. No policy changes.
 
 ## 2026-12-30
 
