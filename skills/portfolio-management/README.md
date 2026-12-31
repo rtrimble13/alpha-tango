@@ -7,7 +7,7 @@ This domain is published as the `portfolio-management` plugin in the alpha-tango
 | Skill | Use it for |
 |---|---|
 | [`investment-policy`](investment-policy/README.md) | Developing the investment policy statement: the interview, the required return, risk tolerance and limits, constraints, the strategic and tactical allocation, the policy benchmark and rebalancing, rendered as Markdown and PDF and applied to portable by the owner |
-| [`portfolio-analytics`](portfolio-analytics/README.md) | A standardized performance report: time-weighted and money-weighted returns, returns against the benchmark, risk and risk-adjusted figures, change in value, allocation against policy and after-tax returns, for the portfolio and each account |
+| [`portfolio-analytics`](portfolio-analytics/README.md) | Two standard reports with charts. Attribution: why the portfolio beat or trailed its benchmark, and what each holding contributed. Performance: time-weighted and money-weighted returns, returns against the benchmark, risk and risk-adjusted figures, change in value, allocation against policy and after-tax returns, for the portfolio and each account |
 | [`portfolio-optimization`](portfolio-optimization/README.md) | The optimization an IPS calls for: the target allocation by the method that fits it, the efficient frontier, and tax-aware trades to a target or the allocation policy across accounts |
 
 ## Scope
