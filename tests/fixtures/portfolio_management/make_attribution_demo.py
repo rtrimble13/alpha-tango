@@ -12,9 +12,12 @@ the same figures.
   of 2024-12-31, so attribution must use the weights in force each day.
 * Dividends, a quarterly advisory fee, a purchase and two sales, so every line of a contribution
   has something in it.
+* A stand-in for fafnir's `duk`, serving an invented factor model of 2025: four of the stocks, an
+  industry each and three styles. It does not cover SOLE. What pert makes of it is pert's own.
 
-attribution-2025-12-31.tar.gz is a collect run on it, with portable 0.50.0, made in WORK:
+attribution-2025-12-31.tar.gz is a collect run on it, with portable 0.58.0, made in WORK:
 
+    export PORTABLE_DUK_PATH=$PWD/duk
     python <repo>/skills/portfolio-management/portfolio-analytics/scripts/attribution_report.py \
         collect --port household.port --as-of 2025-12-31 --index balanced.bmk --out run
     tar --sort=name --mtime="2026-01-01 00:00Z" --owner=0 --group=0 --numeric-owner \
@@ -24,6 +27,7 @@ attribution-2025-12-31.tar.gz is a collect run on it, with portable 0.50.0, made
 from __future__ import annotations
 
 import csv
+import json
 import math
 import os
 import subprocess
@@ -118,6 +122,105 @@ def write_inputs(work: Path, prices: dict[tuple[str, date], str]) -> None:
     )  # fmt: skip
 
 
+MODEL = {
+    "name": "demo_equity",
+    "version": "1",
+    "status": "production",
+    "config_hash": "demo",
+    "model_family": "barra_xs",
+    "model_id": 1,
+}
+STYLES = ("size", "value", "momentum")
+#: Each covered stock's id, industry and exposures to the styles.
+COVERED = {
+    "NORA": (1, "ind_software", (1.2, -0.8, 0.9)),
+    "PINE": (2, "ind_pharmaceuticals", (0.4, 0.3, -0.2)),
+    "QUAY": (3, "ind_banks", (-0.3, 1.1, 0.1)),
+    "RUSK": (4, "ind_oil_gas", (-0.6, 0.9, -1.0)),
+}
+FACTORS = (("market", "market"), *((i, "industry") for _, i, _ in COVERED.values()),
+           *((s, "style") for s in STYLES))  # fmt: skip
+DUK = """#!{python}
+# Answers `duk` for the made-up household: only what pert factor-attribution asks.
+import json, sys
+from pathlib import Path
+known = json.loads((Path(__file__).resolve().parent / "factor.json").read_text())
+args = sys.argv[1:]
+args = args[min(args.index(verb) for verb in ("th", "tc", "factor") if verb in args):]
+if args[0] == "th":
+    asked = [a.removeprefix("ticker:") for a in args]
+    print(json.dumps([row for row in known["th"] if row["symbol"] in asked]))
+elif args[0] == "tc":
+    print(json.dumps(known["venues"] if args[1].startswith("-") else known["sessions"]))
+else:
+    low, high = args[args.index("-s") + 1], args[args.index("-e") + 1]
+    ids = [int(a[4:]) for a in args if a.startswith("sid:")]
+    found = known[args[1]]
+    found["rows"] = [r for r in found["rows"] if low <= r.get("trade_date", r.get("date")) <= high
+                     and (not ids or r["security_id"] in ids)]
+    print(json.dumps(found))
+"""
+
+
+def write_model(work: Path, prices: dict[tuple[str, date], str]) -> None:
+    """The invented model of 2025: factor returns drawn as waves, and each stock's own part what
+    they leave of its real return, dividend included, so that the model's identity holds."""
+    days = [day for day in sessions() if day >= date(2024, 12, 20)]
+    returns, exposures, specific = [], [], []
+    for n, day in enumerate(days):
+        waves = {
+            code: (0.0045 if code == "market" else 0.002) * math.sin(n / (1.7 + 0.9 * k) + k)
+            + (0.00055 if code == "market" else 0.00012 * (-1) ** k)
+            for k, (code, _) in enumerate(FACTORS)
+        }
+        on = {"date": day.isoformat(), "run_id": "demo-run"}
+        returns += [
+            {"trade_date": day.isoformat(), "factor_code": code, "position": k, "role": role,
+             "factor_return": waves[code], "std_error": 0.0004 if code == "market" else 0.0006,
+             "t_stat": 1.0, "run_id": "demo-run"}
+            for k, (code, role) in enumerate(FACTORS)
+        ]  # fmt: skip
+        for symbol, (sid, industry, styles) in COVERED.items():
+            loads = dict(zip(STYLES, styles, strict=True))
+            exposures.append(
+                {"security_id": sid, **on, "in_estu": True, "covered": True, "industry_code": industry,
+                 "industry_carried_back": False, "market_cap": 5e9, "imputed": 0, **loads,
+                 **{f"{s}__transformed": x for s, x in loads.items()},
+                 **{f"{s}__imputed": False for s in STYLES}}
+            )  # fmt: skip
+            before = days[n - 1] if n else day
+            paid = float(DIVIDENDS.get(symbol, 0)) if day in paid_on() else 0.0
+            total = (float(prices[symbol, day]) + paid) / float(prices[symbol, before]) - 1
+            named = waves["market"] + waves[industry] + sum(x * waves[s] for s, x in loads.items())
+            specific.append(
+                {"symbol": symbol, "security_id": sid, **on, "covered": True, "in_estu": True,
+                 "total_return": total, "return_imputed": False, "specific_return": total - named,
+                 "specific_risk": 0.0125, "specific_risk_structural": False, "regression_weight": 0.1}
+            )  # fmt: skip
+
+    def answer(read: str, rows: list[dict]) -> dict:
+        return {"provenance": {"read": f"factor_{read}", "model": MODEL}, "rows": rows}
+
+    names = {"SOLE": 5, **{symbol: sid for symbol, (sid, *_) in COVERED.items()}}
+    known = {
+        "th": [
+            {"symbol": symbol, "security_id": sid, "valid_from": "1900-01-01", "valid_to": None,
+             "is_primary": True, "primary_symbol": symbol, "company_name": SECURITIES[symbol][0],
+             "asset_type": "equity", "exchange_code": "NYSE", "currency": "USD", "country": "US",
+             "cik": None, "isin": None, "cusip": None, "is_actively_trading": True}
+            for symbol, sid in names.items()
+        ],
+        "venues": [{"exchange_code": "NYSE", "first_date": BASE.isoformat(), "last_date": LAST.isoformat()}],
+        "sessions": [{"date": day.isoformat(), "is_open": True} for day in days],
+        "returns": answer("returns", returns),
+        "exposures": answer("exposures", exposures),
+        "specific": answer("specific", specific),
+    }  # fmt: skip
+    (work / "factor.json").write_text(json.dumps(known), encoding="utf-8")
+    (work / "duk").write_text(DUK.replace("{python}", sys.executable), encoding="utf-8")
+    (work / "duk").chmod(0o755)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -125,6 +228,7 @@ def main() -> None:
     work.mkdir(parents=True, exist_ok=False)
     prices = closes()
     write_inputs(work, prices)
+    write_model(work, prices)
     env = dict(os.environ, PORTABLE_SOURCE="file")
     for name in ("calendar", "price", "action"):
         file = {"calendar": "calendar.csv", "price": "prices.csv", "action": "actions.csv"}[name]

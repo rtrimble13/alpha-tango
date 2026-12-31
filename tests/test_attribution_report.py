@@ -29,6 +29,7 @@ _spec.loader.exec_module(ar)
 kit = sys.modules["report_kit"]
 
 HEAD = "portfolio__attribution__asset-class__year_to_date.json"
+FACTORS = "portfolio__factor-attribution.json"
 
 
 @pytest.fixture
@@ -108,9 +109,13 @@ def test_every_chart_is_beside_its_table(run, tmp_path):
         "since-inception/path",
         "contribution/contributors",
         "contribution/gain",
+        "factors/factor-sources",
+        "factors/factor-path",
+        "factors/factor-styles",
+        "factors/factor-stocks",
     ]
-    assert [int(n) for n in re.findall(r"^\*\*F-(\d+) ", md, re.M)] == list(range(1, 12))
-    assert re.findall(r"^\*\*T-(\d+) ", md, re.M) == [str(n) for n in range(1, 14)]
+    assert [int(n) for n in re.findall(r"^\*\*F-(\d+) ", md, re.M)] == list(range(1, 16))
+    assert re.findall(r"^\*\*T-(\d+) ", md, re.M) == [str(n) for n in range(1, 19)]
     assert ar.COMMENTARY_MARKER in md
 
 
@@ -133,6 +138,11 @@ def test_a_changed_chart_is_left_out_and_said_so(run, tmp_path):
         (HEAD, "path", lambda d: d["points"][3].update(costs="0.1")),
         ("portfolio__contribution.json", "contributors", lambda d: d["rows"].reverse()),
         ("portfolio__contribution.json", "gain", lambda d: d.update(income="1.00")),
+        (FACTORS, "factor-sources", lambda d: d.update(styles="0.02")),
+        (FACTORS, "factor-styles", lambda d: d["rows"][1].update(standard_error="0")),
+        (FACTORS, "factor-styles", lambda d: d["rows"].pop()),
+        (FACTORS, "factor-stocks", lambda d: d["rows"][0].update(beyond_market="0.5")),
+        (FACTORS, "factor-path", lambda d: d["points"][4].update(specific="0.1")),
     ],
 )
 def test_a_chart_that_disagrees_with_its_table_is_left_out(run, tmp_path, file, kind, change):
@@ -142,9 +152,12 @@ def test_a_chart_that_disagrees_with_its_table_is_left_out(run, tmp_path, file, 
     _rewrite(run, file, edit)
     code, s, md = _build(run, tmp_path)
     assert code == 0
-    group = "contribution" if "contribution" in file else "asset-class"
+    group, name = {
+        HEAD: ("asset-class", "by asset class"),
+        "portfolio__contribution.json": ("contribution", "contribution"),
+        FACTORS: ("factors", "by factor"),
+    }[file]
     assert s["charts"][group][kind]["path"] is None
-    name = "contribution" if group == "contribution" else "by asset class"
     assert _check(s, f"charts agree with the tables, {name}")["status"] == "fail"
     assert f"charts/{group}/{kind}.svg" not in md
 
@@ -171,6 +184,16 @@ def test_a_chart_that_disagrees_with_its_table_is_left_out(run, tmp_path, file, 
             "portfolio__contribution.json",
             lambda d: d["return"].update(value="0.1"),
             "the contributions sum to the portfolio's return",
+        ),
+        *(
+            (FACTORS, change, "the parts by factor sum to the portfolio's return")
+            for change in (
+                lambda d: d["return"].update(value="0.1"),
+                lambda d: d["stocks_effects"].update(market="0.1"),
+                lambda d: d["stocks"][0]["effects"].update(specific="0.1"),
+                lambda d: d["factors"][1].update(contribution="0.1"),
+                lambda d: d["not_measured"].pop(),
+            )
         ),
     ],
 )
@@ -222,6 +245,62 @@ def test_a_long_path_is_shown_by_quarter(run):
     assert [ln.split("|")[1].strip() for ln in lines[-2:]] == ["2025-09-28", "2025-11-28"]
 
 
+def _refuse_factors(run: Path, code: str, message: str) -> None:
+    error = {"code": code, "message": message, "remedy": None, "exit_code": 5}
+    (run / FACTORS).write_text(json.dumps({"data": None, "warnings": [], "error": error}), encoding="utf-8")
+
+
+def test_the_stocks_by_factor_are_perts_and_set_beside_the_us_market(run, tmp_path):
+    _, s, md = _build(run, tmp_path)
+    raw = _raw(run, FACTORS)["data"]
+    assert s["factors"]["stocks_effects"] == raw["stocks_effects"]
+    assert s["factors"]["standard_errors"] == raw["standard_errors"]
+    section = md.split("\n## 7. ")[1].split("\n## 8. ")[0]
+    assert section.startswith("The stocks held directly, by factor: year to date\n")
+    assert "not with the portfolio's benchmark" in section
+    assert "| US market | — | 5.66% | 0.27% |" in section
+    assert "| **Stocks measured** | **40.38%** | **6.24%** | — |" in section
+    assert "| Of it, beyond the US market | — | 0.57% | — |" in section
+    assert "| **Total: net-of-fees return** | — | **9.92%** | — |" in section
+    assert "| Momentum | 0.38 | -0.29% | 0.15% | no |" in section
+    assert "| Software | 52.42% | -0.67% | 0.21% | yes |" in section
+    assert "| NORA | 21.17% | 2.95% | -0.67% | -1.16% | 3.06% | 0.00% | 4.18% |" in section
+    assert "| SOLE | Not covered by the model | 7.14% | -0.80% |" in section
+    assert "| 6.24% / 0.57% (standard error 0.27%) |" in md
+
+
+def test_with_no_stock_the_model_covers_the_section_is_left_out(run, tmp_path):
+    _refuse_factors(run, "PT-E-FACTOR-NOT-COVERED", "no stock was held directly")
+    code, s, md = _build(run, tmp_path)
+    assert code == 0
+    assert "by factor: year to date" not in md and "beyond the US market" not in md
+    assert "- The report has no section by factor: no stock was held directly" in md
+    assert [int(n) for n in re.findall(r"^## (\d+)\. ", md, re.M)] == list(range(1, 12))
+    assert "## 7. Accounts" in md
+    assert not any(r["source"] == "factor-attribution" for r in s["refusals"])
+
+
+def test_a_split_that_could_not_be_made_says_why_and_the_report_stands(run, tmp_path):
+    _refuse_factors(run, "PT-E-FACTOR-WINDOW", "the model has no session on 2025-12-31.")
+    code, s, md = _build(run, tmp_path)
+    assert code == 0
+    assert "Not presented: the model has no session on 2025-12-31.\n" in md and "**T-9 " not in md
+    assert [r["code"] for r in s["refusals"] if r["source"] == "factor-attribution"] == ["PT-E-FACTOR-WINDOW"]
+
+
+def test_dividends_that_look_missing_are_warned_of(run, tmp_path):
+    def lose(doc):
+        d = doc["data"]
+        for effects in (d["stocks_effects"], d["path"][-1]["stocks"], d["stocks"][0]["effects"]):
+            effects["trading"] = str(ar.dec(effects["trading"]) - ar.dec("0.004"))
+            effects["specific"] = str(ar.dec(effects["specific"]) + ar.dec("0.004"))
+
+    before = _build(run, tmp_path)[1]["checks"]
+    assert "the stocks' dividends are recorded" not in {c["check"] for c in before}
+    _rewrite(run, FACTORS, lose)
+    assert _check(_build(run, tmp_path)[1], "the stocks' dividends are recorded")["status"] == "warn"
+
+
 # --------------------------------------------------------------------------- #
 # collect, against stand-in executables
 # --------------------------------------------------------------------------- #
@@ -253,7 +332,7 @@ sys.exit("not in the fixture: " + " ".join(argv))
 """
 
 
-def _collect(tmp_path: Path, run: Path, *extra: str, version: str = "0.50.0", refuse: str = "") -> int:
+def _collect(tmp_path: Path, run: Path, *extra: str, version: str = "0.58.0", refuse: str = "") -> int:
     tools = []
     for name in ("pt", "pert"):
         path = tmp_path / f"fake-{name}"
@@ -284,6 +363,21 @@ def test_collect_runs_each_distinct_period_once_and_builds(run, tmp_path):
     assert code == 0
     year = next(x for x in s["periods"] if x["id"] == "trailing_1y")
     assert year["attribution"]["active_return"] == s["by_asset_class"]["active_return"]
+
+
+@pytest.mark.parametrize(
+    "extra, version, why",
+    [
+        ((), "0.57.0", "it needs portable 0.58.0 or later"),
+        (("--no-factors",), "0.58.0", "it was not asked for"),
+    ],
+)
+def test_without_the_split_the_rest_of_the_report_is_made(run, tmp_path, extra, version, why):
+    assert _collect(tmp_path, run, *extra, version=version) == 0
+    ids = [c["id"] for c in _raw(tmp_path / "out", "manifest.json")["commands"]]
+    assert "portfolio/factor-attribution" not in ids and "portfolio/contribution" in ids
+    code, _, md = _build(tmp_path / "out", tmp_path)
+    assert code == 0 and f"Not presented: {why}" in md
 
 
 def test_a_refused_headline_stops_with_perts_remedy(run, tmp_path, capsys):
@@ -317,9 +411,9 @@ def test_render_waits_for_the_commentary_and_embeds_the_charts_unchanged(run, tm
     html = page.read_text(encoding="utf-8")
     assert "<strong>trailed</strong> by 2.13% &lt;since&gt; (T-1)" in html
     assert "<ul><li>cash, -2.10% (T-4)</li><li>selection</li></ul>" in html
-    assert html.count("<table") == 13 and html.count("<caption>") == 13
+    assert html.count("<table") == 18 and html.count("<caption>") == 18
     charts = re.findall(r'src="data:image/svg\+xml;base64,([^"]+)"', html)
-    assert len(charts) == 11
+    assert len(charts) == 15
     drawn = (run / "charts" / "asset-class" / "active.svg").read_bytes()
     assert base64.b64decode(charts[0]) == drawn
     # Nothing is fetched when the page is opened.

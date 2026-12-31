@@ -35,7 +35,8 @@ Every command takes the global options **before** the subcommand: `--port FILE`,
 | `pert chart --out-dir DIR [--account NAME] [--chart KIND ...]` | either | The report's figures drawn as SVG, one file per chart in DIR: growth of 100 and drawdown at month ends, trailing and fiscal-year returns beside the benchmark, monthly returns by fiscal year, allocation against policy (portfolio only). The JSON lists each file with its SHA-256 and the values it plots, or its refusal. Takes no `--estimate` | `chart-1.0.json` |
 | `pert attribution --from D --to D --by asset-class\|sector --index FILE ... [--charts-dir DIR]` | portfolio only | The active return over one period split into allocation, selection, interaction and fees by segment, the same through each month end, and its charts. Takes no `--estimate` | `attribution-1.1.json` |
 | `pert contribution --from D --to D [--account NAME] [--top N] [--charts-dir DIR]` | either | What each holding added to the return, the gain in money, turnover, win rate and days held, and its charts. Takes no `--estimate` | `contribution-1.1.json` |
-| `--estimate MAX_SHARE` | any pert command but `chart`, `attribution` and `contribution` | Values a day that cannot be priced at the last known price, carrying at most MAX_SHARE of the day's value. The result is marked ESTIMATED and is not part of the track record. Missing snapshots are refused even so | — |
+| `pert -S fafnir factor-attribution --from D --to D [--account NAME] [--top N] [--charts-dir DIR]` | either; the report asks at portfolio level | What US stocks held directly added to the return, split by fafnir's factor model into the US market, industries, styles, company-specific, and trading and timing, with standard errors; what the model does not measure, by name; and its charts. portable 0.58.0. Takes no `--estimate` | `factor-attribution-1.0.json` |
+| `--estimate MAX_SHARE` | any pert command but `chart`, `attribution`, `contribution` and `factor-attribution` | Values a day that cannot be priced at the last known price, carrying at most MAX_SHARE of the day's value. The result is marked ESTIMATED and is not part of the track record. Missing snapshots are refused even so | — |
 
 `pert twr` (one period, optionally daily) exists too; the report reads `periods` instead.
 
@@ -121,6 +122,9 @@ Refusal codes seen in portable 0.30.0. The list is not exhaustive; report any co
 | `PT-E-RISK-SHARPE-UNDEFINED` | The excess returns are the same every month, as for a T-bill benchmark over a T-bill rate, so no Sharpe ratio is defined |
 | `PT-E-ATTRIBUTION-INDEX` | A benchmark in effect has no `.bmk` file given, or the file does not hold the levels that were imported. Remedy: the right file with `--index` |
 | `PT-E-ATTRIBUTION-UNMATCHED` | A constituent of the benchmark is not in the portfolio's security master, so it has no class or sector. Remedy: `pt instrument add` (the user's step) |
+| `PT-E-FACTOR-NOT-COVERED` | No stock the factor model covers was held in the period. The attribution report has no §7, and says why |
+| `PT-E-FACTOR-WINDOW` | A session of the period is missing from the model, as one after its last run is. §7 says so |
+| `PT-E-PROVIDER-UNAVAILABLE` | fafnir could not be reached, or `duk` is too old to serve the model. §7 says so. Remedy: the one pert gives |
 | `PT-E-GIPS-ANNUALIZE-SUB-YEAR` | A formatter refused to annualize a period under a year. The script never asks it to |
 | `PT-E-GIPS-VALUATION-GAP` | A month inside the record has no measured return, so `pert chart` will not draw the growth, drawdown or monthly chart across it. The chart keeps its place with the refusal; it is never drawn with the month left out or set at zero |
 

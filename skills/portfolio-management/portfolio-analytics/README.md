@@ -1,13 +1,13 @@
 # portfolio-analytics
 
-Two standard reports on a portfolio kept in [portable](https://github.com/rtrimble13/portable), as PDF, HTML and Markdown with charts. The **performance report** shows how the portfolio and each account did. The **attribution report** shows why the portfolio beat or trailed its benchmark, and which holdings earned its return. Every figure and chart comes from portable.
+Two standard reports on a portfolio kept in [portable](https://github.com/rtrimble13/portable), as PDF, HTML and Markdown with charts. The **performance report** shows how the portfolio and each account did. The **attribution report** shows why the portfolio beat or trailed its benchmark, which holdings earned its return, and whether the US stocks you hold directly beat the US market. Every figure and chart comes from portable.
 
 | | |
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schemas** | `portfolio-performance-report/1.2` (R.4), `portfolio-attribution-report/1.0` (A.7) |
-| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later (0.50.0 for the attribution report) |
+| **Report schemas** | `portfolio-performance-report/1.2` (R.4), `portfolio-attribution-report/1.1` (A.7) |
+| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later (0.50.0 for the attribution report, 0.58.0 and fafnir for its section by factor) |
 | **License** | MIT |
 
 This page is the user guide. The instructions Claude follows are in [SKILL.md](SKILL.md) and its [`references/`](references/) files.
@@ -117,6 +117,7 @@ It answers two questions portable keeps apart: why the portfolio's return differ
 | By asset class, by sector | Weights, returns and effects, segment by segment, for the headline period (year to date unless you ask for another) |
 | How it built up | The active return and its effects through each month |
 | What earned the return | Each holding's contribution, its gain in money, turnover and win rate |
+| Stocks held directly, by factor | What your US stocks added beyond the US market, and how much of it was their industries, their styles (size, value, momentum and the like) or the companies themselves. Each is an estimate, with its margin of error. Left out when you hold no such stocks |
 | Accounts | Each account's contributions. An account has no benchmark, so it has no attribution |
 
 An excerpt of its T-4, for an invented household in 2025:
@@ -145,7 +146,7 @@ Before the first one, every security in the benchmark needs an entry in your por
 | 5. Render and QA | `render` makes the HTML and the PDF, every page is looked at, and a checklist is completed (R.5, A.8): labels, refusals, no account set beside a benchmark, no compliance claim, the disclaimers |
 | 6. Deliver | The report, the summary and the collect folder |
 
-The attribution report goes through the same phases with `attribution_report.py`, which runs `pert attribution`, `pert contribution` and `pert periods`.
+The attribution report goes through the same phases with `attribution_report.py`, which runs `pert attribution`, `pert contribution`, `pert factor-attribution` and `pert periods`.
 
 ## When the skill stops
 
@@ -162,7 +163,8 @@ Individual refusals don't stop the report. Each refused figure is shown empty, w
 ## Limitations
 
 - **No account benchmarks,** so no attribution for an account.
-- **Attribution is by asset class and sector,** not by factor, and a sector is the one recorded now, on every day. Its effects describe one period, and are not evidence of skill.
+- **The split by factor covers US stocks held directly.** Funds, bonds and a few stocks are outside the model, and are named. It compares your stocks with the US market, not with your benchmark, so it does not divide the active return.
+- **Attribution against the benchmark is by asset class and sector,** and a sector is the one recorded now, on every day. Its effects describe one period, and are not evidence of skill.
 - **Only pert's risk statistics,** over pert's 36 months. There is no volatility over other windows (12 or 60 months, or since inception) until portable computes it; portable ADR 0065 deferred it.
 - **One currency:** portable's.
 - **No holdings or concentration tables yet** (Task 2).
