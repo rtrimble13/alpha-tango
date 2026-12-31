@@ -1,13 +1,13 @@
 # portfolio-analytics
 
-A standardized performance report for a portfolio kept in [portable](https://github.com/rtrimble13/portable): returns, returns against the benchmark, risk, change in value, allocation and after-tax returns, for the total portfolio and each account. Every figure comes from portable.
+Two standard reports on a portfolio kept in [portable](https://github.com/rtrimble13/portable), as PDF, HTML and Markdown with charts. The **performance report** shows how the portfolio and each account did. The **attribution report** shows why the portfolio beat or trailed its benchmark, and which holdings earned its return. Every figure and chart comes from portable.
 
 | | |
 |---|---|
 | **Domain / plugin** | `portfolio-management` ([ADR 0005](../../../docs/adr/0005-portfolio-management-domain.md)) |
 | **Current version** | see `metadata.version` in [SKILL.md](SKILL.md) and the [changelog](CHANGELOG.md) |
-| **Report schema** | `portfolio-performance-report/1.2` (R.4) |
-| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later |
+| **Report schemas** | `portfolio-performance-report/1.2` (R.4), `portfolio-attribution-report/1.0` (A.7) |
+| **Runs best in** | Claude Code, or another agent runtime with a shell, Python 3.10 or later, and portable 0.30.0 or later (0.50.0 for the attribution report) |
 | **License** | MIT |
 
 This page is the user guide. The instructions Claude follows are in [SKILL.md](SKILL.md) and its [`references/`](references/) files.
@@ -18,6 +18,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 - [Requirements](#requirements)
 - [Using the skill](#using-the-skill)
 - [What you get](#what-you-get)
+- [The attribution report](#the-attribution-report)
 - [How a report is made](#how-a-report-is-made)
 - [When the skill stops](#when-the-skill-stops)
 - [Limitations](#limitations)
@@ -26,7 +27,7 @@ This page is the user guide. The instructions Claude follows are in [SKILL.md](S
 
 ## What it does
 
-The skill acts as a portfolio analyst who holds the CFA charter. Its first task, and the only one built so far, is a performance report to a fixed standard:
+The skill acts as a portfolio analyst who holds the CFA charter. Its first task is a performance report to a fixed standard. Its other, the [attribution report](#the-attribution-report), is described below.
 
 | Level | Absolute performance | Relative performance |
 |---|---|---|
@@ -41,15 +42,17 @@ Charts sit beside the tables: growth of 100, trailing and fiscal-year returns ag
 
 **portable computes every number.** Its `pert` command measures performance with methodology modelled on the 2020 GIPS standards. The skill chooses the figures, lays them out the same way every time, checks them, and writes commentary that cites them. It computes nothing itself beyond five small derivations, such as the investment result: ending value less beginning value less net contributions (M.6).
 
-Planned next: holdings and concentration (Task 2), and attribution once portable's `pert` has it (Task 3).
+Planned next: holdings and concentration (Task 2).
 
 ## Requirements
 
 | Component | Role |
 |---|---|
-| **portable 0.30.0 or later** (`pt`, `pert`) | Every figure and every chart. Install it with portable's `scripts/bootstrap.sh`. |
+| **portable 0.30.0 or later** (`pt`, `pert`); **0.50.0** for the attribution report | Every figure and every chart. Install it with portable's `scripts/bootstrap.sh`. |
 | **A `.port` file valued through the report date** | `pert` measures only stored valuations. Value missing days with `pt value` first; the skill never writes to your portfolio. |
-| **Python 3.10 or later** | Runs `scripts/performance_report.py`, which uses only the standard library |
+| **Python 3.10 or later** | Runs the scripts, which use only the standard library |
+| **The benchmark's `.bmk` file**, for the attribution report | The `.port` file holds the benchmark's levels, and the `.bmk` what it was made of |
+| WeasyPrint, Chrome or Chromium, optional | Prints the PDF. Without one, any browser prints the HTML |
 
 A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) and says so, and the relative risk figures are left out. Tracking error, information ratio, capture, beta, alpha, Treynor and M² need a benchmark beside each of the 36 months, so a benchmark assigned recently gives them only three years later. Every benchmark figure that includes days set beside Cash (0%) is marked `†`.
 
@@ -58,7 +61,9 @@ A benchmark is optional. Without one, pert sets the portfolio beside Cash (0%) a
 Ask in plain language, for example:
 
 ```text
-Prepare the performance report for ~/finance/household.port as of 2025-12-31.
+Run portfolio performance report for ~/finance/household.port as of 2025-12-31.
+Run portfolio attribution report for household.port against balanced.bmk, year to date.
+Why did household.port trail its benchmark since inception?
 Quick performance check on household.port as of the last valuation.
 How did the Roth IRA do this year? Use household.port.
 Performance report for household.port as of 2025-09-30, risk figures net of fees.
@@ -79,11 +84,12 @@ It asks for the `.port` file and the report date if you don't give them, and off
 
 | File | What it is |
 |---|---|
-| `report.md` | The report: 16 sections in a fixed order, with tables T-1 to T-25, figures F-1 to F-n and the analyst's commentary |
+| `report.pdf`, `report.html` | The report to read. The HTML is one file, its charts inside it |
+| `report.md` | The same report as Markdown: 16 sections in a fixed order, with tables T-1 to T-25, figures F-1 to F-n and the analyst's commentary |
 | `report.json` | The JSON summary, `portfolio-performance-report/1.2`: every figure as pert's exact decimal string, every refusal, every check and every command |
 | The collect folder | `manifest.json`, each `pt` and `pert` answer and the `charts/` folder `report.md` links to, so the report can be rebuilt and checked |
 
-An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
+An excerpt of the performance report's T-2, from portable's demonstration portfolio as of 2025-12-31:
 
 | Period | From | To | Return (TWR, net of fees) | Benchmark | Active | Ending value | Accounts | Note |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
@@ -101,23 +107,52 @@ An excerpt of T-2, from portable's demonstration portfolio as of 2025-12-31:
 - A `†` marks a benchmark figure that is partly a return of zero. The sample's benchmark was assigned on 2025-01-03, so even the year to date includes two days of Cash (0%).
 - The money-weighted return always sits beside the time-weighted return over the same days. The first reflects when you added or withdrew money; the second measures the investments.
 
+## The attribution report
+
+It answers two questions portable keeps apart: why the portfolio's return differed from the benchmark's, and which holdings earned the return.
+
+| Part | What it shows |
+|---|---|
+| Active return by period | The portfolio, the benchmark and the active return for each standard period and fiscal year, split into allocation, selection, interaction and fees |
+| By asset class, by sector | Weights, returns and effects, segment by segment, for the headline period (year to date unless you ask for another) |
+| How it built up | The active return and its effects through each month |
+| What earned the return | Each holding's contribution, its gain in money, turnover and win rate |
+| Accounts | Each account's contributions. An account has no benchmark, so it has no attribution |
+
+An excerpt of its T-4, for an invented household in 2025:
+
+| Segment | Portfolio weight | Benchmark weight | Portfolio return | Benchmark return | Allocation | Selection | Interaction | Fees | Total effect |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| us bonds | 19.45% | 39.55% | 5.82% | 5.82% | 1.28% | 0.00% | 0.00% | — | 1.28% |
+| us equity | 47.52% | 45.36% | 11.67% | 14.69% | 0.14% | -1.34% | -0.11% | — | -1.31% |
+| Cash | 16.12% | 0.00% | 0.00% | — | -2.10% | 0.00% | 0.00% | — | -2.10% |
+
+- **Allocation** is what came of holding more or less of a class than the benchmark: holding fewer bonds than the benchmark, in a year when bonds trailed it, added 1.28%.
+- **Selection** is what came of what was held inside a class: the household's US stocks trailed the benchmark's, which cost 1.34%.
+- **Nothing is annualized,** so a period longer than a year shows a different return here than in the performance report, which annualizes it.
+
+Before the first one, every security in the benchmark needs an entry in your portfolio's security master (`pt instrument add`) and an asset class, held or not. portable names any that are missing. For a blend of a few funds that is a few minutes' work.
+
 ## How a report is made
 
 | Phase | What happens |
 |---|---|
 | 0. Intake | The `.port` file, report date, accounts and options |
 | 1. Preflight | portable's version; the portfolio's last valuation, which the report date may not pass |
-| 2. Collect | `performance_report.py collect` runs `pt info`, `pt account list`, `pert summary`, and for the portfolio and each account `pert periods`, `risk`, `after-tax`, `mwr` per window and `pert chart`, all as of the report date |
+| 2. Collect | For the performance report, `performance_report.py collect` runs `pt info`, `pt account list`, `pert summary`, and for the portfolio and each account `pert periods`, `risk`, `after-tax`, `mwr` per window and `pert chart`, all as of the report date |
 | 3. Build | `performance_report.py build` checks every answer against the schema it was written for, checks each chart against its table, then writes the tables, the figures and the JSON summary |
 | 4. Commentary | The analyst writes what the tables show, citing each figure's table |
-| 5. QA | A checklist (R.5): labels, refusals, no account set beside a benchmark, no compliance claim, the disclaimers |
+| 5. Render and QA | `render` makes the HTML and the PDF, every page is looked at, and a checklist is completed (R.5, A.8): labels, refusals, no account set beside a benchmark, no compliance claim, the disclaimers |
 | 6. Deliver | The report, the summary and the collect folder |
+
+The attribution report goes through the same phases with `attribution_report.py`, which runs `pert attribution`, `pert contribution` and `pert periods`.
 
 ## When the skill stops
 
 | Stop | What to do |
 |---|---|
-| portable missing or older than 0.30.0 | Install or update portable |
+| portable missing or older than 0.30.0 (0.50.0 for attribution) | Install or update portable |
+| The headline attribution is refused | Usually a `.bmk` file not given, or a benchmark security not in the `.port` file. portable says which |
 | The report date is after the last valuation | Value the missing days with `pt value`, or choose the last valuation date |
 | `build` refuses a schema | portable changed an output contract; update the skill |
 | Every portfolio period is refused | Check the record with `pt info` and `pt validate` |
@@ -126,7 +161,8 @@ Individual refusals don't stop the report. Each refused figure is shown empty, w
 
 ## Limitations
 
-- **No attribution and no account benchmarks:** portable doesn't measure them yet. The commentary describes results; it doesn't explain their causes.
+- **No account benchmarks,** so no attribution for an account.
+- **Attribution is by asset class and sector,** not by factor, and a sector is the one recorded now, on every day. Its effects describe one period, and are not evidence of skill.
 - **Only pert's risk statistics,** over pert's 36 months. There is no volatility over other windows (12 or 60 months, or since inception) until portable computes it; portable ADR 0065 deferred it.
 - **One currency:** portable's.
 - **No holdings or concentration tables yet** (Task 2).
@@ -141,14 +177,19 @@ portfolio-analytics/
 ├── references/
 │   ├── 02-portable-rules.md           Section P: portable's commands, JSON contract, refusal codes, standard
 │   ├── 03-report-method.md            Section M: which figure each table shows, and the derivations D1 to D5
-│   └── 04-reporting-standard.md       Section R: template, tables, commentary, JSON summary, QA, disclaimer
+│   ├── 04-reporting-standard.md       Section R: template, tables, commentary, JSON summary, QA, disclaimer
+│   └── 05-attribution-report.md       Section A: the attribution report's needs, effects, template, commentary, checks
 ├── scripts/
-│   └── performance_report.py          collect and build
+│   ├── performance_report.py          collect, build and render
+│   ├── attribution_report.py          collect, build and render
+│   └── report_kit.py                  What both share: numbers, tables, checks, HTML and PDF
+├── assets/
+│   └── report.css                     The reports' stylesheet
 ├── README.md                          This guide (not shipped in release packages)
 └── CHANGELOG.md                       Version history (not shipped in release packages)
 ```
 
-The script's tests run on real pert output from portable's demonstration portfolio: `tests/test_portfolio_analytics.py` and `tests/fixtures/portfolio_management/`.
+The scripts' tests run on real pert output from portable's demonstration portfolio and from an invented household: `tests/test_portfolio_analytics.py`, `tests/test_attribution_report.py` and `tests/fixtures/portfolio_management/`.
 
 ## Versions
 

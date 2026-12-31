@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Collect portable's performance figures and build the standardized performance report.
 
-Part of the portfolio-analytics skill. Two subcommands:
+Part of the portfolio-analytics skill. Three subcommands:
 
   collect  run pt and pert for the portfolio and each account, all as of one date, and
            save every JSON answer with a manifest of the exact command lines
   build    check those answers against the pinned schemas and write the report's JSON
            summary (portfolio-performance-report/1.2) and its Markdown tables, with pert's
            charts embedded beside the tables they draw
+  render   turn the finished report.md into one HTML file, and a PDF (report_kit.py)
 
 Every return, value and risk figure is pert's or pt's. This script computes only the
 derivations D1 to D4 listed in references/03-report-method.md, and formats numbers as
@@ -15,31 +16,63 @@ pert does (half-even; returns under 1% in basis points). Standard library only.
 
   python scripts/performance_report.py collect --port my.port --as-of 2025-12-31 --out run/
   python scripts/performance_report.py build --in run/ --json report.json --markdown report.md
+  python scripts/performance_report.py render --in report.md --html report.html --pdf report.pdf
 """
 
 from __future__ import annotations
 
 import argparse
-import calendar
 import hashlib
 import json
 import os
-import re
-import shlex
-import subprocess
 import sys
-from datetime import date, datetime, timezone
-from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
+from datetime import datetime, timezone
+from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
-SKILL_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from report_kit import (  # noqa: E402 - the kit is beside this script, wherever it is run from
+    BASES,
+    BASIS_LABEL,
+    CASH_LEGEND,
+    CASH_MARK,
+    COMMENTARY_MARKER,
+    CTX,
+    DEFAULT_BENCHMARK,
+    HEADLINE_BASIS,
+    NULL,
+    Checks,
+    Figures,
+    add_render,
+    dec,
+    default_share,
+    fmt_money,
+    fmt_rate,
+    fmt_ratio,
+    fmt_return,
+    headline,
+    is_annual,
+    is_the_file_written,
+    load_run,
+    marked,
+    refusal_rows,
+    refusal_view,
+    register_rows,
+    ret_view,
+    run_command,
+    skill_version,
+    table,
+    version_of,
+    version_tuple,
+)
+
 REPORT_SCHEMA = "portfolio-performance-report/1.2"
 # The IPS the report may be set against (section 12): the canonical ips.json that the
 # investment-policy skill's `ips_tool.py validate --json-out` writes. Any ips/1.x is read.
 IPS_SCHEMA_MAJOR = "ips/1."
 MIN_PORTABLE = (0, 30, 0)
-ENVELOPE_MAJOR = 1
 # The data contract each pert command is read against: same major required, a newer
 # minor accepted with a warning, an older one refused.
 PINNED = {
@@ -57,26 +90,7 @@ ACCOUNT_CHARTS = ("growth", "drawdown")
 # A chart's growth line is linked from pert risk's months, and pert periods' since-inception return
 # is linked from its days: the same figure to within this, which is far below any digit shown.
 CHART_TOLERANCE = Decimal("1e-20")
-BASES = ("gross_of_fees", "net_of_external_costs_only", "net_of_fees", "net_of_all_costs")
-BASIS_LABEL = {
-    "gross_of_fees": "Gross of fees",
-    "net_of_external_costs_only": "Net of external costs only",
-    "net_of_fees": "Net of fees",
-    "net_of_all_costs": "Net of all costs (supplemental)",
-}
-HEADLINE_BASIS = "net_of_fees"
-NULL = "—"
-COMMENTARY_MARKER = "<!-- COMMENTARY: replace this comment with the analyst's commentary (Section R.3). -->"
-CTX = Context(prec=34, rounding=ROUND_HALF_EVEN)
-BPS_THRESHOLD = Decimal("0.01")
-# Before any benchmark is assigned, pert sets the days beside this one (portable ADR 0030).
-DEFAULT_BENCHMARK = "Cash (0%)"
 BENCHMARK_DEFAULT_CODE = "PT-E-RISK-BENCHMARK-DEFAULT"
-CASH_MARK = "†"
-CASH_LEGEND = (
-    f"{CASH_MARK} {DEFAULT_BENCHMARK} stood beside some or all of these days: no benchmark was assigned, "
-    "so pert sets them beside a return of exactly zero, not a market's (portable ADR 0030)."
-)
 # pert risk's figures, in pert's column order, named as the refusals table names them.
 SIDE_FIGURES = {
     "deviation": "std dev",
@@ -99,189 +113,8 @@ RELATIVE_FIGURES = {
 
 
 # --------------------------------------------------------------------------- #
-# Small helpers
-# --------------------------------------------------------------------------- #
-
-
-def skill_version() -> str:
-    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    match = re.search(r'^\s+version:\s*"([^"]+)"', text, re.M)
-    return match.group(1) if match else "unknown"
-
-
-def dec(value: Any) -> Decimal | None:
-    if value is None:
-        return None
-    return Decimal(str(value))
-
-
-def fmt_rate(value: Any) -> str:
-    """A return or rate as pert renders one: a percentage, or basis points under 1%."""
-    v = dec(value)
-    if v is None:
-        return NULL
-    with localcontext(CTX):
-        if v != 0 and abs(v) < BPS_THRESHOLD:
-            return f"{(v * 10000).quantize(Decimal('0.1'))} bps"
-        return f"{(v * 100).quantize(Decimal('0.01'))}%"
-
-
-def fmt_money(value: Any) -> str:
-    v = dec(value)
-    if v is None:
-        return NULL
-    with localcontext(CTX):
-        return f"{v.quantize(Decimal('0.01')):,.2f}"
-
-
-def fmt_ratio(value: Any) -> str:
-    v = dec(value)
-    if v is None:
-        return NULL
-    with localcontext(CTX):
-        return f"{v.quantize(Decimal('0.01')):,}"
-
-
-def fmt_return(view: dict | None) -> str:
-    """A return view from :func:`ret_view`, with its annualized and estimated marks."""
-    if not view:
-        return NULL
-    text = fmt_rate(view["value"])
-    if view.get("annualized"):
-        text += " ann."
-    if view.get("estimated"):
-        text += " ESTIMATED"
-    return text
-
-
-def marked(text: str, mark: bool) -> str:
-    """A benchmark-side figure, marked when Cash (0%) stood beside some of it."""
-    return f"{text} {CASH_MARK}" if mark and text != NULL else text
-
-
-def default_share(label: str | None) -> str | None:
-    """'whole' when pert names Cash (0%) as the period's benchmark, 'part' when it names it in a sequence."""
-    if not label or DEFAULT_BENCHMARK not in label:
-        return None
-    return "whole" if label == DEFAULT_BENCHMARK else "part"
-
-
-def cell(text: Any) -> str:
-    return str(text).replace("|", "\\|").replace("\n", " ")
-
-
-def table(headers: list[str], rows: list[list[Any]], align: list[str] | None = None) -> list[str]:
-    align = align or ["l"] + ["r"] * (len(headers) - 1)
-    sep = ["---:" if a == "r" else ":---" for a in align]
-    out = ["| " + " | ".join(cell(h) for h in headers) + " |", "| " + " | ".join(sep) + " |"]
-    out += ["| " + " | ".join(cell(c) for c in row) + " |" for row in rows]
-    if not rows:
-        out.append("| " + " | ".join([NULL] * len(headers)) + " |")
-    return out
-
-
-def _parse_day(text: str | None) -> date | None:
-    try:
-        return date.fromisoformat(text) if text else None
-    except ValueError:
-        return None
-
-
-def shift_years(day: date, count: int) -> date:
-    """portable's `shift_years`: month end to month end, so 2024-02-29 goes to 2025-02-28."""
-    year = day.year + count
-    if day.day == calendar.monthrange(day.year, day.month)[1]:
-        return date(year, day.month, calendar.monthrange(year, day.month)[1])
-    return date(year, day.month, day.day)
-
-
-def longer_than_a_year(after: str | None, through: str | None) -> bool:
-    """portable's rule (ADR 0045 §5, ADR 0052): only a period longer than a year shows annualized.
-
-    `after` is the day the period is measured from the close of (a ReturnValue's
-    `period_start`), `through` its last day. Over exactly one year the annualized
-    rate is the cumulative return, so it is shown as a year's return.
-    """
-    start, end = _parse_day(after), _parse_day(through)
-    if start is None or end is None:
-        return False
-    return end > shift_years(start, 1)
-
-
-def ret_view(rv: dict | None) -> dict | None:
-    """The fields of a pert ReturnValue the report shows, the value kept as its exact string."""
-    if not rv or rv.get("value") is None:
-        return None
-    return {
-        "value": rv["value"],
-        "method": rv.get("method"),
-        "basis": rv.get("basis"),
-        "annualized": bool(rv.get("is_annualized"))
-        and longer_than_a_year(rv.get("period_start"), rv.get("period_end")),
-        "estimated": bool(rv.get("is_estimated")),
-        "supplemental": bool(rv.get("is_supplemental")),
-        "period_start": rv.get("period_start"),
-        "period_end": rv.get("period_end"),
-    }
-
-
-def refusal_view(ref: dict | None) -> dict | None:
-    if not ref:
-        return None
-    return {k: ref.get(k) for k in ("code", "message", "remedy")}
-
-
-def is_annual(rv: dict | None) -> bool:
-    return bool(
-        rv and rv.get("is_annualized") and longer_than_a_year(rv.get("period_start"), rv.get("period_end"))
-    )
-
-
-def headline(pair: dict | None) -> dict | None:
-    """As `pert summary` shows a row: annualized over more than a year, otherwise cumulative.
-
-    A period under a year is never annualized (PORT-GIPS-B07); one of exactly a year is
-    shown as the year's cumulative return, which is what its annualized rate equals.
-    """
-    if not pair:
-        return None
-    annualized = pair.get("annualized")
-    if is_annual(annualized):
-        return annualized
-    return pair.get("cumulative") or pair.get("not_annualized") or annualized
-
-
-# --------------------------------------------------------------------------- #
 # collect
 # --------------------------------------------------------------------------- #
-
-
-def _version(exe: str) -> str:
-    try:
-        proc = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=60)
-    except OSError as exc:
-        raise SystemExit(f"error: cannot run {exe}: {exc}") from exc
-    return proc.stdout.strip()
-
-
-def _vtuple(text: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", text)[:3])
-
-
-def _run(argv: list[str], out: Path, timeout: int) -> dict:
-    proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
-    out.write_text(proc.stdout, encoding="utf-8")
-    if proc.stderr.strip():
-        out.with_suffix(".stderr.txt").write_text(proc.stderr, encoding="utf-8")
-    meta: dict[str, Any] = {"argv": argv, "file": out.name, "exit_code": proc.returncode}
-    try:
-        doc = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        meta["unparsed"] = True
-        return meta
-    for key in ("$schema", "schema_version", "generated_at", "portable_version", "as_of"):
-        meta[key.lstrip("$")] = doc.get(key)
-    return meta
 
 
 def _windows(periods_file: Path, as_of: str) -> list[dict]:
@@ -306,9 +139,9 @@ def _windows(periods_file: Path, as_of: str) -> list[dict]:
 def collect(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    versions = {"pt": _version(args.pt), "pert": _version(args.pert)}
+    versions = {"pt": version_of(args.pt), "pert": version_of(args.pert)}
     for name, text in versions.items():
-        if _vtuple(text) < MIN_PORTABLE:
+        if version_tuple(text) < MIN_PORTABLE:
             minimum = ".".join(map(str, MIN_PORTABLE))
             print(f"error: {name} {text or '?'} is older than portable {minimum}", file=sys.stderr)
             return 2
@@ -318,7 +151,7 @@ def collect(args: argparse.Namespace) -> int:
     commands: list[dict] = []
 
     def step(cid: str, level: str, account: str | None, argv: list[str], name: str) -> dict:
-        meta = _run(argv, out / name, args.timeout)
+        meta = run_command(argv, out / name, args.timeout)
         meta.update(id=cid, level=level, account=account)
         commands.append(meta)
         return meta
@@ -405,82 +238,6 @@ def collect(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- #
 # build: checks
 # --------------------------------------------------------------------------- #
-
-
-class Checks:
-    def __init__(self) -> None:
-        self.items: list[dict] = []
-
-    def add(self, check: str, status: str, detail: str = "") -> None:
-        self.items.append({"check": check, "status": status, "detail": detail})
-
-    @property
-    def fatal(self) -> list[dict]:
-        return [c for c in self.items if c["status"] == "fail"]
-
-
-def _pin(command: str, schema: str | None, checks: Checks, ident: str) -> None:
-    expected = PINNED.get(command)
-    if not expected:
-        return
-    m = re.match(r"^([a-z-]+)-(\d+)\.(\d+)\.json$", schema or "")
-    if not m or m.group(1) != expected[0]:
-        checks.add(f"schema {ident}", "fail", f"expected {expected[0]}-{expected[1]}.x, found {schema!r}")
-        return
-    major, minor = int(m.group(2)), int(m.group(3))
-    if major != expected[1]:
-        checks.add(f"schema {ident}", "fail", f"{schema} is not major {expected[1]}; update the skill")
-    elif minor < expected[2]:
-        checks.add(
-            f"schema {ident}", "fail", f"{schema} is older than {expected[0]}-{expected[1]}.{expected[2]}"
-        )
-    elif minor > expected[2]:
-        checks.add(f"schema {ident}", "warn", f"{schema} is newer than pinned; new fields are not read")
-
-
-def load_run(run: Path, checks: Checks) -> tuple[dict, dict[str, dict]]:
-    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    docs: dict[str, dict] = {}
-    disclaimers: set[str] = set()
-    versions: set[str] = set()
-    for meta in manifest["commands"]:
-        ident = meta["id"]
-        try:
-            doc = json.loads((run / meta["file"]).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            checks.add(
-                f"output {ident}",
-                "fail" if ident in ("info", "accounts") else "warn",
-                f"no JSON (exit {meta['exit_code']})",
-            )
-            continue
-        docs[ident] = doc
-        command = ident.split("/")[1] if "/" in ident else ident
-        if doc.get("data") is None and doc.get("error"):
-            # A refusal: portable's error document carries no schema, only the error. It is
-            # reported as a refusal, never treated as a broken contract.
-            if ident in ("info", "accounts"):
-                checks.add(f"output {ident}", "fail", doc["error"].get("message") or "refused")
-            continue
-        if str(doc.get("schema_version", "")).split(".")[0] != str(ENVELOPE_MAJOR) and command in PINNED:
-            checks.add(f"envelope {ident}", "fail", f"envelope schema_version {doc.get('schema_version')}")
-        if command in PINNED:
-            _pin(command, doc.get("$schema"), checks, ident)
-            if doc.get("disclaimer"):
-                disclaimers.add(doc["disclaimer"])
-            elif doc.get("data") is not None:
-                checks.add(f"disclaimer {ident}", "fail", "a pert result without its disclaimer")
-        if doc.get("as_of") not in (None, manifest["as_of"]):
-            checks.add(f"as-of {ident}", "fail", f"{doc.get('as_of')} is not {manifest['as_of']}")
-        if doc.get("portable_version"):
-            versions.add(doc["portable_version"])
-    if len(versions) > 1:
-        checks.add("one portable version", "fail", ", ".join(sorted(versions)))
-    if len(disclaimers) > 1:
-        checks.add("one disclaimer", "warn", f"{len(disclaimers)} different disclaimers")
-    manifest["_disclaimer"] = next(iter(disclaimers), None)
-    manifest["_run"] = str(run)
-    return manifest, docs
 
 
 # --------------------------------------------------------------------------- #
@@ -728,16 +485,6 @@ def _notes(*blocks: dict | None) -> list[str]:
     return out
 
 
-def _refusals(
-    level: str, account: str | None, source: str, items: list[tuple[str, dict | None]]
-) -> list[dict]:
-    return [
-        {"level": level, "account": account, "source": source, "item": item, **ref}
-        for item, ref in items
-        if ref
-    ]
-
-
 def _risk_refusals(level: str, account: str | None, risk: dict) -> list[dict]:
     """One entry per distinct refusal in a row, naming the figures it empties unless it empties them all."""
     out: list[dict] = []
@@ -757,12 +504,12 @@ def _risk_refusals(level: str, account: str | None, risk: dict) -> list[dict]:
                 grouped.setdefault((ref.get("code"), ref.get("message")), (ref, []))[1].append(name)
         for ref, names in grouped.values():
             item = row["label"] if len(names) == len(cells) else f"{row['label']}: {', '.join(names)}"
-            out += _refusals(level, account, "risk", [(item, ref)])
+            out += refusal_rows(level, account, "risk", [(item, ref)])
     since = risk.get("since_inception") or {}
     for who, name in (("portfolio", "max drawdown"), ("benchmark", "benchmark max drawdown")):
         ref = (since.get(who) or {}).get("refusal")
-        out += _refusals(level, account, "risk", [(f"Since inception: {name}", ref)])
-    out += _refusals(level, account, "risk", [("all", risk.get("refusal"))])
+        out += refusal_rows(level, account, "risk", [(f"Since inception: {name}", ref)])
+    out += refusal_rows(level, account, "risk", [("all", risk.get("refusal"))])
     return out
 
 
@@ -783,12 +530,12 @@ def level_view(level: str, account: str | None, docs: dict, manifest: dict, *, r
         same = by_label.get(row["label"])
         if same and same.get("return"):
             row["before_tax"] = same["return"]
-    refusals = _refusals(
+    refusals = refusal_rows(
         level, account, "periods", [(r["label"], r["refusal"]) for r in summary_rows + years]
     )
-    refusals += _refusals(level, account, "mwr", [(c["label"], c.get("refusal")) for c in changes])
+    refusals += refusal_rows(level, account, "mwr", [(c["label"], c.get("refusal")) for c in changes])
     if periods_doc is None or periods_doc.get("data") is None:
-        refusals += _refusals(
+        refusals += refusal_rows(
             level, account, "periods", [("all", refusal_view((periods_doc or {}).get("error")))]
         )
     refusals += _risk_refusals(level, account, risk)
@@ -900,11 +647,7 @@ def chart_view(level: str, docs: dict, manifest: dict, checks: Checks) -> dict |
         }
         if chart.get("refusal") is None:
             rel = f"charts/{level}/{kind}.svg"
-            try:
-                written = (run / rel).read_bytes()
-            except OSError:
-                written = None
-            if written is None or hashlib.sha256(written).hexdigest() != chart.get("sha256"):
+            if not is_the_file_written(run, rel, chart.get("sha256")):
                 checks.add(f"chart {level}/{kind}", "warn", "the file is missing or changed since collect")
             else:
                 wrong = _chart_disagreements(kind, chart.get("data") or {}, level, docs)
@@ -926,7 +669,7 @@ def _chart_refusals(level: str, account: str | None, view: dict | None) -> list[
     if view is None:
         return []
     items = [("all", view["refusal"])] + [(c["kind"], c["refusal"]) for c in view["charts"]]
-    return _refusals(level, account, "chart", items)
+    return refusal_rows(level, account, "chart", items)
 
 
 def build_summary(manifest: dict, docs: dict, checks: Checks) -> dict:
@@ -1696,7 +1439,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
     """The report. *chart_prefix* is the collect folder, relative to the report's own folder."""
     p, port = s["total_portfolio"], s["portfolio"]
     gen = s["generator"]
-    figures = [0]
+    figures = Figures(chart_prefix)
 
     def figure(view: dict, kind: str) -> list[str]:
         """F-n: pert's chart, embedded; or why there is none, in its place (portable ADR 0066)."""
@@ -1706,15 +1449,10 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         item = next((c for c in charts["charts"] if c["kind"] == kind), None)
         if item is None and charts.get("refusal") is None:
             return []
-        figures[0] += 1
         title = (item or {}).get("title") or f"{kind.capitalize()} chart"
-        if item is None or item["path"] is None:
-            why = (item or {}).get("refusal") or charts.get("refusal")
-            reason = (why or {}).get("message") or "the file or its figures do not match pert's (T-20)"
-            return [f"**F-{figures[0]} {title}**: not drawn: {reason}.", ""]
-        href = "/".join(part for part in (chart_prefix, item["path"]) if part not in ("", "."))
-        href = f"<{href}>" if " " in href else href
-        return [f"**F-{figures[0]} {title}**", "", f"![{title}]({href})", ""]
+        why = (item or {}).get("refusal") or charts.get("refusal")
+        reason = (why or {}).get("message") or "the file or its figures do not match pert's (T-20)"
+        return figures.place(title, (item or {}).get("path"), reason)
 
     L: list[str] = [
         f"# {port.get('name')}: performance report through {s['as_of']}",
@@ -2107,15 +1845,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
         "",
         *table(
             ["Id", "Exit", "Schema", "Command"],
-            [
-                [
-                    c["id"],
-                    c["exit_code"],
-                    c.get("schema") or NULL,
-                    "`" + shlex.join([Path(c["argv"][0]).name, *c["argv"][1:]]) + "`",
-                ]
-                for c in s["commands"]
-            ],
+            register_rows(s["commands"]),
             ["l", "r", "l", "l"],
         ),
         "",
@@ -2135,7 +1865,7 @@ def render_markdown(s: dict, chart_prefix: str = ".") -> str:
 def build(args: argparse.Namespace) -> int:
     run = Path(args.input)
     checks = Checks()
-    manifest, docs = load_run(run, checks)
+    manifest, docs = load_run(run, checks, PINNED)
     if checks.fatal:
         for c in checks.fatal:
             print(f"refused: {c['check']}: {c['detail']}", file=sys.stderr)
@@ -2198,6 +1928,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--markdown", help="where to write the Markdown tables")
     b.add_argument("--ips", help="an ips.json from investment-policy, to set the portfolio against (§12)")
     b.set_defaults(func=build)
+    add_render(sub)
     args = parser.parse_args(argv)
     return args.func(args)
 

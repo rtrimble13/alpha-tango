@@ -27,6 +27,7 @@ FIX = REPO / "tests" / "fixtures" / "portfolio_management"
 _spec = importlib.util.spec_from_file_location("performance_report", SCRIPT)
 pr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pr)
+kit = sys.modules["report_kit"]  # the script puts its own folder on the path, and imports it
 
 PROHIBITED = (
     "GIPS-compliant",
@@ -109,7 +110,7 @@ def test_money_and_ratios_render_as_pert_renders_them():
     ],
 )
 def test_longer_than_a_year_matches_portable(after, through, longer):
-    assert pr.longer_than_a_year(after, through) is longer
+    assert kit.longer_than_a_year(after, through) is longer
 
 
 # --------------------------------------------------------------------------- #
