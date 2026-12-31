@@ -28,7 +28,7 @@ Skills are organized by financial domain. Each skill is versioned on its own and
 | [`capital-market-assumptions`](skills/risk-and-forecasting/capital-market-assumptions/README.md) | risk-and-forecasting | 0.1.0 | Saves, checks, explains, releases and watches the firm's quarterly set of expected returns, volatilities and correlations, as fafnir stores them, and computes none of them. |
 | [`market-risk`](skills/risk-management/market-risk/README.md) | risk-management | 0.2.0 | A standard risk report, with charts, for a portfolio kept in portable: volatility, value at risk, stress tests, factors, bonds and options. |
 | [`client-onboarding`](skills/wealth-planning/client-onboarding/README.md) | wealth-planning | 0.1.0 | Keeps the record of taking on a client: the folder, the disclosures and when the agreement may be signed, one document request, the promised dates, and the check before the first trade. |
-| [`financial-plan`](skills/wealth-planning/financial-plan/README.md) | wealth-planning | 0.5.0 | Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS. |
+| [`financial-plan`](skills/wealth-planning/financial-plan/README.md) | wealth-planning | 0.6.0 | Tests a household's goals month by month against its economic balance sheet, gives each a result without a probability of success, and writes the plan, the actions and the hand-over to the IPS. |
 <!-- skills-catalog:end -->
 
 The table is generated from each skill's frontmatter by `make catalog`. Planned domains and skills are in the [roadmap](docs/roadmap.md).

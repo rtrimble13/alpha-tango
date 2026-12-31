@@ -68,16 +68,16 @@ An excerpt, from the invented household in the tests, with a placeholder plannin
 
 | The plan includes | Base case | Lower income | Early stop | Poor start | Return needed |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Needs and wants in the EBS | $837,158 | $318,272 | $297,343 | $502,427 | −0.70% |
-| And: Stop work five years sooner | $297,343 | Short from 2069-06 | Short from 2040-04 | $96,634 | 1.35% |
-| And: A cabin | $99,617 | Short from 2036-05 | Short from 2037-11 | Short from 2074-12 | 2.10% |
+| Needs and wants in your balance sheet | $738,469 | $184,054 | $129,795 | $502,427 | −0.70% |
+| And: Stop work five years sooner | $129,795 | Short from 2061-04 | Short from 2040-01 | $96,634 | 1.35% |
+| And: A cabin | Short from 2073-06 | Short from 2036-06 | Short from 2037-08 | Short from 2074-12 | 2.10% |
 
 ## When the skill stops
 
 | Stop | What to do |
 |---|---|
 | No confirmed balance sheet | Build one under the [economic balance sheet SOP](../../../docs/sop/economic-balance-sheet-sop.md) |
-| A rule refuses (V1 to V14) | The message names the rule and the field. Decide it, or supply it |
+| A rule refuses (V1 to V15) | The message names the rule and the field. Decide it, or supply it |
 | `reconcile` does not agree | Look for a row counted twice, a date that differs, or debt payments left in spending |
 | The client will not rank two goals | Show the cost of each order, and wait |
 | `fall` refuses a price history | Use a fund of the same class whose history reaches October 2007 |
@@ -97,7 +97,7 @@ financial-plan/
 ├── SKILL.md                    Role, tasks, rules, tools, workflow, when to stop
 ├── references/
 │   ├── 02-interview.md         Section I: goals, their order, the eight subjects
-│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V14, capacity for loss
+│   ├── 03-method.md            Section M: the projection, results, protection, hand-over, V1 to V15, capacity for loss
 │   └── 04-report.md            Section R: the plan, language, quality checklist
 ├── scripts/
 │   └── plan_tool.py            validate, fall, project, capacity, reconcile, handover, render
@@ -111,7 +111,7 @@ The tests run on an invented household and beans's own answer for it: `tests/tes
 
 ## Versions
 
-The skill version is in `metadata.version` in SKILL.md. The plan file's schema is versioned separately, `plan/1.0`. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+The skill version is in `metadata.version` in SKILL.md. The plan file's schema is versioned separately, `plan/1.1`, and a `plan/1.0` file still reads. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
